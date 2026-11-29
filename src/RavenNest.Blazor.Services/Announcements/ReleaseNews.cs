@@ -65,6 +65,18 @@ Taming is a new skill. Pick a first pet with `!pets starter fox` (damage), `bear
 
 The Equipment tab shows your character in 3D in what it wears, with a card that compares every piece and your outfits per skill. The Inventory tab is grouped by kind, with big or small tiles, or everything at once.
 
+## Auto join for patrons
+
+Patrons now get free auto joins every day, and a discount on every paid one after that:
+
+- Mithril: 6 raids and 4 dungeons free a day, then 10% off
+- Rune: 10 raids and 7 dungeons free, then 20% off
+- Dragon: 15 raids and 10 dungeons free, then 30% off
+- Abraxas: 20 raids and 14 dungeons free, then 40% off
+- Phantom: 25 raids and 18 dungeons free, then 50% off
+
+Anyone can cap what auto join spends in a day with `!auto limit 50k` (or on the dashboard, which also shows what auto join cost you today and this week). Coins belong to your account, so the free joins and the limit are shared by all your characters. Auto join also leaves players in the tower or on Ravebridge where they are; `!raid join` still takes them along if they want to go.
+
 ## Commands to try
 
 - `!tree` shows your skill points and loadout, `!learn cleave` spends them, `!respec` gives them back
@@ -72,6 +84,7 @@ The Equipment tab shows your character in 3D in what it wears, with a card that 
 - `!equip tank` and `!outfit` for your role's gear
 - `!pets` and `!tame` for battle pets
 - `!tower` for the tower, `!sail tower` to visit it
+- `!auto limit 50k` caps what auto join spends in a day, `!auto limit` shows what it spent
 
 ## Read more
 
