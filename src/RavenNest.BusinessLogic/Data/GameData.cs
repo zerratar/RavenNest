@@ -4302,6 +4302,8 @@ namespace RavenNest.BusinessLogic.Data
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AddEntityResult Add(StreamerUnlock item) => Update(() => streamerUnlocks.Add(item));
 
+        public RemoveEntityResult Remove(StreamerUnlock item) => Update(() => streamerUnlocks.Remove(item));
+
         public IReadOnlyList<BoatLookUnlock> GetBoatLookUnlocks(Guid userId) => boatLookUnlocks[nameof(User), userId];
         public AddEntityResult Add(BoatLookUnlock item) => Update(() => boatLookUnlocks.Add(item));
 

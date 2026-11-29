@@ -504,6 +504,9 @@ namespace RavenNest.Blazor
             {
                 System.Console.WriteLine("Could not put the release news on the site: " + exc.Message);
             }
+
+            // 0.9.7.0a's first stream and Early Birds as they should have been (UpdateHonourManager, does nothing once done)
+            app.ApplicationServices.GetService<UpdateHonourManager>()?.CorrectFirstOf0970();
         }
 
         private void OnApplicaftionStopping(IApplicationBuilder app)

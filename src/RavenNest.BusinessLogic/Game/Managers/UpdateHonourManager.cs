@@ -144,6 +144,75 @@ namespace RavenNest.BusinessLogic.Game
             gameData.EnqueueGameEvent(gameData.CreateSessionEvent(GameEventType.UpdateHonour, session, honour));
         }
 
+        /// <summary>
+        ///     0.9.7.0a's honours as they should have been (the owner, 2026-11-29): hotair10 started on it at 15:46:08Z and
+        ///     ravenftl at 15:48:20Z, before the release watcher saw the release at 15:48:53Z, so both got nothing, and
+        ///     ravenmmo (15:48:56Z) became the first stream. All three are one streamer's accounts. hotair10 gets the first
+        ///     place and an Early Bird, ravenftl an Early Bird, ravenmmo keeps its Early Bird; the titles follow the counts.
+        ///     Runs at every start and does nothing once done (the times come from the server's logs).
+        /// </summary>
+        public void CorrectFirstOf0970()
+        {
+            try
+            {
+                const string version = "0.9.7.0a";
+                var published = new DateTime(2026, 11, 29, 15, 43, 55, DateTimeKind.Utc);
+                var hotair = gameData.GetUser(new Guid("1e2ec4b1-da6c-49e0-b444-d68f0fa3e4ec"));
+                var ftl = gameData.GetUser(new Guid("8517f054-effc-4d73-b7a9-144448d087f7"));
+                if (hotair == null || ftl == null) return;
+
+                lock (mutex)
+                {
+                    var firstKey = FirstPrefix + version;
+                    var earlyKey = EarlyPrefix + version;
+                    var first = gameData.GetAllStreamerUnlocks().FirstOrDefault(u => u.Key == firstKey);
+                    if (first != null && first.StreamerUserId == hotair.Id) return; // done
+                    var mmo = first != null ? gameData.GetUser(first.StreamerUserId) : null;
+                    if (first != null && !string.Equals(mmo?.UserName, "ravenmmo", StringComparison.OrdinalIgnoreCase)) return; // someone else: leave it
+
+                    var hotairAt = new DateTime(2026, 11, 29, 15, 46, 8, DateTimeKind.Utc);
+                    var ftlAt = new DateTime(2026, 11, 29, 15, 48, 20, DateTimeKind.Utc);
+                    var changes = new List<string>();
+
+                    if (first != null)
+                    {
+                        gameData.Remove(first);
+                        changes.Add("ravenmmo's first place removed");
+                        // a title it no longer has the count for goes as well
+                        var firsts = gameData.GetStreamerUnlocks(mmo.Id).Count(u => u.Key.StartsWith(FirstPrefix, StringComparison.Ordinal));
+                        foreach (var (need, title) in TrailblazerTitles)
+                        {
+                            if (firsts >= need) continue;
+                            var held = gameData.GetStreamerUnlocks(mmo.Id).FirstOrDefault(u => u.Key == title);
+                            if (held == null) continue;
+                            gameData.Remove(held);
+                            changes.Add("ravenmmo's " + title + " removed");
+                        }
+                    }
+
+                    Grant(hotair, firstKey, hotairAt, published, changes);
+                    Grant(hotair, earlyKey, hotairAt, published, changes);
+                    Grant(ftl, earlyKey, ftlAt, published, changes);
+                    foreach (var t in NewTitles(hotair.Id, FirstPrefix, TrailblazerTitles, hotairAt)) changes.Add(hotair.UserName + " got title_" + t);
+                    foreach (var t in NewTitles(hotair.Id, EarlyPrefix, EarlyBirdTitles, hotairAt)) changes.Add(hotair.UserName + " got title_" + t);
+                    foreach (var t in NewTitles(ftl.Id, EarlyPrefix, EarlyBirdTitles, ftlAt)) changes.Add(ftl.UserName + " got title_" + t);
+                    logger.LogWarning("0.9.7.0a's honours corrected: " + string.Join("; ", changes) + ".");
+                }
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Correcting 0.9.7.0a's honours failed: " + exc);
+            }
+        }
+
+        private void Grant(DataModels.User user, string key, DateTime at, DateTime published, List<string> changes)
+        {
+            if (gameData.GetStreamerUnlocks(user.Id).Any(u => u.Key == key)) return;
+            var minutes = Math.Max(0, (int)Math.Floor((at - published).TotalMinutes));
+            gameData.Add(new StreamerUnlock { Id = Guid.NewGuid(), StreamerUserId = user.Id, Key = key, Source = "update:" + minutes, Created = at });
+            changes.Add(user.UserName + " got " + key);
+        }
+
         /// <summary>The website: each version's first stream, newest first, with how many Early Birds it had.</summary>
         public IReadOnlyList<UpdateHonourRecord> GetFirsts(int max = 50)
         {
