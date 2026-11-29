@@ -59,7 +59,11 @@ The hardest bosses hide rare things: Dark Fortress weapons, armor looks and helm
 
 ## Battle pets
 
-Taming is a new skill. Pick a first pet with `!pets starter fox` (damage), `bear` (tank) or `fawn` (healer), tame creatures you fight with `!tame bunny`, and hatch eggs from quests, raids, dungeons and the tower with `!pets hatch`. A pet that is out fights beside you, levels up and evolves. `!pets` shows yours.
+Pick a first pet with `!pets starter fox` (damage), `bear` (tank) or `fawn` (healer), tame creatures you fight with `!tame bunny`, and hatch eggs from quests, raids, dungeons and the tower with `!pets hatch`. A pet that is out fights beside you, levels up and evolves. `!pets` shows yours.
+
+**Taming** is a new skill, and it trains by itself while a battle pet is out: it gets a quarter of the experience of whatever you train (a tenth once it has caught up with that skill), and every `!tame` try adds more. Taming decides which creatures you can tame, how high your pets can level, how many pets your stable holds and when they can evolve, and its levels add skill points for the Beastmaster tree.
+
+**The Rookery** is a new clan skill for clans of level 20 and up. Nobody has to do anything for it: it grows from the time the clan's members have a battle pet out, and it gives their pets up to 50% more experience, faster hatching eggs, evolutions that take fewer gems, and one more stable place at level 100 and another at 300.
 
 ## Your character page
 
