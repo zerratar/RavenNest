@@ -25,6 +25,32 @@ namespace RavenNest.BusinessLogic.Game
         /// <summary>The newest release seen on GitHub and when it went up (UpdateHonourManager), or null before the first check.</summary>
         public static LatestRelease Latest { get; private set; }
 
+        /// <summary>A release newer than the last one seen (UpdateHonourManager gives the honours it held back).</summary>
+        public static event Action<LatestRelease> ReleaseSeen;
+
+        /// <summary>The least time between two checks that <see cref="CheckSoon"/> asks for.</summary>
+        private static readonly TimeSpan SoonestRecheck = TimeSpan.FromSeconds(20);
+
+        private static readonly object wakeLock = new object();
+        private static TaskCompletionSource<bool> wake = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        private static DateTime lastSoon = DateTime.MinValue;
+
+        /// <summary>
+        ///     Checks GitHub now instead of at the next round, past the 5 minute cache (a stream started on a version newer
+        ///     than the one the server knows: the release went up a moment ago). At most every 20 seconds.
+        /// </summary>
+        public static void CheckSoon()
+        {
+            lock (wakeLock)
+            {
+                var now = DateTime.UtcNow;
+                if (now - lastSoon < SoonestRecheck) return;
+                lastSoon = now;
+                RavenNest.BusinessLogic.Github.GitHubReleaseProvider.Forget();
+                wake.TrySetResult(true);
+            }
+        }
+
         public sealed class LatestRelease
         {
             public string Version { get; init; }
@@ -92,7 +118,14 @@ namespace RavenNest.BusinessLogic.Game
 
                 try
                 {
-                    await Task.Delay(CheckInterval, token);
+                    Task woken;
+                    lock (wakeLock)
+                    {
+                        if (wake.Task.IsCompleted) wake = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                        woken = wake.Task;
+                    }
+                    await Task.WhenAny(Task.Delay(CheckInterval, token), woken);
+                    token.ThrowIfCancellationRequested();
                 }
                 catch (OperationCanceledException)
                 {
@@ -108,7 +141,15 @@ namespace RavenNest.BusinessLogic.Game
 
             var release = await RavenNest.BusinessLogic.Github.Github.GetGithubReleaseAsync();
             if (release != null && release.Version >= gameData.GetClientVersion())
+            {
+                var before = Latest;
                 Latest = new LatestRelease { Version = release.VersionString, Published = release.Published.ToUniversalTime() };
+                if (before == null || !string.Equals(before.Version, Latest.Version, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { ReleaseSeen?.Invoke(Latest); }
+                    catch (Exception exc) { logger.LogError("A new release's listener failed: " + exc); }
+                }
+            }
             if (release == null || release.Version < gameData.GetClientVersion() || client.ClientVersion == release.VersionString)
                 return;
 

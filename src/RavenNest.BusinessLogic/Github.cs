@@ -15,6 +15,7 @@ namespace RavenNest.BusinessLogic.Github
         public static async Task<GameRelease> GetGithubReleaseAsync()
         {
             var release = await github.GetGithubReleaseAsync("zerratar", "ravenfall-legacy");
+            if (release == null) return null;
             if (release.PreRelease)
             {
                 var releases = await github.GetGithubReleasesAsync("zerratar", "ravenfall-legacy");
@@ -30,6 +31,16 @@ namespace RavenNest.BusinessLogic.Github
         private static readonly MemoryCache<GameRelease> cachedVersion = new MemoryCache<GameRelease>();
         private static readonly MemoryCache<IReadOnlyList<GameRelease>> cachedVersionList = new MemoryCache<IReadOnlyList<GameRelease>>();
         private readonly static TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
+
+        /// <summary>
+        ///     Drops the cached answers, so the next question goes to GitHub (GameReleaseWatcher.CheckSoon: a game on a
+        ///     version newer than the one the server knows means a release just went up).
+        /// </summary>
+        public static void Forget()
+        {
+            cachedVersion.Clear();
+            cachedVersionList.Clear();
+        }
 
         public async Task<IReadOnlyList<GameRelease>> GetGithubReleasesAsync(string owner, string repo)
         {
@@ -102,6 +113,8 @@ namespace RavenNest.BusinessLogic.Github
         {
             private readonly ConcurrentDictionary<string, MemoryCacheItem> items =
                 new ConcurrentDictionary<string, MemoryCacheItem>();
+
+            public void Clear() => items.Clear();
 
             public void Set(string key, T value)
             {

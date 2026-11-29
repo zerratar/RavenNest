@@ -35,14 +35,24 @@ namespace RavenNest.BusinessLogic.Game
         private static readonly (int Count, string Title)[] TrailblazerTitles = { (1, "title_trailblazer_1"), (3, "title_trailblazer_2"), (10, "title_trailblazer_3") };
         private static readonly (int Count, string Title)[] EarlyBirdTitles = { (1, "title_earlybird_1"), (5, "title_earlybird_2"), (20, "title_earlybird_3") };
 
+        /// <summary>How long a stream on a version the server has not seen yet waits for the release to be seen.</summary>
+        private static readonly TimeSpan PendingFor = TimeSpan.FromMinutes(30);
+
         private readonly GameData gameData;
         private readonly ILogger<UpdateHonourManager> logger;
         private readonly object mutex = new object();
+
+        // streams that started on a version newer than the newest release the server had seen: the release went up a
+        // moment ago and the watcher had not looked yet (the owner, 2026-11-29: two of a streamer's accounts started on
+        // 0.9.7.0a minutes before the server saw it and got nothing; the third, started just after, was "first")
+        private readonly List<(DataModels.GameSession Session, DataModels.User User, string Version, DateTime Started)> pending =
+            new List<(DataModels.GameSession, DataModels.User, string, DateTime)>();
 
         public UpdateHonourManager(GameData gameData, ILogger<UpdateHonourManager> logger)
         {
             this.gameData = gameData;
             this.logger = logger;
+            GameReleaseWatcher.ReleaseSeen += ReleaseSeen;
         }
 
         /// <summary>A stream started on the given version: any honour it earned, told to the game.</summary>
@@ -50,48 +60,88 @@ namespace RavenNest.BusinessLogic.Game
         {
             try
             {
+                if (session == null || user == null || string.IsNullOrEmpty(clientVersion)) return;
                 var release = GameReleaseWatcher.Latest;
-                if (session == null || user == null || release == null || string.IsNullOrEmpty(clientVersion)) return;
-                if (!string.Equals(release.Version, clientVersion, StringComparison.OrdinalIgnoreCase)) return;
-                if (release.Published < CountsFrom) return;
-
-                var now = DateTime.UtcNow;
-                var since = now - release.Published;
-                var honour = new UpdateHonour { Version = release.Version, Minutes = Math.Max(0, (int)Math.Floor(since.TotalMinutes)) };
-                var titles = new List<string>();
-
-                lock (mutex)
+                if (release == null || Newer(clientVersion, release.Version))
                 {
-                    var mine = gameData.GetStreamerUnlocks(user.Id);
-                    if (since >= TimeSpan.Zero && since <= EarlyWindow && !mine.Any(u => u.Key == EarlyPrefix + release.Version))
+                    // a version the server has not seen: honoured as of now once the watcher sees the release
+                    lock (mutex)
                     {
-                        Add(user.Id, EarlyPrefix + release.Version, now);
-                        honour.Early = true;
-                        titles.AddRange(NewTitles(user.Id, EarlyPrefix, EarlyBirdTitles, now));
+                        pending.RemoveAll(p => DateTime.UtcNow - p.Started > PendingFor || p.User.Id == user.Id);
+                        pending.Add((session, user, clientVersion, DateTime.UtcNow));
                     }
-
-                    var firstKey = FirstPrefix + release.Version;
-                    if (!user.IsAdmin.GetValueOrDefault() && !gameData.GetAllStreamerUnlocks().Any(u => u.Key == firstKey))
-                    {
-                        Add(user.Id, firstKey, now);
-                        honour.First = true;
-                        titles.AddRange(NewTitles(user.Id, FirstPrefix, TrailblazerTitles, now));
-                    }
-
-                    honour.EarlyCount = gameData.GetStreamerUnlocks(user.Id).Count(u => u.Key.StartsWith(EarlyPrefix, StringComparison.Ordinal));
-                    honour.FirstCount = gameData.GetStreamerUnlocks(user.Id).Count(u => u.Key.StartsWith(FirstPrefix, StringComparison.Ordinal));
+                    GameReleaseWatcher.CheckSoon();
+                    // seen in the meantime: nothing would wake the stream up again
+                    var seen = GameReleaseWatcher.Latest;
+                    if (seen != null && !Newer(clientVersion, seen.Version)) ReleaseSeen(seen);
+                    return;
                 }
-
-                if (!honour.Early && !honour.First) return;
-                honour.NewTitles = titles.ToArray();
-                logger.LogInformation((user.DisplayName ?? user.UserName) + " updated to " + release.Version + " after " + honour.Minutes + " min" +
-                    (honour.First ? ", the first stream on it" : "") + (honour.Early ? ", an Early Bird" : "") + ".");
-                gameData.EnqueueGameEvent(gameData.CreateSessionEvent(GameEventType.UpdateHonour, session, honour));
+                Honour(session, user, clientVersion, release, DateTime.UtcNow);
             }
             catch (Exception exc)
             {
                 logger.LogError("Update honours failed for " + user?.UserName + ": " + exc);
             }
+        }
+
+        /// <summary>The watcher saw a new release: the streams that were already on it, in the order they started.</summary>
+        private void ReleaseSeen(GameReleaseWatcher.LatestRelease release)
+        {
+            List<(DataModels.GameSession Session, DataModels.User User, string Version, DateTime Started)> waiting;
+            lock (mutex)
+            {
+                waiting = pending.Where(p => string.Equals(p.Version, release.Version, StringComparison.OrdinalIgnoreCase)).OrderBy(p => p.Started).ToList();
+                pending.RemoveAll(p => waiting.Contains(p) || DateTime.UtcNow - p.Started > PendingFor);
+            }
+            foreach (var p in waiting)
+            {
+                try { Honour(p.Session, p.User, p.Version, release, p.Started); }
+                catch (Exception exc) { logger.LogError("Update honours failed for " + p.User?.UserName + ": " + exc); }
+            }
+        }
+
+        private static bool Newer(string version, string than) =>
+            GameVersion.TryParse(version, out var a) && GameVersion.TryParse(than, out var b) && a > b;
+
+        /// <summary>The honours of a stream that started on the newest release at <paramref name="started"/>.</summary>
+        private void Honour(DataModels.GameSession session, DataModels.User user, string clientVersion, GameReleaseWatcher.LatestRelease release, DateTime started)
+        {
+            if (!string.Equals(release.Version, clientVersion, StringComparison.OrdinalIgnoreCase)) return;
+            if (release.Published < CountsFrom) return;
+
+            var now = started;
+            var since = now - release.Published;
+            var honour = new UpdateHonour { Version = release.Version, Minutes = Math.Max(0, (int)Math.Floor(since.TotalMinutes)) };
+            var titles = new List<string>();
+
+            lock (mutex)
+            {
+                var mine = gameData.GetStreamerUnlocks(user.Id);
+                if (since >= TimeSpan.Zero && since <= EarlyWindow && !mine.Any(u => u.Key == EarlyPrefix + release.Version))
+                {
+                    Add(user.Id, EarlyPrefix + release.Version, now, release);
+                    honour.Early = true;
+                    titles.AddRange(NewTitles(user.Id, EarlyPrefix, EarlyBirdTitles, now));
+                }
+
+                var firstKey = FirstPrefix + release.Version;
+                if (!user.IsAdmin.GetValueOrDefault() && !gameData.GetAllStreamerUnlocks().Any(u => u.Key == firstKey))
+                {
+                    Add(user.Id, firstKey, now, release);
+                    honour.First = true;
+                    titles.AddRange(NewTitles(user.Id, FirstPrefix, TrailblazerTitles, now));
+                }
+
+                honour.EarlyCount = gameData.GetStreamerUnlocks(user.Id).Count(u => u.Key.StartsWith(EarlyPrefix, StringComparison.Ordinal));
+                honour.FirstCount = gameData.GetStreamerUnlocks(user.Id).Count(u => u.Key.StartsWith(FirstPrefix, StringComparison.Ordinal));
+            }
+
+            if (!honour.Early && !honour.First) return;
+            honour.NewTitles = titles.ToArray();
+            logger.LogInformation((user.DisplayName ?? user.UserName) + " updated to " + release.Version + " after " + honour.Minutes + " min" +
+                (honour.First ? ", the first stream on it" : "") + (honour.Early ? ", an Early Bird" : "") +
+                (DateTime.UtcNow - started > TimeSpan.FromSeconds(5) ? " (started before the server saw the release)" : "") + ".");
+            gameData.EnqueueGameEvent(gameData.CreateSessionEvent(GameEventType.UpdateHonour, session, honour));
         }
 
         /// <summary>The website: each version's first stream, newest first, with how many Early Birds it had.</summary>
@@ -127,10 +177,9 @@ namespace RavenNest.BusinessLogic.Game
             return (mine.Count(u => u.Key.StartsWith(FirstPrefix, StringComparison.Ordinal)), mine.Count(u => u.Key.StartsWith(EarlyPrefix, StringComparison.Ordinal)));
         }
 
-        private void Add(Guid userId, string key, DateTime now)
+        private void Add(Guid userId, string key, DateTime now, GameReleaseWatcher.LatestRelease release)
         {
             // the minutes after the release go in the source, for the website's list
-            var release = GameReleaseWatcher.Latest;
             var minutes = release != null ? Math.Max(0, (int)Math.Floor((now - release.Published).TotalMinutes)) : 0;
             gameData.Add(new StreamerUnlock { Id = Guid.NewGuid(), StreamerUserId = userId, Key = key, Source = "update:" + minutes, Created = now });
         }
