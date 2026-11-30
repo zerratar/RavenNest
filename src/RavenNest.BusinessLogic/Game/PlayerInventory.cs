@@ -409,8 +409,9 @@ namespace RavenNest.BusinessLogic.Game
                     {
                         // get currently equipped item, check if stats are better with this new one or not.
                         var equipmentSlot = ReadOnlyInventoryItem.GetEquipmentSlot((DataModels.ItemType)itemGroup.Key);
-                        // the shield's slot holds the off-hand weapon of a dual wielder
-                        if (dualWielding && equipmentSlot == EquipmentSlot.Shield) continue;
+                        // the shield's slot holds the off-hand weapon of a dual wielder, and nothing with a weapon of
+                        // both hands
+                        if (equipmentSlot == EquipmentSlot.Shield && (dualWielding || HoldsTwoHanded())) continue;
                         if (equipmentSlot != EquipmentSlot.None)
                         {
                             var equippedItem = GetEquippedItem(equipmentSlot);
@@ -685,6 +686,9 @@ namespace RavenNest.BusinessLogic.Game
 
                     if (!CanEquipItem(dbItem, skills)) return false;
 
+                    // a shield goes in the off-hand: not while a weapon of both hands is held (the owner, 2026-11-30)
+                    if (dbItem.Type == (int)ItemType.Shield && HoldsTwoHanded()) return false;
+
                     var equipmentSlot = ReadOnlyInventoryItem.GetEquipmentSlot((ItemType)dbItem.Type);
                     var alreadyEquippedItem = GetEquippedItem(equipmentSlot);
 
@@ -710,8 +714,9 @@ namespace RavenNest.BusinessLogic.Game
                         UnequipItem(alreadyEquippedItem);
                     }
 
-                    // a two-handed weapon takes the off-hand weapon off (dual wielding)
-                    if (RavenNest.Models.InventoryItemFlags.IsTwoHanded((RavenNest.Models.ItemType)(int)dbItem.Type)) UnequipOffHand();
+                    // a weapon of both hands (sword, axe or spear) takes off what is in the off-hand: a shield or a
+                    // weapon held there (the owner, 2026-11-30: "shield goes in off hand")
+                    if (RavenNest.Models.InventoryItemFlags.IsTwoHanded((RavenNest.Models.ItemType)(int)dbItem.Type)) UnequipOffHandSlot();
 
                     return true;
                 }
@@ -764,6 +769,26 @@ namespace RavenNest.BusinessLogic.Game
             finally
             {
                 ValidateInventory();
+            }
+        }
+
+        /// <summary>The melee weapon held is one of both hands.</summary>
+        public bool HoldsTwoHanded()
+        {
+            lock (mutex)
+            {
+                var main = GetEquippedItem(EquipmentSlot.MeleeWeapon);
+                return main.IsNotNull() && RavenNest.Models.InventoryItemFlags.IsTwoHanded((RavenNest.Models.ItemType)(int)main.Item.Type);
+            }
+        }
+
+        /// <summary>Whatever is in the off-hand comes off: a shield, or a weapon held there.</summary>
+        public bool UnequipOffHandSlot()
+        {
+            lock (mutex)
+            {
+                var there = GetEquippedItem(EquipmentSlot.Shield);
+                return there.IsNotNull() && UnequipItem(there);
             }
         }
 

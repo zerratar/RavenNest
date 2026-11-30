@@ -816,6 +816,12 @@ namespace RavenNest.Blazor.Services
             int meleeAim = 0, meleePower = 0, rangedAim = 0, rangedPower = 0, magicAim = 0, magicPower = 0;
             var shieldLeftOut = false;
             var noShield = style != AttackStyle.Melee;
+            // a shield worn with a weapon of both hands does not count (the server let both on before v0.9.8)
+            foreach (var worn in (player.InventoryItems ?? Array.Empty<InventoryItem>()).Where(x => x.Equipped))
+            {
+                var held = getItem(worn.ItemId);
+                if (held != null && InventoryItemFlags.IsTwoHanded(held.Type)) noShield = true;
+            }
             // dual wielding (the game's docs/dual-wield-design.md): an off-hand weapon counts at a share, the build's
             var build = string.IsNullOrEmpty(skillBuild) ? null : SkillBuild.Parse(skillBuild);
             var offHandShare = DualWield.Share(build != null ? build.Passives(false)[GearStat.OffHandShare] : 0);
