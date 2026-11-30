@@ -25,6 +25,8 @@ namespace RavenNest.BusinessLogic.Game
 
         private static readonly TimeSpan PatreonRewardFrequency = TimeSpan.FromDays(1);
         private static readonly Random random = new Random();
+        public Guid CharacterId => characterId;
+
         public PlayerInventory(ILogger logger, GameData gameData, Guid characterId)
         {
             this.logger = logger;
@@ -318,6 +320,12 @@ namespace RavenNest.BusinessLogic.Game
                     // one that was worn stays, as in the game (GearScore.OneLine, GearScore.PickOfLine)
                     var wornBefore = new HashSet<Guid>(GetEquippedItems().Select(x => x.ItemId));
 
+                    // a dual wielder stays one (the game's docs/dual-wield-design.md): the best one-handed weapon in the
+                    // main hand and the best other one in the off-hand, and no shield in its place
+                    var offHandBefore = GetEquippedItem(EquipmentSlot.Shield);
+                    var dualWielding = offHandBefore.IsNotNull() && RavenNest.Models.InventoryItemFlags.IsOffHand(offHandBefore.Flags)
+                        && SkillTreeManager.BuildOf(gameData, characterId).DualWield;
+
                     UnequipAllItems(ItemCategory.Pet);
 
                     var skills = gameData.GetCharacterSkills(character.SkillsId);
@@ -329,9 +337,23 @@ namespace RavenNest.BusinessLogic.Game
 
                     // every melee weapon (one-handed axes and spears too), as the outfits' best rule counts them
                     // (RavenNest.Models.OutfitRules.SlotOf): the two pick the same weapon
-                    var meleeWeaponToEquip = inventoryItems.FirstOrDefault(x => x.Item.Category == (int)ItemCategory.Weapon && (x.Item.Type == (int)ItemType.OneHandedSword || x.Item.Type == (int)ItemType.TwoHandedSword || x.Item.Type == (int)ItemType.TwoHandedAxe || x.Item.Type == (int)ItemType.OneHandedAxe || x.Item.Type == (int)ItemType.TwoHandedSpear));
+                    var meleeWeaponToEquip = inventoryItems.FirstOrDefault(x => x.Item.Category == (int)ItemCategory.Weapon && (x.Item.Type == (int)ItemType.OneHandedSword || x.Item.Type == (int)ItemType.TwoHandedSword || x.Item.Type == (int)ItemType.TwoHandedAxe || x.Item.Type == (int)ItemType.OneHandedAxe || x.Item.Type == (int)ItemType.TwoHandedSpear)
+                        && (!dualWielding || RavenNest.Models.InventoryItemFlags.CanBeOffHand((RavenNest.Models.ItemType)(int)x.Item.Type)));
                     if (meleeWeaponToEquip.IsNotNull())
                         EquipItem(meleeWeaponToEquip);
+
+                    if (dualWielding)
+                    {
+                        // the best one-handed weapon left, when it beats the one in the off-hand
+                        var held = GetEquippedItem(EquipmentSlot.Shield);
+                        var heldValue = held.IsNotNull() && RavenNest.Models.InventoryItemFlags.IsOffHand(held.Flags) ? GetItemValue(held) : -1;
+                        var offHand = GetUnequippedItems()
+                            .Where(x => x.Item != null && RavenNest.Models.InventoryItemFlags.CanBeOffHand((RavenNest.Models.ItemType)(int)x.Item.Type) && CanEquipItem(x.Item, gameData.GetCharacterSkills(character.SkillsId)))
+                            .OrderByDescending(x => GetItemValue(x))
+                            .FirstOrDefault();
+                        if (offHand.IsNotNull() && GetItemValue(offHand) > heldValue)
+                            EquipOffHand(Get(offHand));
+                    }
 
                     var rangedWeaponToEquip = inventoryItems.FirstOrDefault(x => x.Item.Category == (int)ItemCategory.Weapon && x.Item.Type == (int)ItemType.TwoHandedBow);
                     if (rangedWeaponToEquip.IsNotNull())
@@ -387,6 +409,8 @@ namespace RavenNest.BusinessLogic.Game
                     {
                         // get currently equipped item, check if stats are better with this new one or not.
                         var equipmentSlot = ReadOnlyInventoryItem.GetEquipmentSlot((DataModels.ItemType)itemGroup.Key);
+                        // the shield's slot holds the off-hand weapon of a dual wielder
+                        if (dualWielding && equipmentSlot == EquipmentSlot.Shield) continue;
                         if (equipmentSlot != EquipmentSlot.None)
                         {
                             var equippedItem = GetEquippedItem(equipmentSlot);

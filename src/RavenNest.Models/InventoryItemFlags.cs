@@ -16,8 +16,11 @@ namespace RavenNest.Models
         /// <summary>The weapon types that can be held in the off-hand.</summary>
         public static bool CanBeOffHand(ItemType type) => type == ItemType.OneHandedSword || type == ItemType.OneHandedAxe;
 
+        /// <summary>
+        ///     The melee weapons that take both hands, and so the off-hand weapon off. A staff or a bow is a slot of
+        ///     its own and leaves the melee hands as they are.
+        /// </summary>
         public static bool IsTwoHanded(ItemType type) =>
-            type == ItemType.TwoHandedSword || type == ItemType.TwoHandedAxe || type == ItemType.TwoHandedSpear ||
-            type == ItemType.TwoHandedStaff || type == ItemType.TwoHandedBow;
+            type == ItemType.TwoHandedSword || type == ItemType.TwoHandedAxe || type == ItemType.TwoHandedSpear;
     }
 }

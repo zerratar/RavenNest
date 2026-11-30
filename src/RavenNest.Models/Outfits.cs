@@ -324,7 +324,10 @@ namespace RavenNest.Models
 
         public string Name;
 
-        public EquipmentSlot Slot => OutfitRules.SlotOf(Type);
+        /// <summary>Worn in the off-hand (dual wielding): a one-handed weapon in the shield's slot.</summary>
+        public bool OffHand;
+
+        public EquipmentSlot Slot => OffHand ? EquipmentSlot.Shield : OutfitRules.SlotOf(Type);
 
         /// <summary>
         /// Worn for its look: a hat or mask that is not class gear, or anything worth nothing. "Equip best" never
@@ -338,6 +341,12 @@ namespace RavenNest.Models
     {
         /// <summary>The pieces to put on, as indexes into the pieces given: those of the outfit that are not worn.</summary>
         public List<int> Equip { get; } = new List<int>();
+
+        /// <summary>
+        /// The one-handed weapons to put into the off-hand (dual wielding), as indexes into the pieces given: after
+        /// <see cref="Equip"/>, so the main hand is on first.
+        /// </summary>
+        public List<int> OffHand { get; } = new List<int>();
 
         /// <summary>The kinds of item the outfit had that are gone (sold, traded, stashed).</summary>
         public List<Guid> Gone { get; } = new List<Guid>();
@@ -644,7 +653,7 @@ namespace RavenNest.Models
             for (var i = 0; i < pieces.Count; ++i)
             {
                 var piece = pieces[i];
-                if (piece.ItemId != entry.ItemId || !piece.Wearable || piece.Slot != entry.Slot) continue;
+                if (piece.ItemId != entry.ItemId || !piece.Wearable || !GoesIn(piece, entry.Slot)) continue;
                 if (entry.Item != Guid.Empty && piece.Id == entry.Item && (piece.Worn || !piece.Plain)) return i;
                 if (found < 0) { found = i; continue; }
                 var best = pieces[found];
@@ -661,6 +670,16 @@ namespace RavenNest.Models
                 if (piece.Id.CompareTo(best.Id) < 0) found = i;
             }
             return found;
+        }
+
+        /// <summary>
+        /// Can a piece be the one of a slot: its own, or the shield's for a one-handed weapon that is not worn in the
+        /// main hand (dual wielding: the outfit keeps an off-hand weapon in the shield's slot).
+        /// </summary>
+        public static bool GoesIn(OutfitPiece piece, EquipmentSlot slot)
+        {
+            if (piece.Slot == slot) return true;
+            return slot == EquipmentSlot.Shield && !piece.Worn && InventoryItemFlags.CanBeOffHand(piece.Type);
         }
 
         /// <summary>
@@ -897,7 +916,12 @@ namespace RavenNest.Models
                     entry.Item = pieces[index].Id;
                     plan.Changed = true;
                 }
-                if (!pieces[index].Worn) plan.Equip.Add(index);
+                if (!pieces[index].Worn)
+                {
+                    // a one-handed weapon kept in the shield's slot goes back into the off-hand (dual wielding)
+                    if (entry.Slot == EquipmentSlot.Shield && InventoryItemFlags.CanBeOffHand(pieces[index].Type)) plan.OffHand.Add(index);
+                    else plan.Equip.Add(index);
+                }
             }
             return plan;
         }
@@ -935,6 +959,8 @@ namespace RavenNest.Models
             if (index < 0) return false;
             var occupant = pieces[index];
             if (occupant.IsLook) return false;
+            // a weapon kept in the off-hand is the dual wielder's pick: a shield that arrives does not replace it
+            if (slot == EquipmentSlot.Shield && InventoryItemFlags.CanBeOffHand(occupant.Type)) return false;
             if (occupant.ItemId == candidate.ItemId && candidate.Classic <= occupant.Classic) return false;
 
             var word = GearOutfit.Parse(outfit.Word);

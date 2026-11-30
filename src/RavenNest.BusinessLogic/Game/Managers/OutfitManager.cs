@@ -608,13 +608,25 @@ namespace RavenNest.BusinessLogic.Game
             return done;
         }
 
-        private static void Equip(PlayerInventory inventory, List<OutfitPiece> pieces, OutfitPlan plan, OutfitResult result)
+        private void Equip(PlayerInventory inventory, List<OutfitPiece> pieces, OutfitPlan plan, OutfitResult result)
         {
             foreach (var index in plan.Equip)
             {
                 var item = inventory.Get(pieces[index].Id);
                 if (item.IsNull()) continue;
                 if (inventory.EquipItem(item) && result != null) result.Changed = true;
+            }
+
+            // the off-hand weapon after the main hand (dual wielding), while Twin Blades is learned; an unequipped stack
+            // of the kind when the very one was taken from (a plain piece joins its stack)
+            if (plan.OffHand.Count == 0) return;
+            if (!SkillTreeManager.BuildOf(gameData, inventory.CharacterId).DualWield) return;
+            foreach (var index in plan.OffHand)
+            {
+                var stack = inventory.Get(pieces[index].Id);
+                if (stack.IsNull() || stack.Equipped) stack = inventory.GetUnequippedItem(pieces[index].ItemId);
+                if (stack.IsNull()) continue;
+                if (inventory.EquipOffHand(inventory.Get(stack)) && result != null) result.Changed = true;
             }
         }
 
@@ -653,8 +665,10 @@ namespace RavenNest.BusinessLogic.Game
             {
                 if (stack.IsNull() || stack.Item == null || stack.Amount <= 0) continue;
                 if (!OutfitRules.IsOutfitSlot(OutfitRules.SlotOf((ItemType)stack.Item.Type))) continue;
-                pieces.Add(PieceOf(stack.Id, stack.Item, inventory.GetItemValue(stack), stack.Equipped,
-                    skills != null && PlayerInventory.CanEquipItem(stack.Item, skills), PlayerInventory.CanBeStacked(stack)));
+                var piece = PieceOf(stack.Id, stack.Item, inventory.GetItemValue(stack), stack.Equipped,
+                    skills != null && PlayerInventory.CanEquipItem(stack.Item, skills), PlayerInventory.CanBeStacked(stack));
+                piece.OffHand = stack.Equipped && InventoryItemFlags.IsOffHand(stack.Flags);
+                pieces.Add(piece);
             }
             return pieces;
         }
