@@ -684,6 +684,7 @@ namespace RavenNest.BusinessLogic.Data
                 //UpgradeVillageLevels();
                 //MergeVillages();
 
+                EnsureDisenchantedNames(); // before the merge: a plain stack again
                 MergeInventoryItems();
                 EnsureClassGear(); // before the prices: a piece is worth what it is made of
                 EnsureDarkFortress(); // the same, for the Dreadforged pieces

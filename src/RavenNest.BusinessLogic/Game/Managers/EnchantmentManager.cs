@@ -56,9 +56,12 @@ namespace RavenNest.BusinessLogic.Game
 
                 if (inventory.RemoveItem(item, 1))
                 {
-                    // everything but the enchantment stays: a Legendary's awakening (the tag), the gems, the look, the name
+                    // everything but the enchantment stays: a Legendary's awakening (the tag), the gems, the look; the
+                    // enchanted name ("Rune Platebody of Power +12") goes with it (0.9.7 kept it, so a disenchanted item
+                    // still looked enchanted, Discord 2026-11-30)
+                    var name = NameAfterDisenchant(gameData.GetItem(item.ItemId)?.Name, invItem.Name, substitution);
                     var disenchantedItem = inventory.AddItem(item.ItemId, amount: 1, equipped: item.Equipped, tag: invItem.Tag, soulbound: invItem.Soulbound,
-                        enchantment: substitution, name: invItem.Name, transmogrificationId: invItem.TransmogrificationId, flags: invItem.Flags, sockets: invItem.Sockets).FirstOrDefault();
+                        enchantment: substitution, name: name, transmogrificationId: invItem.TransmogrificationId, flags: invItem.Flags, sockets: invItem.Sockets).FirstOrDefault();
                     return new ItemEnchantmentResult
                     {
                         EnchantedItem = DataMapper.Map<RavenNest.Models.InventoryItem, DataModels.InventoryItem>(disenchantedItem),
@@ -73,6 +76,29 @@ namespace RavenNest.BusinessLogic.Game
             {
                 inventory.Unlock(item.Id);
             }
+        }
+
+        /// <summary>
+        ///     An item's name once its enchantment is off: an enchanted name ("Rune Platebody of Power +12", made by
+        ///     <see cref="GetEnchantedName"/>) goes back to the plain one (null), or to "Rune Platebody of Substitution"
+        ///     when the found attribute stays (SubstitutionManager's name). Any other name is kept.
+        /// </summary>
+        public static string NameAfterDisenchant(string itemName, string name, string keptSubstitution)
+        {
+            if (string.IsNullOrEmpty(itemName) || string.IsNullOrEmpty(name)) return name;
+            if (!IsEnchantedName(itemName, name) && !string.Equals(name, itemName + " of Substitution", StringComparison.OrdinalIgnoreCase)) return name;
+            return string.IsNullOrEmpty(keptSubstitution) ? null : itemName + " of Substitution";
+        }
+
+        /// <summary>Is this the name enchanting gives the item: "{item} of {Attribute} +{n}".</summary>
+        public static bool IsEnchantedName(string itemName, string name)
+        {
+            if (string.IsNullOrEmpty(itemName) || string.IsNullOrEmpty(name)) return false;
+            var prefix = itemName + " of ";
+            if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;
+            var rest = name.Substring(prefix.Length);
+            var plus = rest.LastIndexOf(" +", StringComparison.Ordinal);
+            return plus > 0 && int.TryParse(rest.Substring(plus + 2), out _);
         }
 
         public static bool CanBeEnchanted(RavenNest.Models.Item i)
