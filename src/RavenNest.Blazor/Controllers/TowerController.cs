@@ -83,6 +83,56 @@ namespace RavenNest.Controllers
             return tower.BossStarted(token, floor);
         }
 
+        /// <summary>The fastest kills of the bosses the stream has beaten: the stream's own and the world's.</summary>
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [HttpGet("records")]
+        public TowerRecord[] Records()
+        {
+            var token = GetSessionToken();
+            AssertSessionTokenValidity(token);
+            return tower.Records(token);
+        }
+
+        /// <summary>One boss's fastest kills.</summary>
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [HttpGet("records/{floor}")]
+        public TowerRecord[] Records(int floor)
+        {
+            var token = GetSessionToken();
+            AssertSessionTokenValidity(token);
+            return tower.Records(token, floor);
+        }
+
+        /// <summary>A Tower Boss Scroll read by a character on a beaten boss's part: the boss is back at once.</summary>
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [HttpPost("{floor}/scroll/{characterId}")]
+        public TowerScrollResult Scroll(int floor, Guid characterId)
+        {
+            var token = GetSessionToken();
+            AssertSessionTokenValidity(token);
+            return tower.UseScroll(token, floor, characterId);
+        }
+
+        /// <summary>The session's characters with !auto tower on.</summary>
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [HttpGet("auto")]
+        public Guid[] AutoJoiners()
+        {
+            var token = GetSessionToken();
+            AssertSessionTokenValidity(token);
+            return tower.AutoJoiners(token);
+        }
+
+        /// <summary>!auto tower on or off for a character of the session.</summary>
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [HttpPost("auto/{characterId}/{on}")]
+        public bool AutoJoin(Guid characterId, bool on)
+        {
+            var token = GetSessionToken();
+            AssertSessionTokenValidity(token);
+            return tower.SetAutoJoin(token, characterId, on);
+        }
+
         /// <summary>The guardian fell: everyone who took part, and whose blows landed last.</summary>
         [ApiExplorerSettings(IgnoreApi = true)]
         [HttpPost("{floor}/cleared")]

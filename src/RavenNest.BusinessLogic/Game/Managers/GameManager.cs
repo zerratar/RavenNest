@@ -117,6 +117,38 @@ namespace RavenNest.BusinessLogic.Game
             return UseExpScrollResult.Success(0, sessionManager.GetExpMultiplier());
         }
 
+        /// <summary>
+        ///     A Tower Boss Scroll found after a won tower boss fight (RavenNest.Combat.TowerRepeat.ScrollChance): each
+        ///     character who fought has the chance of one.
+        /// </summary>
+        public EventItemReward[] RollTowerScrolls(DataModels.GameSession gameSession, Guid[] characters, double chance)
+        {
+            var rewards = new List<EventItemReward>();
+            var scroll = gameData.GetKnownItems().TowerBossScroll;
+            if (gameSession == null || characters == null || scroll == null) return rewards.ToArray();
+            var sessionCharacters = gameData.GetActiveSessionCharacters(gameSession);
+            foreach (var id in characters.Distinct())
+            {
+                var character = sessionCharacters.FirstOrDefault(x => x.Id == id);
+                if (character == null || Random.Shared.NextDouble() >= chance) continue;
+                var stack = inventoryProvider.Get(character.Id).AddItem(scroll.Id, 1).FirstOrDefault();
+                if (stack != null) rewards.Add(new EventItemReward { Amount = 1, CharacterId = character.Id, ItemId = scroll.Id, InventoryItemId = stack.Id });
+            }
+            return rewards.ToArray();
+        }
+
+        /// <summary>Takes one Tower Boss Scroll from the character, its backpack first, then its owner's stash. False when it has none.</summary>
+        public bool TakeTowerBossScroll(DataModels.Character character)
+        {
+            var scroll = gameData.GetKnownItems().TowerBossScroll;
+            if (character == null || scroll == null) return false;
+            var inventory = inventoryProvider.Get(character.Id);
+            var stack = inventory.GetUnequippedItems(DataModels.ItemCategory.Scroll).FirstOrDefault(x => x.ItemId == scroll.Id && x.Amount > 0);
+            if (!stack.IsNull()) return inventory.RemoveItem(stack, 1);
+            var stashed = gameData.GetUserBankItems(character.UserId).FirstOrDefault(x => x.ItemId == scroll.Id && x.Amount > 0);
+            return stashed != null && gameData.RemoveFromStash(stashed, 1);
+        }
+
         public ScrollUseResult UseScroll(SessionToken sessionToken, Guid characterId, ScrollType scrollType)
         {
             var session = gameData.GetSession(sessionToken.SessionId);
@@ -516,7 +548,8 @@ namespace RavenNest.BusinessLogic.Game
         /// the dungeon drop table of <paramref name="tier"/>, the ones their Slayer level allows. No throttle and no quest
         /// progress here: the tower's manager decides when a floor pays.
         /// </summary>
-        public EventItemReward[] RollTowerChest(DataModels.GameSession gameSession, int tier, Guid[] characters, int rolls)
+        /// <param name="chance">Each character's chance of the chest at all (a repeat kill's is RavenNest.Combat.TowerRepeat.ChestChance).</param>
+        public EventItemReward[] RollTowerChest(DataModels.GameSession gameSession, int tier, Guid[] characters, int rolls, double chance = 1)
         {
             var rewards = new List<EventItemReward>();
             if (gameSession == null || characters == null) return rewards.ToArray();
@@ -527,6 +560,7 @@ namespace RavenNest.BusinessLogic.Game
             {
                 var character = sessionCharacters.FirstOrDefault(x => x.Id == id);
                 if (character == null) continue;
+                if (chance < 1 && rng.NextDouble() >= chance) continue;
                 RollEgg(RavenNest.Combat.EggSource.Tower, Math.Clamp(tier, 0, 4), character, rewards, rng);
                 var skills = gameData.GetCharacterSkills(character.SkillsId);
                 var dl = dropList.Where(x => x != null && x.SlayerLevelRequirement <= skills.SlayerLevel).ToList();
@@ -628,13 +662,17 @@ namespace RavenNest.BusinessLogic.Game
             return rewards.ToArray();
         }
 
-        /// <summary>A tower boss fell (TowerManager): the worn Legendaries awaken, and a boss of the top band may give one.</summary>
-        public EventItemReward[] TowerBossFell(DataModels.GameSession gameSession, int floor, Guid[] characters)
+        /// <summary>
+        ///     A tower boss fell (TowerManager): the worn Legendaries awaken, and a boss of the top band may give one. A
+        ///     repeat kill (<paramref name="rare"/> false) still awakens them but finds nothing rare: the rare finds are
+        ///     tuned for each boss falling once, so only one repeat kill in four rolls for them (TowerRepeat.RareShare).
+        /// </summary>
+        public EventItemReward[] TowerBossFell(DataModels.GameSession gameSession, int floor, Guid[] characters, bool rare = true)
         {
-            var rewards = legendaries.BossFell(gameSession, characters, RavenNest.Combat.Legendary.TowerCounts(floor) ? RavenNest.Combat.LegendarySource.Tower : (RavenNest.Combat.LegendarySource?)null);
+            var rewards = legendaries.BossFell(gameSession, characters, rare && RavenNest.Combat.Legendary.TowerCounts(floor) ? RavenNest.Combat.LegendarySource.Tower : (RavenNest.Combat.LegendarySource?)null);
             // Substitution's rare finds (docs/substitution-escape-idea.md): the chests from floor 2 up and every floor boss,
             // the piece at or below the part's synced level
-            var source = RavenNest.Combat.Substitution.TowerSource(floor);
+            var source = rare ? RavenNest.Combat.Substitution.TowerSource(floor) : null;
             if (source == null) return rewards;
             var found = substitutions.BossFell(gameSession, characters, source.Value, RavenNest.Combat.Tower.SyncLevel(floor));
             return found.Length == 0 ? rewards : rewards.Concat(found).ToArray();

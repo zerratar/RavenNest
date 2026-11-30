@@ -51,6 +51,39 @@ namespace RavenNest.Models
         public int Cleared { get; set; }
         /// <summary>The stream that cleared this part first in the world, if any has.</summary>
         public string FirstClearBy { get; set; }
+        /// <summary>
+        ///     The bosses the stream has beaten, by step (index 0 is step 1), for fighting them again
+        ///     (RavenNest.Combat.TowerRepeat): the seconds until each is back, 0 when it is. As long as the steps the
+        ///     stream has cleared; null from a server before 0.9.8.
+        /// </summary>
+        public int[] BossBackIn { get; set; }
+    }
+
+    /// <summary>A boss's fastest kills (RavenNest.Combat.TowerRepeat): the stream's own and the world's.</summary>
+    public class TowerRecord
+    {
+        /// <summary>The part, as a step.</summary>
+        public int Floor { get; set; }
+        /// <summary>The stream's fastest kill in seconds, 0 when it has none.</summary>
+        public double StreamSeconds { get; set; }
+        /// <summary>How many fought in the stream's fastest kill.</summary>
+        public int StreamPlayers { get; set; }
+        /// <summary>How often the stream has beaten this boss.</summary>
+        public int StreamKills { get; set; }
+        /// <summary>The world's fastest kill in seconds, 0 when nobody has one.</summary>
+        public double WorldSeconds { get; set; }
+        public int WorldPlayers { get; set; }
+        /// <summary>The stream that holds the world's fastest kill.</summary>
+        public string WorldBy { get; set; }
+    }
+
+    /// <summary>A Tower Boss Scroll read on a part (api/tower/{step}/scroll/{characterId}).</summary>
+    public class TowerScrollResult
+    {
+        /// <summary>0 the boss is back, 1 no scroll, 2 the boss is back already, 3 the stream has not beaten it, 4 another error.</summary>
+        public int Result { get; set; }
+        public int Floor { get; set; }
+        public TowerState State { get; set; }
     }
 
     public class TowerObjectiveProgress
@@ -74,6 +107,8 @@ namespace RavenNest.Models
         public System.Guid[] LastHits { get; set; }
         /// <summary>The group's average strength beyond a fresh level-synced player (RavenNest.Combat.TowerPressure), 1 when not known.</summary>
         public double Strength { get; set; }
+        /// <summary>How long the fight took, from its start (after any intro) to the boss's fall, in seconds; 0 when not known.</summary>
+        public double Seconds { get; set; }
     }
 
     /// <summary>
@@ -120,6 +155,20 @@ namespace RavenNest.Models
         public System.Guid[] LastHitBy { get; set; }
         /// <summary>The pressure the server worked out for the clear (the group against the suggested one, times its strength).</summary>
         public double Pressure { get; set; }
+        /// <summary>A boss the stream had beaten before, fought again (RavenNest.Combat.TowerRepeat): a smaller reward, and the stream stays where it is.</summary>
+        public bool Repeat { get; set; }
+        /// <summary>The fight's time as the server kept it, 0 when it was not taken as a record.</summary>
+        public double Seconds { get; set; }
+        /// <summary>The stream's fastest kill of this boss before this one, 0 when it had none.</summary>
+        public double StreamBest { get; set; }
+        /// <summary>This fight is the stream's fastest kill of the boss (not said for its first).</summary>
+        public bool StreamRecord { get; set; }
+        /// <summary>The world's fastest kill of the boss before this one, 0 when there was none.</summary>
+        public double WorldBest { get; set; }
+        /// <summary>This fight is the world's fastest kill of the boss.</summary>
+        public bool WorldRecord { get; set; }
+        /// <summary>The seconds until the boss is back.</summary>
+        public int BackIn { get; set; }
         public TowerState State { get; set; }
     }
 }

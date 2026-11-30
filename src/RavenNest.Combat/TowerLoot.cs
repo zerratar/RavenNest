@@ -11,13 +11,10 @@ namespace RavenNest.Combat
     /// </summary>
     public static class TowerLoot
     {
-        /// <summary>
-        ///     The first time a stream clears a floor, everyone who fought gets a piece. Today that is every clear that
-        ///     pays: a stream clears each floor once, and bosses on floors below it are training.
-        /// </summary>
+        /// <summary>The first time a stream clears a part, everyone who fought gets a piece.</summary>
         public const double FirstClearChance = 1.0;
 
-        /// <summary>A clear of a floor the stream had cleared before, should those ever pay: one in ten.</summary>
+        /// <summary>A boss the stream had beaten before, fought again when it is back (TowerRepeat): one in ten.</summary>
         public const double RepeatClearChance = 0.10;
 
         /// <summary>The chance that one player who fought gets a class gear piece from a clear.</summary>
@@ -118,8 +115,8 @@ namespace RavenNest.Combat
         /// </summary>
         public const double TrophyChance = 0.25;
 
-        /// <summary>Does a roll in [0, 1) give a player one of the boss's trophies (only on the stream's first clear).</summary>
-        public static bool Trophy(bool firstClearByStream, double roll) => firstClearByStream && roll < TrophyChance;
+        /// <summary>Does a roll in [0, 1) give a player one of the boss's trophies (rarely on a repeat kill, TowerRepeat.TrophyChance).</summary>
+        public static bool Trophy(bool firstClearByStream, double roll) => roll < (firstClearByStream ? TrophyChance : TowerRepeat.TrophyChance);
 
         /// <summary>One of <paramref name="count"/> things from a roll in [0, 1): 0 to count - 1.</summary>
         public static int Pick(int count, double roll)

@@ -50,5 +50,7 @@ namespace RavenNest.DataModels
         [PersistentData] private double? autoRestStart;
         [PersistentData] private int? dungeonCombatStyle;
         [PersistentData] private int? raidCombatStyle;
+        /// <summary>!auto tower: the character goes into the tower by itself whenever the stream it plays in climbs.</summary>
+        [PersistentData] private bool? autoJoinTower;
     }
 }

@@ -17,5 +17,7 @@ namespace RavenNest.DataModels
         [PersistentData] private int attempts;
         [PersistentData] private DateTime created;
         [PersistentData] private DateTime? updated;
+        /// <summary>The steps whose boss a Tower Boss Scroll called back since it last fell ("3,12"), null for none.</summary>
+        [PersistentData] private string bossCalled;
     }
 }

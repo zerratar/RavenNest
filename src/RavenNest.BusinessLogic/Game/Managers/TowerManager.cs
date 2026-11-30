@@ -247,28 +247,47 @@ namespace RavenNest.BusinessLogic.Game
             bool partFirst;
             bool streamFirst;
             bool floorBoss;
+            bool repeat;
             double pressure;
             var sessionCharacters = gameData.GetActiveSessionCharacters(session);
             // only characters of this session count, for the rewards and for the last blow
             var ids = characterIds.Where(id => sessionCharacters.Any(c => c.Id == id)).ToArray();
             Guid[] lastHits;
+            double? seconds;
+            double streamBest, worldBest;
             lock (mutex)
             {
                 var tower = GetOrCreate(session.UserId);
-                var definition = Tower.Get(tower.Floor);
-                if (definition == null || floor != tower.Floor)
-                    return new TowerClearResult { Message = "That is not the part the stream is on.", State = State(session.UserId) };
-                if (!Tower.ObjectivesDone(definition, Progress(tower, definition)))
-                    return new TowerClearResult { Message = "The part's objectives are not done.", State = State(session.UserId) };
+                // a boss the stream has beaten fights again once it is back (TowerRepeat); else only the stream's own part
+                repeat = floor >= 1 && floor < tower.Floor && Tower.Get(floor) != null;
+                var definition = Tower.Get(floor);
+                if (repeat)
+                {
+                    var left = BossBackIn(tower, floor, DateTime.UtcNow);
+                    if (left < 0)
+                        return new TowerClearResult { Message = "The stream has not beaten that boss yet.", State = State(session.UserId) };
+                    if (left > 0)
+                        return new TowerClearResult { Message = "That boss is not back yet (" + TowerRepeat.Wait(left) + ").", State = State(session.UserId) };
+                }
+                else
+                {
+                    if (definition == null || floor != tower.Floor)
+                        return new TowerClearResult { Message = "That is not the part the stream is on.", State = State(session.UserId) };
+                    if (!Tower.ObjectivesDone(definition, Progress(tower, definition)))
+                        return new TowerClearResult { Message = "The part's objectives are not done.", State = State(session.UserId) };
+                }
 
                 floorBoss = definition.IsFloorBoss;
                 partFirst = !gameData.GetTowerClears().Any(x => x.Floor == floor);
-                // the stream's own first clear of the part. Today always: a stream clears a part once, then it is on
-                // the next. Asked anyway, so class gear's chance stays right if a part can ever be cleared again.
-                streamFirst = !gameData.GetTowerClears(session.UserId).Any(x => x.Floor == floor);
+                // the stream's own first clear of the part (a repeat kill never is)
+                streamFirst = !repeat && !gameData.GetTowerClears(session.UserId).Any(x => x.Floor == floor);
                 var strength = report != null && report.Strength > 0 ? CombatMath.Clamp(report.Strength, TowerPressure.MinStrength, TowerPressure.MaxStrength) : TowerPressure.MinStrength;
                 pressure = TowerPressure.Of(ids.Length, strength, Tower.BossGroup(definition));
                 lastHits = floorBoss ? Tower.LastHits(report?.LastHits, ids, Tower.MaxLastHits) : Array.Empty<Guid>();
+                // the records before this fight: the stream's and the world's fastest kill of the boss
+                seconds = report != null ? TowerRepeat.RecordSeconds(report.Seconds) : null;
+                streamBest = Best(gameData.GetTowerClears(session.UserId), floor)?.Seconds ?? 0;
+                worldBest = Best(gameData.GetTowerClears(), floor)?.Seconds ?? 0;
                 clear = new TowerClear
                 {
                     Id = Guid.NewGuid(),
@@ -276,24 +295,36 @@ namespace RavenNest.BusinessLogic.Game
                     Floor = floor,
                     Cleared = DateTime.UtcNow,
                     Players = ids.Length,
-                    Attempts = Math.Max(1, tower.Attempts),
+                    Attempts = repeat ? 1 : Math.Max(1, tower.Attempts),
                     Strength = strength,
                     LastHitCharacterId = lastHits.Length > 0 ? lastHits[0] : (Guid?)null,
+                    Seconds = seconds,
+                    Repeat = repeat ? true : (bool?)null,
                 };
                 gameData.Add(clear);
 
-                tower.Floor = floor + 1;
-                tower.Progress = null;
-                tower.Attempts = 0;
+                if (repeat)
+                {
+                    // fought again: the stream stays where it is; a scroll's call is used up
+                    tower.BossCalled = WithoutStep(tower.BossCalled, floor);
+                }
+                else
+                {
+                    tower.Floor = floor + 1;
+                    tower.Progress = null;
+                    tower.Attempts = 0;
+                    gathered.Remove(tower.Id);
+                    gatherers.Remove(tower.Id);
+                }
                 tower.Updated = DateTime.UtcNow;
-                gathered.Remove(tower.Id);
-                gatherers.Remove(tower.Id);
                 lastClear[session.Id] = DateTime.UtcNow;
             }
 
             // the rewards: coins for each player, a chest from the dungeon table by the step (step 10's tier is epic),
-            // two items from a floor boss and from every fifth part; the village gets its share
+            // two items from a floor boss and from every fifth part; the village gets its share. A repeat kill pays
+            // less (TowerRepeat): half the coins, a quarter of the village's, one item for half the players, rarely gear
             var coins = CoinsPerFloor * floor * (partFirst ? 2 : 1);
+            if (repeat) coins = (long)Math.Round(coins * TowerRepeat.CoinShare);
             foreach (var id in ids)
             {
                 var character = sessionCharacters.FirstOrDefault(c => c.Id == id);
@@ -303,7 +334,7 @@ namespace RavenNest.BusinessLogic.Game
             }
             var village = gameData.GetVillageBySession(session);
             var villageResources = village != null ? gameData.GetResources(village.ResourcesId) : null;
-            if (villageResources != null) villageResources.Coins += VillageCoinsPerFloor * floor;
+            if (villageResources != null) villageResources.Coins += (long)Math.Round(VillageCoinsPerFloor * floor * (repeat ? TowerRepeat.VillageShare : 1));
 
             // the characters' own quests count the clear (the towns' chains), the climber keeps the highest step
             foreach (var id in ids)
@@ -323,7 +354,9 @@ namespace RavenNest.BusinessLogic.Game
             RecordClimbers(session.UserId, ids, floor, lastHits);
 
             var tier = Math.Min(4, (floor - 1) / 3);
-            var rewards = gameManager.RollTowerChest(session, tier, ids, Tower.ChestItems(floor));
+            var rewards = repeat
+                ? gameManager.RollTowerChest(session, tier, ids, TowerRepeat.ChestItems, TowerRepeat.ChestChance)
+                : gameManager.RollTowerChest(session, tier, ids, Tower.ChestItems(floor));
             // and class gear made for the part, with a gem of the floor's element in it (RavenNest.Combat.TowerLoot):
             // everyone who fought on the stream's first clear of the part
             var gear = gameManager.RollTowerGear(session, floor, ids, streamFirst);
@@ -332,8 +365,11 @@ namespace RavenNest.BusinessLogic.Game
             var trophies = gameManager.RollTowerTrophies(session, floor, ids, streamFirst);
             if (trophies.Length > 0) rewards = rewards.Concat(trophies).ToArray();
             // and the Legendaries (docs/legendary-design.md): worn ones awaken, a guardian on the top floors may give one
-            var legends = gameManager.TowerBossFell(session, floor, ids);
+            var legends = gameManager.TowerBossFell(session, floor, ids, !repeat || Random.Shared.NextDouble() < TowerRepeat.RareShare);
             if (legends.Length > 0) rewards = rewards.Concat(legends).ToArray();
+            // and now and then a Tower Boss Scroll, to call a beaten boss back at once
+            var scrolls = gameManager.RollTowerScrolls(session, ids, TowerRepeat.ScrollChance);
+            if (scrolls.Length > 0) rewards = rewards.Concat(scrolls).ToArray();
             gameData.Touch();
 
             return new TowerClearResult
@@ -347,8 +383,144 @@ namespace RavenNest.BusinessLogic.Game
                 Rewards = rewards,
                 LastHitBy = lastHits,
                 Pressure = pressure,
+                Repeat = repeat,
+                Seconds = seconds ?? 0,
+                StreamBest = streamBest,
+                StreamRecord = seconds != null && streamBest > 0 && seconds.Value < streamBest,
+                WorldBest = worldBest,
+                WorldRecord = seconds != null && (worldBest <= 0 || seconds.Value < worldBest),
+                BackIn = (int)TowerRepeat.Respawn(floor).TotalSeconds,
                 State = State(session.UserId),
             };
+        }
+
+        // ---- fighting a beaten boss again (RavenNest.Combat.TowerRepeat) --------------------------------------------
+
+        /// <summary>The fastest timed kill among these clears of a step, or null.</summary>
+        private static TowerClear Best(IReadOnlyList<TowerClear> clears, int step)
+        {
+            TowerClear best = null;
+            foreach (var c in clears)
+            {
+                if (c.Floor != step || c.Seconds == null || c.Seconds.Value <= 0) continue;
+                if (best == null || c.Seconds.Value < best.Seconds.Value) best = c;
+            }
+            return best;
+        }
+
+        /// <summary>
+        ///     The seconds until the stream's beaten boss of this step is back: 0 when it is (its time is up, or a scroll
+        ///     called it), -1 when the stream has not beaten it. The caller holds the lock.
+        /// </summary>
+        private int BossBackIn(StreamTower tower, int step, DateTime now)
+        {
+            if (step < 1 || step >= tower.Floor || Tower.Get(step) == null) return -1;
+            if (HasStep(tower.BossCalled, step)) return 0;
+            var fell = DateTime.MinValue;
+            foreach (var c in gameData.GetTowerClears(tower.UserId))
+                if (c.Floor == step && c.Cleared > fell) fell = c.Cleared;
+            if (fell == DateTime.MinValue) return 0; // beaten before the clears were kept: back
+            return TowerRepeat.SecondsLeft(step, fell, now);
+        }
+
+        private static bool HasStep(string steps, int step)
+        {
+            if (string.IsNullOrEmpty(steps)) return false;
+            foreach (var part in steps.Split(','))
+                if (int.TryParse(part, out var n) && n == step) return true;
+            return false;
+        }
+
+        private static string WithStep(string steps, int step) =>
+            HasStep(steps, step) ? steps : string.IsNullOrEmpty(steps) ? step.ToString() : steps + "," + step;
+
+        private static string WithoutStep(string steps, int step)
+        {
+            if (!HasStep(steps, step)) return steps;
+            var kept = steps.Split(',').Where(x => !(int.TryParse(x, out var n) && n == step)).ToArray();
+            return kept.Length == 0 ? null : string.Join(",", kept);
+        }
+
+        /// <summary>
+        ///     A Tower Boss Scroll read by a character of the session on a beaten boss's part: one scroll goes (the
+        ///     backpack first, then the stash) and the boss is back at once. Refused when the boss is back already or
+        ///     the stream has not beaten it, so a scroll is never wasted.
+        /// </summary>
+        public TowerScrollResult UseScroll(SessionToken token, int step, Guid characterId)
+        {
+            var session = gameData.GetSession(token.SessionId);
+            if (session == null) return new TowerScrollResult { Result = 4, Floor = step };
+            var character = gameData.GetActiveSessionCharacters(session).FirstOrDefault(c => c.Id == characterId);
+            if (character == null) return new TowerScrollResult { Result = 4, Floor = step, State = State(session.UserId) };
+            lock (mutex)
+            {
+                var tower = GetOrCreate(session.UserId);
+                var left = BossBackIn(tower, step, DateTime.UtcNow);
+                if (left < 0) return new TowerScrollResult { Result = 3, Floor = step, State = State(session.UserId) };
+                if (left == 0) return new TowerScrollResult { Result = 2, Floor = step, State = State(session.UserId) };
+                if (!gameManager.TakeTowerBossScroll(character)) return new TowerScrollResult { Result = 1, Floor = step, State = State(session.UserId) };
+                tower.BossCalled = WithStep(tower.BossCalled, step);
+                tower.Updated = DateTime.UtcNow;
+                gameData.Touch();
+            }
+            return new TowerScrollResult { Result = 0, Floor = step, State = State(session.UserId) };
+        }
+
+        /// <summary>
+        ///     The fastest kills of the bosses the stream has beaten (or of one step): the stream's own, with how often it
+        ///     has beaten each, and the world's with the stream that holds it.
+        /// </summary>
+        public TowerRecord[] Records(SessionToken token, int step = 0)
+        {
+            var session = gameData.GetSession(token.SessionId);
+            if (session == null) return Array.Empty<TowerRecord>();
+            var own = gameData.GetTowerClears(session.UserId);
+            var all = gameData.GetTowerClears();
+            var steps = own.Select(x => x.Floor).Where(x => step <= 0 || x == step).Distinct().OrderBy(x => x).ToList();
+            if (step > 0 && steps.Count == 0) steps.Add(step);
+            var list = new List<TowerRecord>();
+            foreach (var s in steps)
+            {
+                var mine = Best(own, s);
+                var world = Best(all, s);
+                list.Add(new TowerRecord
+                {
+                    Floor = s,
+                    StreamSeconds = mine?.Seconds ?? 0,
+                    StreamPlayers = mine?.Players ?? 0,
+                    StreamKills = own.Count(x => x.Floor == s),
+                    WorldSeconds = world?.Seconds ?? 0,
+                    WorldPlayers = world?.Players ?? 0,
+                    WorldBy = world != null ? gameData.GetUser(world.UserId)?.UserName : null,
+                });
+            }
+            return list.ToArray();
+        }
+
+        /// <summary>!auto tower for a character of the session: on or off, kept with the character for every stream.</summary>
+        public bool SetAutoJoin(SessionToken token, Guid characterId, bool on)
+        {
+            var session = gameData.GetSession(token.SessionId);
+            if (session == null) return false;
+            var character = gameData.GetActiveSessionCharacters(session).FirstOrDefault(c => c.Id == characterId);
+            var state = character != null ? gameData.GetCharacterState(character.StateId) : null;
+            if (state == null) return false;
+            if ((state.AutoJoinTower ?? false) != on)
+            {
+                state.AutoJoinTower = on ? true : (bool?)null;
+                gameData.Touch();
+            }
+            return true;
+        }
+
+        /// <summary>The session's characters that go into the tower by themselves (!auto tower).</summary>
+        public Guid[] AutoJoiners(SessionToken token)
+        {
+            var session = gameData.GetSession(token.SessionId);
+            if (session == null) return Array.Empty<Guid>();
+            return gameData.GetActiveSessionCharacters(session)
+                .Where(c => gameData.GetCharacterState(c.StateId)?.AutoJoinTower == true)
+                .Select(c => c.Id).ToArray();
         }
 
         /// <summary>A stream's place on the leaderboard: the highest part it has cleared (as a step, and as its floor and part).</summary>
@@ -522,9 +694,26 @@ namespace RavenNest.BusinessLogic.Game
                     .Select(q => new TowerObjectiveProgress { Id = q.Id, Kind = (int)q.Kind, Count = progress[q.Id], Amount = q.Amount }).ToArray() ?? Array.Empty<TowerObjectiveProgress>(),
                 BossOpen = definition != null && Tower.ObjectivesDone(definition, progress),
                 Attempts = tower?.Attempts ?? 0,
-                Cleared = gameData.GetTowerClears(userId).Count,
+                // parts, not kills: a boss fought again is one more clear of the same part
+                Cleared = gameData.GetTowerClears(userId).Select(x => x.Floor).Distinct().Count(),
+                BossBackIn = BackIn(tower),
                 FirstClearBy = first != null ? gameData.GetUser(first.UserId)?.UserName : null,
             };
+        }
+
+        // the seconds until each boss the stream has beaten is back, by step
+        private int[] BackIn(StreamTower tower)
+        {
+            if (tower == null || tower.Floor <= 1) return Array.Empty<int>();
+            var count = Math.Min(tower.Floor - 1, Tower.TopFloor);
+            var now = DateTime.UtcNow;
+            var fell = new DateTime[count];
+            foreach (var c in gameData.GetTowerClears(tower.UserId))
+                if (c.Floor >= 1 && c.Floor <= count && c.Cleared > fell[c.Floor - 1]) fell[c.Floor - 1] = c.Cleared;
+            var back = new int[count];
+            for (var i = 0; i < count; ++i)
+                back[i] = HasStep(tower.BossCalled, i + 1) || fell[i] == default ? 0 : TowerRepeat.SecondsLeft(i + 1, fell[i], now);
+            return back;
         }
 
         // the part's progress with the gathering kept in memory counted in (and written when it changed anything);

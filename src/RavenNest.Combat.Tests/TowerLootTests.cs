@@ -175,12 +175,34 @@ namespace RavenNest.Combat.Tests
         }
     
         [Fact]
-        public void BossTrophies_OnlyOnAFirstClear_OneInFour()
+        public void BossTrophies_OneInFourOnAFirstClear_OneInTwentyOnARepeat()
         {
             Assert.Equal(0.25, TowerLoot.TrophyChance);
             Assert.True(TowerLoot.Trophy(true, 0.2499));
             Assert.False(TowerLoot.Trophy(true, 0.25));
-            Assert.False(TowerLoot.Trophy(false, 0.0));
+            Assert.True(TowerLoot.Trophy(false, 0.0499));
+            Assert.False(TowerLoot.Trophy(false, 0.05));
+        }
+
+        [Fact]
+        public void RepeatBosses_ComeBackByKind_AndRecordsNeedARealFight()
+        {
+            Assert.Equal(TimeSpan.FromMinutes(30), TowerRepeat.Respawn(1));
+            Assert.Equal(TimeSpan.FromMinutes(60), TowerRepeat.Respawn(5));
+            Assert.Equal(TimeSpan.FromMinutes(120), TowerRepeat.Respawn(10));
+            Assert.Equal(TimeSpan.FromMinutes(120), TowerRepeat.Respawn(30));
+            var fell = new DateTime(2026, 11, 30, 12, 0, 0, DateTimeKind.Utc);
+            Assert.Equal(1800, TowerRepeat.SecondsLeft(1, fell, fell));
+            Assert.Equal(1, TowerRepeat.SecondsLeft(1, fell, fell.AddSeconds(1799.5)));
+            Assert.Equal(0, TowerRepeat.SecondsLeft(1, fell, fell.AddMinutes(30)));
+            Assert.Null(TowerRepeat.RecordSeconds(9.9));
+            Assert.Null(TowerRepeat.RecordSeconds(double.NaN));
+            Assert.Null(TowerRepeat.RecordSeconds(Tower.BossTimeLimitSeconds + 31));
+            Assert.Equal(42.3, TowerRepeat.RecordSeconds(42.34));
+            Assert.Equal("42.3 s", TowerRepeat.Time(42.3));
+            Assert.Equal("1:42", TowerRepeat.Time(102.2));
+            Assert.Equal("1 h 20 min", TowerRepeat.Wait(80 * 60));
+            Assert.Equal("under a minute", TowerRepeat.Wait(30));
         }
 
         [Fact]

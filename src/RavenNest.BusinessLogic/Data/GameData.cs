@@ -5717,6 +5717,7 @@ namespace RavenNest.BusinessLogic.Data
         public Item ExpMultiplierScroll;
         public Item RaidScroll;
         public Item DungeonScroll;
+        public Item TowerBossScroll;
 
         // Woodcutting
         public Item Logs;

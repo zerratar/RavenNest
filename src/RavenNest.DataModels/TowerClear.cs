@@ -19,5 +19,9 @@ namespace RavenNest.DataModels
         [PersistentData] private int attempts;
         [PersistentData] private double? strength;
         [PersistentData] private Guid? lastHitCharacterId;
+        /// <summary>The fight's length in seconds (0.9.8 on, null before or when the game's report could not be right).</summary>
+        [PersistentData] private double? seconds;
+        /// <summary>A boss the stream had beaten before, fought again when it was back (RavenNest.Combat.TowerRepeat).</summary>
+        [PersistentData] private bool? repeat;
     }
 }
