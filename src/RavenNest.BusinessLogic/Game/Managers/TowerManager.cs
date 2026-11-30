@@ -678,6 +678,46 @@ namespace RavenNest.BusinessLogic.Game
         /// <summary>The stream's step, or 0 when it has never been in the tower (for the website's town page).</summary>
         public int StepOf(Guid userId) => gameData.GetStreamTower(userId)?.Floor ?? 0;
 
+        /// <summary>
+        ///     A gate was cleared (the game's docs/tower-worlds-proposal.md section 16; dungeons from v0.9.8): the
+        ///     dungeon's rewards at the rank's loot tier, a chance of the gate floor's class gear with its element's gem,
+        ///     and for a red gate or a beaten race clock one more chest roll. The rank is held to what the stream's climb
+        ///     allows (RavenNest.Combat.Gates.Cap), so a game cannot pay itself an S gate on floor 1. The dungeon's own
+        ///     throttle (one reward in five seconds a session) holds for gates too.
+        /// </summary>
+        /// <param name="rank">The gate's rank (RavenNest.Combat.GateRank, E = 0 to S = 5).</param>
+        /// <param name="step">The part whose guardian guarded it (its floor's gear and gem).</param>
+        /// <param name="red">A red gate.</param>
+        /// <param name="bonus">A goal's bonus was earned (the race's clock beaten).</param>
+        public EventItemReward[] GateCleared(SessionToken token, int rank, int step, bool red, bool bonus, Guid[] characters)
+        {
+            var session = gameData.GetSession(token.SessionId);
+            if (session == null || characters == null || characters.Length == 0) return Array.Empty<EventItemReward>();
+            var streamStep = StepOf(session.UserId);
+            var cap = Gates.Cap(streamStep);
+            var gateRank = (GateRank)Math.Max(0, Math.Min((int)GateRank.S, rank));
+            if (gateRank > cap) gateRank = cap;
+            // the guardian's part must be one the stream has reached
+            var climb = Gates.ClimbStep(streamStep);
+            if (step < 1 || step > climb) step = Math.Min(climb, Math.Max(1, step));
+
+            var tier = Gates.LootTier(gateRank, red);
+            // a game retries a reward it did not hear back about: one gate in five seconds a session
+            var now = DateTime.UtcNow;
+            if (lastGate.TryGetValue(session.Id, out var last) && now - last <= TimeSpan.FromSeconds(5)) return Array.Empty<EventItemReward>();
+            lastGate[session.Id] = now;
+
+            var rewards = new List<EventItemReward>();
+            var paid = gameManager.GetDungeonRewardsAsync(token, tier, characters);
+            if (paid == null) return null;
+            rewards.AddRange(paid);
+            rewards.AddRange(gameManager.RollTowerGear(session, step, characters, false));
+            if (red || bonus) rewards.AddRange(gameManager.RollTowerChest(session, tier, characters, red && bonus ? 2 : 1));
+            return rewards.ToArray();
+        }
+
+        private readonly ConcurrentDictionary<Guid, DateTime> lastGate = new ConcurrentDictionary<Guid, DateTime>();
+
         public TowerState State(Guid userId)
         {
             var tower = gameData.GetStreamTower(userId);

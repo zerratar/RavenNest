@@ -113,6 +113,19 @@ namespace RavenNest.Controllers
             return tower.UseScroll(token, floor, characterId);
         }
 
+        /// <summary>
+        ///     A gate was cleared (dungeons from v0.9.8): its rank (E = 0 to S = 5), the part whose guardian guarded it,
+        ///     red, a goal's bonus earned, and everyone who went in. What they found.
+        /// </summary>
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [HttpPost("gate/{rank}/{step}/{red}/{bonus}")]
+        public EventItemReward[] GateCleared(int rank, int step, bool red, bool bonus, Many<Guid> characterIds)
+        {
+            var token = GetSessionToken();
+            AssertSessionTokenValidity(token);
+            return tower.GateCleared(token, rank, step, red, bonus, characterIds?.Values);
+        }
+
         /// <summary>The session's characters with !auto tower on.</summary>
         [ApiExplorerSettings(IgnoreApi = true)]
         [HttpGet("auto")]
