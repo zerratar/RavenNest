@@ -1688,6 +1688,18 @@ else
                 </div>
             }
 
+            @if (e.Bond != null)
+            {
+                var partner = BondPartner(e);
+                var awake = partner != null && IsWornNow(e);
+                var bondRank = BondRank(e, partner);
+                <div class="rf-gear-legend rf-gear-bond @(awake ? "rf-gear-bond--awake" : "")" style="--legend: @e.Bond.Color">
+                    <div class="rf-gear-legend__head"><b>@RavenNest.Combat.Bonds.Title(e.Bond, e.Item.Id)</b> <span>@(awake ? "awake" : "asleep")</span></div>
+                    <p>@RavenNest.Combat.Bonds.Describe(e.Bond.Power, bondRank)</p>
+                    <p class="rf-gear-legend__awake">@(awake ? "Both pieces are worn. It is as strong as the less awakened of the two." : "Wear both pieces at once to wake it.")</p>
+                </div>
+            }
+
             @if (e.Substitution.Has)
             {
                 <div class="rf-gear-legend rf-gear-subst">
@@ -1841,6 +1853,18 @@ else
                     <p><b>@e.Legend.PowerName.</b> @RavenNest.Combat.Legendary.Describe(e.Legend.Power, e.LegendRank)</p>
                     <div class="rf-gear-legend__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@((int)(share * 100))"><i style="width: @((share * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></i></div>
                     <p class="rf-gear-legend__awake">@RavenNest.Combat.Legendary.DescribeAwakening(e.LegendKills). Bosses fought with it on awaken it: stronger numbers and power, a 4th gem socket at rank 3, a 5th and a full glow at rank 5.</p>
+                </div>
+            }
+
+            @if (e.Bond != null)
+            {
+                var partner = BondPartner(e);
+                var awake = partner != null && IsWornNow(e);
+                var bondRank = BondRank(e, partner);
+                <div class="rf-gear-block rf-gear-legend rf-gear-bond @(awake ? "rf-gear-bond--awake" : "")" style="--legend: @e.Bond.Color">
+                    <h4 class="rf-gear-block__title">@RavenNest.Combat.Bonds.Title(e.Bond, e.Item.Id) (@(awake ? "awake" : "asleep"))</h4>
+                    <p>@RavenNest.Combat.Bonds.Describe(e.Bond.Power, bondRank)</p>
+                    <p class="rf-gear-legend__awake">@(awake ? "Both pieces are worn. It is as strong as the less awakened of the two." : "Wear both pieces at once to wake it.")</p>
                 </div>
             }
 

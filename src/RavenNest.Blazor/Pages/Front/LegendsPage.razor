@@ -50,6 +50,11 @@
                         <span class="rf-legends__what">@SkillName(l.FindSkill) @Legendary.RequiredLevel, the @TreeName(l.Tree) ending@(l.FindSkill != l.Skill ? ". Worn with " + SkillName(l.Skill) + " " + Legendary.RequiredLevel : "")</span>
                         <p class="rf-legends__power"><b>@l.PowerName.</b> @Legendary.Describe(l.Power, 1)</p>
                         <p class="rf-legends__power rf-legends__power--five">At rank 5: @Legendary.Describe(l.Power, 5)</p>
+                        @{ var bond = Bonds.Of(l.ItemId); }
+                        @if (bond != null)
+                        {
+                            <p class="rf-legends__power rf-legends__bond" style="--legend: @bond.Color"><b>@Bonds.Title(bond, l.ItemId).</b> Worn together: @Bonds.Describe(bond.Power, 1)</p>
+                        }
                     </div>
                     <div class="rf-legends__first">
                         @if (entry.FirstFinder != null)

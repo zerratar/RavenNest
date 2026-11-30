@@ -3214,3 +3214,7 @@ body.rf-gear-dragging * {
     height: 100%;
     background: var(--legend, #d4a24c);
 }
+
+/* a bond (two pieces that wake a power together): asleep it is dimmed, awake it has the bond's color */
+.rf-gear-bond { opacity: 0.72; }
+.rf-gear-bond--awake { opacity: 1; box-shadow: inset 3px 0 0 var(--legend, #ff7a2a); }

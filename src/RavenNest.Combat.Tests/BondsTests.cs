@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using Xunit;
+
+namespace RavenNest.Combat.Tests
+{
+    public class BondsTests
+    {
+        private static readonly Guid Mace = Legendary.ItemId("hellhorn-mace");
+        private static readonly Guid Bulwark = Legendary.ItemId("spiked-bulwark");
+
+        [Fact]
+        public void Hellfire_bastion_is_the_mace_and_the_bulwark()
+        {
+            var bond = Bonds.GetByKey("hellfire-bastion");
+            Assert.NotNull(bond);
+            Assert.Same(bond, Bonds.Of(Mace));
+            Assert.Same(bond, Bonds.Of(Bulwark));
+            Assert.Null(Bonds.Of(Legendary.ItemId("soulreaver")));
+            Assert.Equal(Bulwark, bond.Other(Mace));
+            Assert.Equal("Hellhorn Mace", bond.OtherName(Bulwark));
+            // both pieces are Legendaries, each with a power of its own
+            Assert.True(Legendary.IsLegendary(bond.First));
+            Assert.True(Legendary.IsLegendary(bond.Second));
+        }
+
+        [Fact]
+        public void A_bond_wakes_only_with_both_pieces_worn()
+        {
+            var other = Guid.NewGuid();
+            Assert.Empty(Bonds.AwakeAmong(new HashSet<Guid> { Mace, other }));
+            Assert.Empty(Bonds.AwakeAmong(new HashSet<Guid> { Bulwark }));
+            Assert.Empty(Bonds.AwakeAmong(null));
+            var awake = Bonds.AwakeAmong(new HashSet<Guid> { other, Bulwark, Mace });
+            Assert.Single(awake);
+            Assert.Equal("Hellfire Bastion", awake[0].Name);
+        }
+
+        [Fact]
+        public void A_bond_is_as_strong_as_its_less_awakened_piece()
+        {
+            Assert.Equal(1, Bonds.Rank(1, 5));
+            Assert.Equal(3, Bonds.Rank(4, 3));
+            Assert.Equal(5, Bonds.Rank(5, 5));
+            // a piece with no ranks does not hold it back
+            Assert.Equal(4, Bonds.Rank(0, 4));
+            Assert.Equal(5, Bonds.Rank(0, 0));
+            Assert.Equal(5, Bonds.Rank(9, 7));
+        }
+
+        [Fact]
+        public void Hellfire_bastion_grows_with_the_rank()
+        {
+            var one = Bonds.Values(BondPower.HellfireBastion, 1);
+            var five = Bonds.Values(BondPower.HellfireBastion, 5);
+            Assert.Equal(0.5, one.BurnShare, 3);
+            Assert.Equal(1.0, five.BurnShare, 3);
+            Assert.Equal(0.06, one.FearChance, 3);
+            Assert.Equal(0.10, five.FearChance, 3);
+            Assert.True(Bonds.Values(BondPower.HellfireBastion, 3).FearChance > one.FearChance);
+
+            Assert.Equal(50, Bonds.Burn(one, 100));
+            Assert.Equal(100, Bonds.Burn(five, 100));
+            Assert.Equal(0, Bonds.Burn(five, 0));
+            Assert.Equal(1, Bonds.Burn(one, 1));
+        }
+
+        [Fact]
+        public void Bosses_shrug_the_fear_off()
+        {
+            var v = Bonds.Values(BondPower.HellfireBastion, 5);
+            Assert.True(Bonds.Feared(v, false, 0.05));
+            Assert.False(Bonds.Feared(v, false, 0.10));
+            Assert.False(Bonds.Feared(v, true, 0.0));
+        }
+
+        [Fact]
+        public void Every_bond_has_its_texts()
+        {
+            foreach (var bond in Bonds.All)
+            {
+                Assert.False(string.IsNullOrEmpty(bond.Name));
+                Assert.StartsWith("#", bond.Color);
+                Assert.NotEqual(bond.First, bond.Second);
+                for (var rank = 1; rank <= Legendary.MaxRank; rank++)
+                {
+                    var text = Bonds.Describe(bond.Power, rank);
+                    Assert.False(string.IsNullOrEmpty(text));
+                    Assert.DoesNotContain("—", text);
+                    Assert.DoesNotContain("–", text);
+                }
+                Assert.Equal("Bond with the " + bond.SecondName + ": " + bond.Name, Bonds.Title(bond, bond.First));
+            }
+        }
+    }
+}

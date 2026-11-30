@@ -87,6 +87,8 @@ namespace RavenNest.Blazor.Components
             /// <summary>Why it cannot leave this character (a Legendary stays with its finder), null when it can.</summary>
             public string WhyStays;
             public int LegendRank => RavenNest.Combat.Legendary.RankOf(LegendKills);
+            /// <summary>The bond this piece belongs to (the game's docs/bonds-design.md), or null.</summary>
+            public RavenNest.Combat.BondInfo Bond => Item != null ? RavenNest.Combat.Bonds.Of(Item.Id) : null;
         }
 
         private static readonly System.Reflection.MethodInfo cloneItem = typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
@@ -117,6 +119,29 @@ namespace RavenNest.Blazor.Components
         private List<Entry> entries = new List<Entry>();
         private Dictionary<Guid, Entry> byId = new Dictionary<Guid, Entry>();
         private Dictionary<EquipmentSlot, Entry> worn = new Dictionary<EquipmentSlot, Entry>();
+
+        /// <summary>A bond's other piece as it is worn now, or null when it is not worn (the bond sleeps).</summary>
+        private Entry BondPartner(Entry e)
+        {
+            var bond = e?.Bond;
+            if (bond == null) return null;
+            var other = bond.Other(e.Item.Id);
+            foreach (var w in worn.Values) if (w?.Item != null && w.Item.Id == other) return w;
+            return null;
+        }
+
+        /// <summary>Is the piece worn now (a bond is awake only with both pieces on).</summary>
+        private bool IsWornNow(Entry e)
+        {
+            if (e?.Stack == null) return false;
+            foreach (var w in worn.Values) if (w?.Stack != null && w.Stack.Id == e.Stack.Id) return true;
+            return false;
+        }
+
+        /// <summary>A bond's rank from its two pieces as they are (the less awakened one).</summary>
+        private static int BondRank(Entry e, Entry partner) => RavenNest.Combat.Bonds.Rank(
+            e.Legend != null ? e.LegendRank : 0,
+            partner != null ? (partner.Legend != null ? partner.LegendRank : 0) : (e.Legend != null ? e.LegendRank : 0));
         private GearSheet sheet;
 
         private string ownView = "equipment";
