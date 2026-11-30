@@ -126,6 +126,18 @@ namespace RavenNest.CombatSimulator
                     // Substitution against the floors' guardians (docs/substitution-escape-idea.md): what a player with it takes less
                     TowerScenarios.RunSubstitution(gear, args.Length > 1 && int.TryParse(args[1], out var sf) ? sf : 200);
                     return 0;
+                case "classes":
+                    // the styles against each other, alone: damage per second by level, with and without their tree, with and without reach
+                    ClassScenarios.Run(gear, args.Length > 1 && int.TryParse(args[1], out var cr) ? cr : 60, args.Skip(2).ToArray());
+                    return 0;
+                case "crowd":
+                    // what reach alone does to each style's share of the damage in a crowd
+                    ClassScenarios.Crowd(gear, args.Length > 1 && int.TryParse(args[1], out var cw) ? cw : 20);
+                    return 0;
+                case "points":
+                    // what the levels earn and what the trees cost
+                    ClassScenarios.Points();
+                    return 0;
                 case "legendary":
                     // the Legendaries against the best normal item of their type, rank 1 and rank 5 (docs/legendary-design.md)
                     LegendaryScenarios.Run(gear, args.Length > 1 && int.TryParse(args[1], out var lr) ? lr : 200, args.Skip(2).ToArray());

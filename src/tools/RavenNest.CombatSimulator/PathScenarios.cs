@@ -25,11 +25,12 @@ namespace RavenNest.CombatSimulator
     /// </summary>
     public static class PathScenarios
     {
-        private const int Level = 999;
+        // (not a constant: the class comparison runs the same fights at other levels, ClassScenarios)
+        internal static int Level = 999;
         private const double Seconds = 300;
         private const double Swing = 1.5;
         private const double EnemySwing = 2.0;
-        private const double Arrival = 2.0;
+        internal const double Arrival = 2.0;
         private const double Downtime = 10;
 
         public sealed class Setup
@@ -56,6 +57,10 @@ namespace RavenNest.CombatSimulator
             /// <summary>A healer of the player's level casts a basic heal on the player this often, in seconds (Vitality); 0: no healer.</summary>
             public double Healed;
             public double Seconds = 300;
+            /// <summary>How long until the next enemy can be struck after one falls: the walk to it. 2 s is every table's; the class comparison gives a bow and a staff less (they reach 15 m, a blade 2.4 m).</summary>
+            public double Arrival = PathScenarios.Arrival;
+            /// <summary>The same for the first enemies of the fight (0: they are in reach at once).</summary>
+            public double FirstArrival;
         }
 
         public sealed class Outcome
@@ -85,9 +90,9 @@ namespace RavenNest.CombatSimulator
 
         // ---- the builds: every node of a tree below its capstones, and its actives in the loadout ----
 
-        private static string Full(SkillTree tree) => string.Join(";", SkillTrees.Of(tree).Where(n => !n.Capstone).Select(n => n.Id + ":" + n.MaxRank));
+        internal static string Full(SkillTree tree) => string.Join(";", SkillTrees.Of(tree).Where(n => !n.Capstone).Select(n => n.Id + ":" + n.MaxRank));
 
-        private static SkillBuild Build(string nodes, string loadout, string capstone)
+        internal static SkillBuild Build(string nodes, string loadout, string capstone)
         {
             var text = nodes + (capstone != null ? ";" + capstone + ":1" : "") + "|" + loadout;
             var build = SkillBuild.Parse(text);
@@ -152,7 +157,7 @@ namespace RavenNest.CombatSimulator
             if (only == null || "beastmaster".StartsWith(only, StringComparison.OrdinalIgnoreCase)) Beastmaster();
         }
 
-        private static Outcome Fight(GearPicker gear, Setup setup, int runs, int seed)
+        internal static Outcome Fight(GearPicker gear, Setup setup, int runs, int seed)
         {
             var random = new SeededCombatRandom(seed);
             if (setup.Boss && setup.BossPool <= 0) throw new InvalidOperationException("a boss needs a pool");
@@ -358,7 +363,7 @@ namespace RavenNest.CombatSimulator
             }
 
             var foes = new List<Foe>();
-            for (var i = 0; i < setup.Pack; ++i) foes.Add(Spawn(0));
+            for (var i = 0; i < setup.Pack; ++i) foes.Add(Spawn(setup.FirstArrival));
 
             var pinned = setup.Health > 0;
             double health = pinned ? player.MaxHealth * setup.Health : player.MaxHealth, shield = 0, shieldUntil = 0, deadUntil = -1;
@@ -391,7 +396,7 @@ namespace RavenNest.CombatSimulator
                     var next = burn != null ? Others(foe).FirstOrDefault() : null;
                     if (next != null) next.Fx.Burn(PathRules.BurnJump(burn.DamagePerSecond, player.BurnSpread), ElementRules.BurnSeconds);
                 }
-                foes[foes.IndexOf(foe)] = Spawn(time + Arrival);
+                foes[foes.IndexOf(foe)] = Spawn(time + setup.Arrival);
             }
 
             void HealSelf(double amount, bool lifeSteal)
