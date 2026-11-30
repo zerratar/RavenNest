@@ -257,6 +257,18 @@ namespace RavenNest.Blazor.Services
             });
         }
 
+        /// <summary>The raid and dungeon drop table by item (GameManager.CanBeDropped reads the same rows).</summary>
+        public IReadOnlyDictionary<Guid, IReadOnlyList<DataModels.ItemDrop>> GetRaidAndDungeonDrops()
+        {
+            return gameData.GetItemDrops()
+                .Where(x => x != null)
+                .GroupBy(x => x.ItemId)
+                .ToDictionary(x => x.Key, x => (IReadOnlyList<DataModels.ItemDrop>)x.ToList());
+        }
+
+        /// <summary>What items go for on the marketplace lately (median of recent sales), whatever the vendor does with it.</summary>
+        public IReadOnlyDictionary<Guid, MarketPrice> GetMarketPrices() => marketPrices.All();
+
         public async Task<RavenNest.Models.ItemCollection> GetItemsAsync()
         {
             return await Task.Run(() => itemManager.GetAllItems());

@@ -10,15 +10,26 @@
 @inject ItemService ItemService
 @inject IJSRuntime JS
 
+@*
+    The item database, rebuilt 2026-11-30. It was one wide table whose last cell held every recipe an
+    item goes into, so a bar that makes forty things (Abraxas Bar) was a row taller than the screen, and
+    every row carried seven columns of icons that needed a hover to read. Now a short list on the left
+    (one line per item, all the same height) and the picked item's page on the right: what it does, said
+    in words, how to get it, and what it makes as pictures. On a phone the item's page slides up over the
+    list. Every item has its own address (/items/{id}), so a link to one opens it. Styling:
+    wwwroot/css/ravenfall-items.css.
+*@
+
 <div class="top-section">
     <div class="hero-text">
         <h1>Items</h1>
+        <p class="rf-items-lead">Every item in Ravenfall: what it does, where it comes from and what it is used for.</p>
     </div>
 </div>
 
 <div class="white-section-break"></div>
 <div class="page-content">
-    <div class="section">
+    <div class="section rf-items">
 
         @if (items == null)
         {
@@ -26,285 +37,413 @@
         }
         else
         {
-            @*
-                Search. Every item in the game was on one page with no way to look one up short of
-                the browser's own find, and the browser cannot find what it has not rendered.
-            *@
-            <div class="rf-toolbar">
-                <SearchBox Placeholder="Search by name or description"
-                           AriaLabel="Search items by name or description"
-                           Value="@search"
-                           ValueChanged="OnSearchChanged"
-                           ClearSignal="@clearSignal" />
-                @if (!string.IsNullOrWhiteSpace(search) || itemFilter != ItemFilter.All)
-                {
-                    <button type="button" class="rf-btn rf-btn--small" @onclick="ClearFilters">Clear filters</button>
-                }
-                <span class="rf-meta">Showing @items.Count.ToString("N0") of @allItems.Count.ToString("N0")</span>
-            </div>
-
-            @*
-                Was nineteen hand written blocks here, and nineteen more in the stash page and in
-                PlayerInventory, which is how they came to disagree about whether the category is
-                called Armor or Armors. One list, one place.
-            *@
-            <div class="rf-filters" role="group" aria-label="Filter items by category">
-                @foreach (var f in ItemFilterOptions.All)
-                {
-                    <button type="button"
-                            class="rf-filter @(itemFilter == f.Filter ? "is-active" : "")"
-                            aria-pressed="@(itemFilter == f.Filter)"
-                            @onclick="() => SelectItemFilter(f.Filter)">
-                        <i class="@f.Icon" aria-hidden="true"></i>
-                        <span>@f.Label</span>
-                    </button>
-                }
-            </div>
-
-            @if (items.Count == 0)
-            {
-                <div class="rf-panel">
-                    <p class="rf-meta">Nothing matches that. Try a different category or clear the search.</p>
+            <div class="rf-items-controls">
+                <div class="rf-items-controls__row">
+                    <SearchBox Placeholder="Search items"
+                               AriaLabel="Search items by name or description"
+                               Value="@search"
+                               ValueChanged="OnSearchChanged"
+                               ClearSignal="@clearSignal" />
+                    <label class="rf-items-sort">
+                        <span>Sort</span>
+                        <select class="rf-input" value="@sort" @onchange="OnSortChanged" aria-label="Sort items">
+                            @foreach (var s in SortOptions)
+                            {
+                                <option value="@s.Key">@s.Label</option>
+                            }
+                        </select>
+                    </label>
                 </div>
-            }
-            else
-            {
-                <div class="rf-panel">
-                    <div class="rf-scroll-x">
-                        <table class="rf-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col" aria-sort="@AriaSort("name")">
-                                        <button type="button" class="rf-th" @onclick="SortByName">Item @(Indicator("name"))</button>
-                                    </th>
-                                    <th scope="col" aria-sort="@AriaSort("stats")">
-                                        <button type="button" class="rf-th" @onclick="SortByStats">Stats @(Indicator("stats"))</button>
-                                    </th>
-                                    <th scope="col" aria-sort="@AriaSort("lev-req")">
-                                        <button type="button" class="rf-th" @onclick="SortByLevelReq">Requires @(Indicator("lev-req"))</button>
-                                    </th>
-                                    <th scope="col" aria-sort="@AriaSort("material")">
-                                        <button type="button" class="rf-th" @onclick="SortByMaterial">Material @(Indicator("material"))</button>
-                                    </th>
-                                    <th scope="col" aria-sort="@AriaSort("enchantment")">
-                                        <button type="button" class="rf-th" @onclick="SortByEnchantmentSlots">Enchants @(Indicator("enchantment"))</button>
-                                    </th>
-                                    @*
-                                        Was headed "Vendor Price", which does not say in which direction. The
-                                        number is ShopSellPrice, and that is what PlayerManager pays you when
-                                        you sell one, so the heading says so.
-                                    *@
-                                    <th scope="col" aria-sort="@AriaSort("vendor")">
-                                        <button type="button" class="rf-th" @onclick="SortByVendorPrice">Vendor pays @(Indicator("vendor"))</button>
-                                    </th>
-                                    <th scope="col"><span class="rf-th rf-th--static">Where it comes from</span></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var item in items.Take(shown))
+
+                <div class="rf-items-filters" role="group" aria-label="Filter items by category">
+                    @foreach (var group in CategoryGroups)
+                    {
+                        <div class="rf-items-filters__group">
+                            <span class="rf-items-filters__label">@group.Label</span>
+                            <div class="rf-items-filters__chips">
+                                @foreach (var f in group.Options)
                                 {
-                                    var source = sources[item.Id];
-                                    <tr id="@item.Id" class="@(Id == item.Id.ToString() ? "is-selected" : null)">
-                                        <td>
-                                            <div class="rf-item">
-                                                <span class="rf-item__img">
-                                                    <img src="@(ItemService.GetItemImage(item.Id.ToString(), item.Name))" alt="" loading="lazy" />
-                                                </span>
-                                                <span class="rf-item__body">
-                                                    <span class="rf-item__name @ItemService.GetRarityClass(item)">@item.Name</span>
-                                                    <span class="rf-item__meta">
-                                                        <span>@ItemService.GetTypeName(item)</span>
-                                                        @if (item.Soulbound)
-                                                        {
-                                                            <span class="rf-item__mark" title="Cannot be traded or sold"><i class="fa-solid fa-link" aria-hidden="true"></i> Soulbound</span>
-                                                        }
-                                                        @*
-                                                            The vendor's stock was already on the server and shown
-                                                            nowhere. It is the difference between "this exists" and
-                                                            "you can go and buy this right now".
-                                                        *@
-                                                        @if (vendorStock.TryGetValue(item.Id, out var stocked))
-                                                        {
-                                                            <span class="rf-item__mark" title="@stocked.Stock.ToString("N0") in stock, @stocked.Price.ToString("N0") coins each">
-                                                                <i class="fa-solid fa-shop" aria-hidden="true"></i> At the vendor
-                                                            </span>
-                                                        }
-                                                    </span>
-                                                    @if (!string.IsNullOrWhiteSpace(item.Description))
-                                                    {
-                                                        <span class="rf-item__desc" title="@item.Description">@item.Description</span>
-                                                    }
-                                                    @if (RavenNest.Combat.Legendary.Get(item.Id) is RavenNest.Combat.LegendaryInfo legend)
-                                                    {
-                                                        <span class="rf-item__desc"><b style="color: @legend.Color">Legendary. @legend.PowerName:</b> @RavenNest.Combat.Legendary.Describe(legend.Power, 1) <a href="/legends">Hall of Legends</a></span>
-                                                    }
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div class="rf-chips">
-                                                @if (item.WeaponAim > 0)
+                                    <button type="button"
+                                            class="rf-filter @(itemFilter == f.Filter ? "is-active" : "")"
+                                            aria-pressed="@(itemFilter == f.Filter)"
+                                            @onclick="() => SelectItemFilter(f.Filter)">
+                                        <i class="@f.Icon" aria-hidden="true"></i>
+                                        <span>@f.Label</span>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                    <div class="rf-items-filters__group">
+                        <span class="rf-items-filters__label">From</span>
+                        <div class="rf-items-filters__chips">
+                            @foreach (var s in SourceOptions)
+                            {
+                                <button type="button"
+                                        class="rf-filter @(sourceFilter == s.Source ? "is-active" : "")"
+                                        aria-pressed="@(sourceFilter == s.Source)"
+                                        @onclick="() => SelectSource(s.Source)">
+                                    <i class="@s.Icon" aria-hidden="true"></i>
+                                    <span>@s.Label</span>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rf-items-controls__row rf-items-controls__row--meta">
+                    <span class="rf-meta">@items.Count.ToString("N0") of @allItems.Count.ToString("N0") items</span>
+                    @if (Filtered)
+                    {
+                        <button type="button" class="rf-btn rf-btn--small" @onclick="ClearFilters">Clear filters</button>
+                    }
+                </div>
+            </div>
+
+            <div class="rf-items-layout @(selected != null ? "has-selection" : "")">
+                <div class="rf-items-list">
+                    @if (items.Count == 0)
+                    {
+                        <div class="rf-panel">
+                            <p class="rf-meta">Nothing matches that. Try another category or clear the search.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <ul class="rf-items-rows" aria-label="Items">
+                            @foreach (var item in items.Take(shown))
+                            {
+                                var info = infos[item.Id];
+                                var isSelected = selected?.Id == item.Id;
+                                <li id="item-@item.Id">
+                                    <a class="rf-items-row @(isSelected ? "is-selected" : "")"
+                                       href="/items/@item.Id"
+                                       aria-current="@(isSelected ? "page" : null)">
+                                        <span class="rf-items-frame rf-items-frame--small @info.RarityClass">
+                                            <img src="@info.Image" alt="" loading="lazy" />
+                                        </span>
+                                        <span class="rf-items-row__body">
+                                            <span class="rf-items-row__name @info.RarityClass">@item.Name</span>
+                                            <span class="rf-items-row__meta">
+                                                <span>@info.Kind</span>
+                                                @foreach (var src in info.Sources)
                                                 {
-                                                    <span class="rf-chip" title="Melee accuracy, raises your chance to hit in melee"><i class="fas fa-crosshairs" aria-hidden="true"></i>@item.WeaponAim</span>
+                                                    <i class="@SourceIcon(src) rf-items-row__src" title="@SourceLabel(src)" aria-label="@SourceLabel(src)"></i>
                                                 }
-                                                @if (item.WeaponPower > 0)
+                                            </span>
+                                        </span>
+                                        @if (info.RequiredLevel > 0)
+                                        {
+                                            <span class="rf-items-row__level" title="@(info.RequiredSkill + " level " + info.RequiredLevel + " to use")">
+                                                <small>Lv</small> @info.RequiredLevel
+                                            </span>
+                                        }
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                        @*
+                            A page at a time. Every item went out as one render of over a megabyte, and a
+                            connection that cannot carry a message that size drops it, reconnects, is sent
+                            the same render again and drops again (the vendor list did that, 2026-11-04).
+                        *@
+                        @if (items.Count > shown)
+                        {
+                            <div class="rf-items-more">
+                                <button type="button" class="rf-btn" @onclick="ShowMore">
+                                    Show @Math.Min(PageSize, items.Count - shown) more (@((items.Count - shown).ToString("N0")) not shown)
+                                </button>
+                            </div>
+                        }
+                    }
+                </div>
+
+                <aside class="rf-items-detail @(selected != null ? "is-open" : "")" aria-label="Item details">
+                    @if (selected == null)
+                    {
+                        <div class="rf-items-empty">
+                            @if (!string.IsNullOrEmpty(Id))
+                            {
+                                <p>There is no item with that address. It may have been removed from the game.</p>
+                            }
+                            else
+                            {
+                                <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
+                                <p>Pick an item to see what it does, where it comes from and what it makes.</p>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        var item = selected;
+                        var info = infos[item.Id];
+                        <div class="rf-items-detail__bar">
+                            <a class="rf-btn rf-btn--small rf-items-detail__back" href="@ListAddress">
+                                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> All items
+                            </a>
+                            <button type="button" class="rf-btn rf-btn--small" @onclick="CopyLink">
+                                <i class="fa-solid @(copied ? "fa-check" : "fa-link")" aria-hidden="true"></i> @(copied ? "Link copied" : "Copy link")
+                            </button>
+                        </div>
+
+                        <header class="rf-items-head">
+                            <span class="rf-items-frame rf-items-frame--large @info.RarityClass">
+                                <img src="@info.Image" alt="" />
+                            </span>
+                            <div class="rf-items-head__text">
+                                <h2 class="rf-items-head__name @info.RarityClass">@item.Name</h2>
+                                <div class="rf-items-head__kind">
+                                    <span class="@info.RarityClass">@info.RarityName</span>
+                                    <span>@info.Kind</span>
+                                </div>
+                                <div class="rf-items-badges">
+                                    @if (item.Soulbound)
+                                    {
+                                        <span class="rf-items-badge" title="Cannot be traded, sold on the marketplace or given away"><i class="fa-solid fa-link" aria-hidden="true"></i> Soulbound</span>
+                                    }
+                                    @if (info.Legend != null)
+                                    {
+                                        <span class="rf-items-badge" style="color: @info.Legend.Color"><i class="fa-solid fa-crown" aria-hidden="true"></i> Legendary</span>
+                                    }
+                                    @if (info.EnchantmentSlots > 0)
+                                    {
+                                        <span class="rf-items-badge" title="@("Can be enchanted with up to " + info.EnchantmentSlots + " attributes")"><i class="fa-solid fa-sparkles" aria-hidden="true"></i> @(info.EnchantmentSlots + (info.EnchantmentSlots == 1 ? " enchant slot" : " enchant slots"))</span>
+                                    }
+                                </div>
+                            </div>
+                        </header>
+
+                        @if (!string.IsNullOrWhiteSpace(item.Description))
+                        {
+                            <p class="rf-items-desc">@item.Description</p>
+                        }
+
+                        @if (info.Legend != null)
+                        {
+                            <p class="rf-items-desc">
+                                <b style="color: @info.Legend.Color">@info.Legend.PowerName:</b> @RavenNest.Combat.Legendary.Describe(info.Legend.Power, 1)
+                                <a href="/legends">How to find it, in the Hall of Legends</a>
+                            </p>
+                        }
+
+                        @if (info.Stats.Count > 0 || info.Requirements.Count > 0)
+                        {
+                            <section class="rf-items-block">
+                                <div class="rf-items-facts">
+                                    @if (info.Stats.Count > 0)
+                                    {
+                                        <div>
+                                            <h3 class="rf-items-block__title">Stats</h3>
+                                            <dl class="rf-items-list-stats">
+                                                @foreach (var stat in info.Stats)
                                                 {
-                                                    <span class="rf-chip" title="Melee power, raises your melee damage"><i class="fas fa-swords" aria-hidden="true"></i>@item.WeaponPower</span>
+                                                    <div><dt><i class="@stat.Icon" aria-hidden="true"></i> @stat.Label</dt><dd>@stat.Value</dd></div>
                                                 }
-                                                @if (item.RangedAim > 0)
+                                            </dl>
+                                        </div>
+                                    }
+                                    @if (info.Requirements.Count > 0)
+                                    {
+                                        <div>
+                                            <h3 class="rf-items-block__title">To use it</h3>
+                                            <dl class="rf-items-list-stats">
+                                                @foreach (var req in info.Requirements)
                                                 {
-                                                    <span class="rf-chip" title="Ranged accuracy, raises your chance to hit with ranged"><i class="fas fa-crosshairs" aria-hidden="true"></i>@item.RangedAim</span>
+                                                    <div><dt><i class="@req.Icon" aria-hidden="true"></i> @req.Label</dt><dd>@req.Value</dd></div>
                                                 }
-                                                @if (item.RangedPower > 0)
-                                                {
-                                                    <span class="rf-chip" title="Ranged power, raises your ranged damage"><i class="fas fa-bow-arrow" aria-hidden="true"></i>@item.RangedPower</span>
-                                                }
-                                                @if (item.MagicAim > 0)
-                                                {
-                                                    <span class="rf-chip" title="Magic accuracy, raises your chance to hit with magic"><i class="fas fa-wand" aria-hidden="true"></i>@item.MagicAim</span>
-                                                }
-                                                @if (item.MagicPower > 0)
-                                                {
-                                                    <span class="rf-chip" title="Magic power, raises your magic damage"><i class="fas fa-hand-holding-magic" aria-hidden="true"></i>@item.MagicPower</span>
-                                                }
-                                                @if (item.ArmorPower > 0)
-                                                {
-                                                    <span class="rf-chip" title="Armor, takes a share off physical damage (and half that share off elements)"><i class="fas fa-shield" aria-hidden="true"></i>@item.ArmorPower</span>
-                                                }
-                                                @* said for people ("+1.2% Magic Power"), one chip a stat: class gear has three or four *@
-                                                @foreach (var extraStat in RavenNest.BusinessLogic.Extensions.ItemGearStats.DescribeExtras(item.Stats))
-                                                {
-                                                    <span class="rf-chip" title="Element damage, resistances and other combat stats">@extraStat</span>
-                                                }
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div class="rf-chips">
-                                                @if (item.RequiredSlayerLevel > 0)
-                                                {
-                                                    <span class="rf-chip" title="Required slayer level"><i class="fas fa-skull" aria-hidden="true"></i>@item.RequiredSlayerLevel</span>
-                                                }
-                                                @if (item.RequiredAttackLevel > 0)
-                                                {
-                                                    <span class="rf-chip" title="Required attack level"><i class="fas fa-swords" aria-hidden="true"></i>@item.RequiredAttackLevel</span>
-                                                }
-                                                @if (item.RequiredDefenseLevel > 0)
-                                                {
-                                                    <span class="rf-chip" title="Required defense level"><i class="fas fa-shield" aria-hidden="true"></i>@item.RequiredDefenseLevel</span>
-                                                }
-                                                @if (item.RequiredMagicLevel > 0)
-                                                {
-                                                    <span class="rf-chip" title="Required magic or healing level"><i class="fas fa-hand-holding-magic" aria-hidden="true"></i>@item.RequiredMagicLevel</span>
-                                                }
-                                                @if (item.RequiredRangedLevel > 0)
-                                                {
-                                                    <span class="rf-chip" title="Required ranged level"><i class="fas fa-bow-arrow" aria-hidden="true"></i>@item.RequiredRangedLevel</span>
-                                                }
-                                                @if (RavenNest.Models.ItemLines.TamingLevelFor(item.Material, item.Level) > 0)
-                                                {
-                                                    <span class="rf-chip" title="Required taming level"><i class="fas fa-paw" aria-hidden="true"></i>@RavenNest.Models.ItemLines.TamingLevelFor(item.Material, item.Level)</span>
-                                                }
-                                            </div>
-                                        </td>
-                                        <td class="rf-table__quiet">@ItemService.GetMaterialName(item)</td>
-                                        <td class="rf-table__quiet">
-                                            @if (source.EnchantmentSlots > 0)
+                                            </dl>
+                                        </div>
+                                    }
+                                </div>
+                            </section>
+                        }
+
+                        <section class="rf-items-block">
+                            <h3 class="rf-items-block__title">How to get it</h3>
+                            @if (info.Sources.Count == 0)
+                            {
+                                <p class="rf-meta">
+                                    This page knows no way to get it right now. It may come from quests, events, chests,
+                                    pets or the tower's rewards, or no longer be in the game.
+                                </p>
+                            }
+                            <div class="rf-items-sources">
+                                @if (info.Drop != null)
+                                {
+                                    <div class="rf-items-source">
+                                        <i class="@SourceIcon(ItemSourceKind.Gathered) rf-items-source__icon" aria-hidden="true"></i>
+                                        <div>
+                                            @if (info.Drop.RequiredSkill == RavenNest.Models.Skill.Slayer)
                                             {
-                                                <span>@source.EnchantmentSlots</span>
+                                                @* the Slayer drops come while a combat skill is trained (Hide) *@
+                                                <strong>Found while fighting</strong>
+                                                <span>@("Slayer level " + info.Drop.LevelRequirement + (info.Drop.DropChance > 0 ? ", " + DropChance(info.Drop.DropChance) + " a try" : ""))</span>
                                             }
                                             else
                                             {
-                                                <span title="This item cannot be enchanted">-</span>
+                                                <strong>Gathered with @info.Drop.RequiredSkill</strong>
+                                                <span>@("Level " + info.Drop.LevelRequirement + (info.Drop.DropChance > 0 ? ", " + DropChance(info.Drop.DropChance) + " a try" : ""))</span>
                                             }
-                                        </td>
-                                        <td class="rf-table__num">@item.ShopSellPrice.ToString("N0")</td>
-                                        <td>
-                                            @*
-                                                Three separate blocks that each used to be a div of unlabelled
-                                                text. They answer three different questions, so each says which
-                                                question it is answering.
-                                            *@
-                                            @if (source.Drop != null)
-                                            {
-                                                <div class="rf-source">
-                                                    <span class="rf-source__label">Dropped by</span>
-                                                    <span class="rf-chips">
-                                                        @if (source.Drop.RequiredSkill == RavenNest.Models.Skill.Slayer)
-                                                        {
-                                                            @* the Slayer drops come while a combat skill is trained (Hide) *@
-                                                            <span class="rf-chip" title="Found now and then while training a combat skill">Fighting, Slayer level <b>@source.Drop.LevelRequirement</b></span>
-                                                        }
-                                                        else
-                                                        {
-                                                            <span class="rf-chip">@source.Drop.RequiredSkill level <b>@source.Drop.LevelRequirement</b></span>
-                                                        }
-                                                        @if (source.Drop.DropChance > 0)
-                                                        {
-                                                            <span class="rf-chip" title="Chance per gathering attempt">@DropChance(source.Drop.DropChance)</span>
-                                                        }
-                                                    </span>
-                                                </div>
-                                            }
-
-                                            @if (source.Recipe != null)
-                                            {
-                                                <div class="rf-source">
-                                                    <span class="rf-source__label">Made with</span>
-                                                    <span class="rf-chips">
-                                                        <span class="rf-chip">@source.Recipe.RequiredSkill level <b>@source.Recipe.RequiredLevel</b></span>
-                                                        @foreach (var req in source.Recipe.Ingredients)
-                                                        {
-                                                            @*
-                                                                Was .First(...), which throws rather than returning null when a
-                                                                recipe names an ingredient that has since been deleted. This is
-                                                                the public item list, so one such recipe took the page down for
-                                                                everybody. The admin item list had the same fault.
-                                                            *@
-                                                            var reqItem = itemLookup.TryGetValue(req.ItemId, out var found) ? found : null;
-                                                            <a class="rf-chip" href="/items/@req.ItemId">@(reqItem?.Name ?? "Unknown item") <b>&times;@req.Amount</b></a>
-                                                        }
-                                                    </span>
-                                                </div>
-                                            }
-
-                                            @if (source.IngredientIn.Count > 0)
-                                            {
-                                                <div class="rf-source">
-                                                    <span class="rf-source__label">Used to make</span>
-                                                    <span class="rf-chips">
-                                                        @foreach (var r in source.IngredientIn)
-                                                        {
-                                                            <a class="rf-chip" href="/items/@r.ItemId">@r.Name</a>
-                                                        }
-                                                    </span>
-                                                </div>
-                                            }
-
-                                            @if (source.Drop == null && source.Recipe == null && source.IngredientIn.Count == 0)
-                                            {
-                                                <span class="rf-table__quiet">-</span>
-                                            }
-                                        </td>
-                                    </tr>
+                                        </div>
+                                    </div>
                                 }
-                            </tbody>
-                        </table>
-                    </div>
-                    @*
-                        A page at a time. Every item went out as one render of over a megabyte, and a
-                        connection that cannot carry a message that size drops it, reconnects, is sent
-                        the same render again and drops again (the vendor list did that, 2026-11-04).
-                    *@
-                    @if (items.Count > shown)
-                    {
-                        <div class="rf-actions rf-vendor__more">
-                            <button type="button" class="rf-btn" @onclick="ShowMore">
-                                Show @Math.Min(PageSize, items.Count - shown) more (@((items.Count - shown).ToString("N0")) not shown)
-                            </button>
-                        </div>
+
+                                @if (info.Recipe != null)
+                                {
+                                    <div class="rf-items-source">
+                                        <i class="@SourceIcon(ItemSourceKind.Crafted) rf-items-source__icon" aria-hidden="true"></i>
+                                        <div>
+                                            <strong>Made with @info.Recipe.RequiredSkill</strong>
+                                            <span>@("Level " + info.Recipe.RequiredLevel + SuccessText(info.Recipe))</span>
+                                            <div class="rf-items-tiles rf-items-tiles--ingredients">
+                                                @foreach (var req in info.Recipe.Ingredients)
+                                                {
+                                                    @*
+                                                        Was .First(...), which throws rather than returning null when a
+                                                        recipe names an ingredient that has since been deleted. This is
+                                                        the public item list, so one such recipe took the page down for
+                                                        everybody.
+                                                    *@
+                                                    var ingredient = itemLookup.TryGetValue(req.ItemId, out var found) ? found : null;
+                                                    var ingredientInfo = ingredient != null ? infos[ingredient.Id] : null;
+                                                    <a class="rf-items-tile" href="/items/@req.ItemId">
+                                                        <span class="rf-items-frame rf-items-frame--tile @(ingredientInfo?.RarityClass)">
+                                                            <img src="@(ingredientInfo?.Image)" alt="" loading="lazy" />
+                                                            <span class="rf-items-tile__amount">&times;@req.Amount.ToString("N0")</span>
+                                                        </span>
+                                                        <span class="rf-items-tile__name">@(ingredient?.Name ?? "Unknown item")</span>
+                                                    </a>
+                                                }
+                                            </div>
+                                            @if (info.Recipe.FailedItemId is Guid failedId && itemLookup.TryGetValue(failedId, out var failedItem))
+                                            {
+                                                <span class="rf-items-source__note">A failed try gives <a href="/items/@failedId">@failedItem.Name</a> instead.</span>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+
+                                @foreach (var failedOf in info.FailedFrom)
+                                {
+                                    <div class="rf-items-source">
+                                        <i class="@SourceIcon(ItemSourceKind.Failed) rf-items-source__icon" aria-hidden="true"></i>
+                                        <div>
+                                            <strong>A failed try at @(itemLookup.TryGetValue(failedOf.ItemId, out var aimedFor) ? aimedFor.Name : "a recipe")</strong>
+                                            <span>@failedOf.RequiredSkill level @failedOf.RequiredLevel</span>
+                                        </div>
+                                    </div>
+                                }
+
+                                @if (info.RaidDrops.Count > 0)
+                                {
+                                    <div class="rf-items-source">
+                                        <i class="@SourceIcon(ItemSourceKind.RaidsDungeons) rf-items-source__icon" aria-hidden="true"></i>
+                                        <div>
+                                            <strong>@RaidDropTitle(info.RaidDrops)</strong>
+                                            @foreach (var line in RaidDropNotes(info.RaidDrops))
+                                            {
+                                                <span>@line</span>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+
+                                @if (info.TowerGear)
+                                {
+                                    <div class="rf-items-source">
+                                        <i class="@SourceIcon(ItemSourceKind.Tower) rf-items-source__icon" aria-hidden="true"></i>
+                                        <div>
+                                            <strong>Class gear from the tower</strong>
+                                            <span>Its bosses drop gear for the floor's level, made for what the finder trains. <a href="/tower">The tower</a></span>
+                                        </div>
+                                    </div>
+                                }
+
+                                @foreach (var find in info.Finds)
+                                {
+                                    <div class="rf-items-source">
+                                        <i class="@(find.Kind == ItemSourceKind.Finds ? "fa-solid fa-map" : SourceIcon(find.Kind)) rf-items-source__icon" aria-hidden="true"></i>
+                                        <div>
+                                            <strong>@find.Title</strong>
+                                            <span>@find.Text@(find.Link != null ? " " : "")@if (find.Link != null) { <a href="@find.Link">@find.LinkText</a> }</span>
+                                        </div>
+                                    </div>
+                                }
+
+                                @if (vendorStock.TryGetValue(item.Id, out var stocked))
+                                {
+                                    <div class="rf-items-source">
+                                        <i class="@SourceIcon(ItemSourceKind.Vendor) rf-items-source__icon" aria-hidden="true"></i>
+                                        <div>
+                                            <strong>Sold by the vendor</strong>
+                                            <span>@(Coins(stocked.Price) + " each, " + stocked.Stock.ToString("N0") + " in stock now.") <a href="/vendor">The vendor</a></span>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </section>
+
+                        @if (info.UsedIn.Count > 0)
+                        {
+                            var usedIn = UsedInShown(info);
+                            <section class="rf-items-block">
+                                <div class="rf-items-block__head">
+                                    <h3 class="rf-items-block__title">Used to make <span class="rf-items-count">@info.UsedIn.Count</span></h3>
+                                    @if (info.UsedIn.Count > UsedInPreview)
+                                    {
+                                        <input type="search" class="rf-input rf-items-usedin-search" placeholder="Find in these"
+                                               aria-label="Search what this item is used to make"
+                                               value="@usedInSearch" @oninput="OnUsedInSearch" />
+                                    }
+                                </div>
+                                @if (usedIn.Count == 0)
+                                {
+                                    <p class="rf-meta">None of them match that.</p>
+                                }
+                                <div class="rf-items-tiles">
+                                    @foreach (var r in usedIn)
+                                    {
+                                        var made = itemLookup.TryGetValue(r.ItemId, out var madeItem) ? madeItem : null;
+                                        var madeInfo = made != null ? infos[made.Id] : null;
+                                        var amount = r.Ingredients?.FirstOrDefault(x => x.ItemId == item.Id)?.Amount ?? 0;
+                                        <a class="rf-items-tile" href="/items/@r.ItemId" title="@(r.RequiredSkill + " level " + r.RequiredLevel + (amount > 0 ? ", takes " + amount + " " + item.Name : ""))">
+                                            <span class="rf-items-frame rf-items-frame--tile @(madeInfo?.RarityClass)">
+                                                <img src="@(madeInfo?.Image)" alt="" loading="lazy" />
+                                            </span>
+                                            <span class="rf-items-tile__name">@(made?.Name ?? r.Name)</span>
+                                            <span class="rf-items-tile__sub">@r.RequiredSkill @r.RequiredLevel</span>
+                                        </a>
+                                    }
+                                </div>
+                                @if (!showAllUsedIn && string.IsNullOrWhiteSpace(usedInSearch) && info.UsedIn.Count > UsedInPreview)
+                                {
+                                    <button type="button" class="rf-btn rf-btn--small rf-items-block__more" @onclick="() => showAllUsedIn = true">
+                                        Show all @info.UsedIn.Count
+                                    </button>
+                                }
+                            </section>
+                        }
+
+                        <section class="rf-items-block">
+                            <h3 class="rf-items-block__title">Worth</h3>
+                            <dl class="rf-items-list-stats rf-items-list-stats--wide">
+                                <div><dt><i class="fa-solid fa-coins" aria-hidden="true"></i> The vendor pays</dt><dd>@Coins(item.ShopSellPrice)</dd></div>
+                                @if (info.Market != null && info.Market.Sample > 0)
+                                {
+                                    <div title="The middle price of @info.Market.Sample.ToString("N0") recent sales">
+                                        <dt><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Goes for on the <a href="/marketplace">marketplace</a></dt>
+                                        <dd>about @Coins(info.Market.Median)</dd>
+                                    </div>
+                                }
+                                @if (info.MaterialName != null)
+                                {
+                                    <div><dt><i class="fa-solid fa-cube" aria-hidden="true"></i> Material</dt><dd>@info.MaterialName</dd></div>
+                                }
+                            </dl>
+                        </section>
                     }
-                </div>
-            }
+                </aside>
+            </div>
         }
     </div>
 </div>
@@ -316,47 +455,121 @@
     private RavenNest.Models.ItemCollection allItems;
     private RavenNest.Models.ItemCollection items;
     private Dictionary<Guid, RavenNest.Models.Item> itemLookup = new();
+    private RavenNest.Models.Item selected;
+
+    public enum ItemSourceKind { Any, Gathered, Crafted, RaidsDungeons, Tower, Vendor, Failed, Finds, Unknown }
+
+    /// <summary>A way to get an item the drop and recipe tables do not hold: a gem's making, an egg, a Legendary.</summary>
+    private sealed record Find(ItemSourceKind Kind, string Title, string Text, string Link, string LinkText);
+
+    private sealed record Line(string Icon, string Label, string Value);
 
     /// <summary>
-    ///     Where an item comes from and what it goes into, worked out once when the page loads.
-    ///
-    ///     This used to be four service calls per row evaluated inside the render tree, so every
-    ///     keystroke in a filter re-ran them for every item in the game. None of it changes while
-    ///     the page is open.
+    ///     Everything the page says about an item, worked out once when the page loads. This used to
+    ///     be four service calls per row evaluated inside the render tree, so every keystroke in a
+    ///     filter re-ran them for every item in the game. None of it changes while the page is open.
     /// </summary>
-    private sealed class ItemSource
+    private sealed class ItemInfo
     {
-        public RavenNest.Models.ResourceItemDrop Drop { get; set; }
-        public RavenNest.Models.ItemRecipe Recipe { get; set; }
-        public IReadOnlyList<RavenNest.Models.ItemRecipe> IngredientIn { get; set; } = Array.Empty<RavenNest.Models.ItemRecipe>();
-        public int EnchantmentSlots { get; set; }
+        public string Image;
+        public string RarityClass;
+        public string RarityName;
+        public string Kind;
+        public string MaterialName;
+        public int RequiredLevel;
+        public string RequiredSkill;
+        public int Power;
+        public int Rarity;
+        public RavenNest.Models.ResourceItemDrop Drop;
+        public RavenNest.Models.ItemRecipe Recipe;
+        public List<RavenNest.Models.ItemRecipe> FailedFrom = new();
+        public IReadOnlyList<RavenNest.Models.ItemRecipe> UsedIn = Array.Empty<RavenNest.Models.ItemRecipe>();
+        public IReadOnlyList<ItemDrop> RaidDrops = Array.Empty<ItemDrop>();
+        public bool TowerGear;
+        public int EnchantmentSlots;
+        public MarketPrice Market;
+        public RavenNest.Combat.LegendaryInfo Legend;
+        public List<Line> Stats = new();
+        public List<Line> Requirements = new();
+        public List<ItemSourceKind> Sources = new();
+        public List<Find> Finds = new();
     }
 
-    private Dictionary<Guid, ItemSource> sources = new();
+    private Dictionary<Guid, ItemInfo> infos = new();
 
     /// <summary>What the vendor has on the shelf right now, and what it is asking for one.</summary>
     private Dictionary<Guid, (long Stock, long Price)> vendorStock = new();
 
     private string sort = "name";
-    private Func<Models.Item, IComparable> sortSelector = x => x.Name;
-    private BusinessLogic.Game.SortDirection sortDirection;
     private RavenNest.Models.ItemFilter itemFilter = RavenNest.Models.ItemFilter.All;
+    private ItemSourceKind sourceFilter = ItemSourceKind.Any;
     private string search = "";
+
+    private bool Filtered => !string.IsNullOrWhiteSpace(search) || itemFilter != ItemFilter.All || sourceFilter != ItemSourceKind.Any;
+
+    private static readonly (string Key, string Label)[] SortOptions =
+    {
+        ("name", "Name"),
+        ("level", "Level, highest first"),
+        ("level-asc", "Level, lowest first"),
+        ("power", "Stats, strongest first"),
+        ("rarity", "Rarity, rarest first"),
+        ("vendor", "Vendor pays, most first"),
+        ("market", "Marketplace price, most first"),
+    };
+
+    private sealed record CategoryGroup(string Label, ItemFilterOption[] Options);
+
+    // the same options as everywhere (ItemFilterOptions), in three short rows rather than one long one
+    private static readonly CategoryGroup[] CategoryGroups = BuildGroups();
+
+    private static CategoryGroup[] BuildGroups()
+    {
+        var all = ItemFilterOptions.All;
+        ItemFilterOption[] Of(params ItemFilter[] filters) => filters.Select(f => all.First(o => o.Filter == f)).ToArray();
+        return new[]
+        {
+            new CategoryGroup("Gear", Of(ItemFilter.All, ItemFilter.Swords, ItemFilter.Axes, ItemFilter.Spears, ItemFilter.Bows, ItemFilter.Staves,
+                ItemFilter.Shields, ItemFilter.Armors, ItemFilter.Accessories, ItemFilter.Pets, ItemFilter.Scrolls)),
+            new CategoryGroup("Skills", Of(ItemFilter.Woodcutting, ItemFilter.Mining, ItemFilter.Fishing, ItemFilter.Farming, ItemFilter.Gathering,
+                ItemFilter.Crafting, ItemFilter.Cooking, ItemFilter.Alchemy)),
+        };
+    }
+
+    private static readonly (ItemSourceKind Source, string Label, string Icon)[] SourceOptions =
+    {
+        (ItemSourceKind.Any, "Anywhere", "fa-solid fa-globe"),
+        (ItemSourceKind.Gathered, "Gathering", "fa-solid fa-pickaxe"),
+        (ItemSourceKind.Crafted, "Crafting", "fa-solid fa-hammer"),
+        (ItemSourceKind.RaidsDungeons, "Raids and dungeons", "fa-solid fa-dungeon"),
+        (ItemSourceKind.Tower, "The tower", "fa-solid fa-chess-rook"),
+        (ItemSourceKind.Vendor, "The vendor", "fa-solid fa-shop"),
+        (ItemSourceKind.Finds, "Quests and finds", "fa-solid fa-map"),
+        (ItemSourceKind.Unknown, "Not listed", "fa-solid fa-circle-question"),
+    };
+
+    private static string SourceIcon(ItemSourceKind kind) => kind switch
+    {
+        ItemSourceKind.Failed => "fa-solid fa-fire",
+        _ => SourceOptions.FirstOrDefault(x => x.Source == kind).Icon ?? "fa-solid fa-circle",
+    };
+
+    private static string SourceLabel(ItemSourceKind kind) => kind switch
+    {
+        ItemSourceKind.Gathered => "Gathered",
+        ItemSourceKind.Crafted => "Crafted",
+        ItemSourceKind.RaidsDungeons => "Raids and dungeons",
+        ItemSourceKind.Tower => "The tower",
+        ItemSourceKind.Vendor => "Sold by the vendor",
+        ItemSourceKind.Failed => "A failed recipe",
+        ItemSourceKind.Finds => "Quests and finds",
+        _ => "",
+    };
 
     protected override async Task OnInitializedAsync()
     {
         allItems = await ItemService.GetItemsAsync();
         itemLookup = allItems.GroupBy(x => x.Id).ToDictionary(x => x.Key, x => x.First());
-
-        sources = allItems.ToDictionary(x => x.Id, x => new ItemSource
-        {
-            Drop = ItemService.GetResourceItemDrop(x.Id),
-            Recipe = ItemService.GetItemRecipe(x.Id),
-            IngredientIn = ItemService.GetItemRecipesByIngredient(x.Id) ?? (IReadOnlyList<RavenNest.Models.ItemRecipe>)Array.Empty<RavenNest.Models.ItemRecipe>(),
-            EnchantmentSlots = EnchantmentManager.CanBeEnchanted(x)
-                ? GameMath.GetMaxEnchantingAttributeCount(GameMath.GetItemLevel(x))
-                : 0
-        });
 
         foreach (var record in await ItemService.GetVendorItemsAsync())
         {
@@ -364,47 +577,254 @@
             vendorStock[record.Item.Id] = (record.VendorItem.Stock, record.BuyFromVendorPrice);
         }
 
+        var raidDrops = ItemService.GetRaidAndDungeonDrops();
+        var market = ItemService.GetMarketPrices();
+
+        foreach (var item in itemLookup.Values)
+        {
+            var info = new ItemInfo
+            {
+                Image = ItemService.GetItemImage(item.Id.ToString(), item.Name),
+                RarityClass = ItemService.GetRarityClass(item),
+                RarityName = ItemService.GetRarityName(item),
+                Rarity = (int)ItemService.GetRarity(item),
+                Drop = ItemService.GetResourceItemDrop(item.Id),
+                Recipe = ItemService.GetItemRecipe(item.Id),
+                UsedIn = (ItemService.GetItemRecipesByIngredient(item.Id) ?? new List<RavenNest.Models.ItemRecipe>())
+                    .Where(r => r != null)
+                    .GroupBy(r => r.ItemId).Select(g => g.First())
+                    .OrderBy(r => r.RequiredSkill.ToString()).ThenBy(r => r.RequiredLevel).ThenBy(r => r.Name)
+                    .ToList(),
+                RaidDrops = raidDrops.TryGetValue(item.Id, out var drops) ? drops : Array.Empty<ItemDrop>(),
+                TowerGear = RavenNest.Models.ItemLines.IsClassGear(item.Material),
+                EnchantmentSlots = EnchantmentManager.CanBeEnchanted(item) ? GameMath.GetMaxEnchantingAttributeCount(GameMath.GetItemLevel(item)) : 0,
+                Market = market.TryGetValue(item.Id, out var price) ? price : null,
+                Legend = RavenNest.Combat.Legendary.Get(item.Id),
+                Power = item.ArmorPower + item.MagicPower + item.RangedPower + item.WeaponPower + item.MagicAim + item.RangedAim + item.WeaponAim,
+            };
+
+            var material = ItemService.GetMaterialName(item);
+            info.MaterialName = string.IsNullOrWhiteSpace(material) || material == "-" ? null : material;
+            var type = item.Type == RavenNest.Models.ItemType.None ? "Item" : ItemService.GetTypeName(item);
+            info.Kind = info.MaterialName != null ? type + " · " + info.MaterialName : type;
+
+            AddStat(info, item.WeaponAim, "fa-solid fa-crosshairs", "Melee accuracy");
+            AddStat(info, item.WeaponPower, "fa-solid fa-swords", "Melee power");
+            AddStat(info, item.RangedAim, "fa-solid fa-crosshairs", "Ranged accuracy");
+            AddStat(info, item.RangedPower, "fa-solid fa-bow-arrow", "Ranged power");
+            AddStat(info, item.MagicAim, "fa-solid fa-wand", "Magic accuracy");
+            AddStat(info, item.MagicPower, "fa-solid fa-hand-holding-magic", "Magic power");
+            AddStat(info, item.ArmorPower, "fa-solid fa-shield", "Armor");
+            // said for people ("+1.2% Magic Power"), a line a stat: class gear has three or four
+            foreach (var extra in RavenNest.BusinessLogic.Extensions.ItemGearStats.DescribeExtras(item.Stats))
+                info.Stats.Add(new Line("fa-solid fa-sparkle", extra, ""));
+
+            AddRequirement(info, item.RequiredAttackLevel, "fa-solid fa-swords", "Attack");
+            AddRequirement(info, item.RequiredDefenseLevel, "fa-solid fa-shield", "Defense");
+            AddRequirement(info, item.RequiredRangedLevel, "fa-solid fa-bow-arrow", "Ranged");
+            AddRequirement(info, item.RequiredMagicLevel, "fa-solid fa-hand-holding-magic", "Magic or Healing");
+            AddRequirement(info, item.RequiredSlayerLevel, "fa-solid fa-skull", "Slayer");
+            AddRequirement(info, RavenNest.Models.ItemLines.TamingLevelFor(item.Material, item.Level), "fa-solid fa-paw", "Taming");
+
+            infos[item.Id] = info;
+        }
+
+        // the burned fish and the failed potions come from somebody else's recipe
+        foreach (var info in infos.Values)
+        {
+            if (info.Recipe?.FailedItemId is Guid failed && failed != info.Recipe.ItemId && infos.TryGetValue(failed, out var failedInfo))
+                failedInfo.FailedFrom.Add(info.Recipe);
+        }
+
+        foreach (var (id, info) in infos)
+            AddFinds(id, info);
+
+        foreach (var (id, info) in infos)
+        {
+            foreach (var kind in info.Finds.Select(f => f.Kind).Distinct())
+                if (!info.Sources.Contains(kind)) info.Sources.Add(kind);
+            if (info.Drop != null) info.Sources.Add(ItemSourceKind.Gathered);
+            if (info.Recipe != null) info.Sources.Add(ItemSourceKind.Crafted);
+            if (info.FailedFrom.Count > 0) info.Sources.Add(ItemSourceKind.Failed);
+            if (info.RaidDrops.Count > 0) info.Sources.Add(ItemSourceKind.RaidsDungeons);
+            if (info.TowerGear) info.Sources.Add(ItemSourceKind.Tower);
+            if (vendorStock.ContainsKey(id)) info.Sources.Add(ItemSourceKind.Vendor);
+        }
+
         ApplyFilters();
-        ShowSelected();
+        Select();
     }
 
-    private const int PageSize = 50;
+    private static readonly (RavenNest.Combat.EggSource Source, ItemSourceKind Kind, string Where)[] EggPlaces =
+    {
+        (RavenNest.Combat.EggSource.Dungeon, ItemSourceKind.RaidsDungeons, "dungeon rewards"),
+        (RavenNest.Combat.EggSource.Raid, ItemSourceKind.RaidsDungeons, "raid rewards"),
+        (RavenNest.Combat.EggSource.Tower, ItemSourceKind.Tower, "tower floor chests"),
+        (RavenNest.Combat.EggSource.Quest, ItemSourceKind.Finds, "quest rewards"),
+        (RavenNest.Combat.EggSource.PirateRaid, ItemSourceKind.Finds, "holding the banana island against the pirates"),
+        (RavenNest.Combat.EggSource.Regatta, ItemSourceKind.Finds, "the banana island regatta's podium"),
+        (RavenNest.Combat.EggSource.Ravebridge, ItemSourceKind.Finds, "Ravebridge's story quests"),
+        (RavenNest.Combat.EggSource.Gathering, ItemSourceKind.Gathered, "gathering with the Nest Finder skill"),
+    };
+
+    /// <summary>Gems, eggs and Legendaries come from rules in code rather than from a drop or recipe row.</summary>
+    private void AddFinds(Guid id, ItemInfo info)
+    {
+        if (RavenNest.Combat.Gems.TryGetGem(id, out var gemKind, out var gemTier))
+        {
+            if (gemKind == RavenNest.Combat.GemKind.Shadowstone)
+                info.Finds.Add(new Find(ItemSourceKind.Finds, "Only ever found", "Shadowstone cannot be made from a raw gem or combined.", null, null));
+            else
+                info.Finds.Add(new Find(ItemSourceKind.Crafted, "Made from a raw " + RavenNest.Combat.Gems.RawName(gemKind),
+                    "A clan's enchanter turns a raw gem into a gem of a random tier"
+                    + (gemTier > RavenNest.Combat.GemTier.Chipped ? ", and three " + RavenNest.Combat.Gems.Name(gemKind, gemTier - 1) + " combine into one of these." : "; three of a tier combine into the next."),
+                    null, null));
+        }
+
+        var species = RavenNest.Combat.PetEggs.SpeciesForEgg(id);
+        if (species != null)
+        {
+            var places = new List<string>();
+            var kinds = new List<ItemSourceKind>();
+            foreach (var (source, kind, where) in EggPlaces)
+            {
+                var from = Enumerable.Range(0, 5).FirstOrDefault(t => RavenNest.Combat.PetEggs.Table(source, t).Any(x => x.Species?.Id == species.Id), -1);
+                if (from < 0) continue;
+                places.Add(source == RavenNest.Combat.EggSource.Dungeon && from > 0 ? where + " (" + DungeonTiers[from] + " tier or higher)" : where);
+                kinds.Add(kind);
+            }
+            var text = places.Count > 0 ? "Found now and then in " + JoinWords(places) + "." : "Hatches into a battle pet.";
+            // one card, counted under every place it comes from in the list's filter
+            info.Finds.Add(new Find(kinds.Count > 0 ? kinds[0] : ItemSourceKind.Finds, "A pet egg", text, "/pets", "Battle pets"));
+            foreach (var kind in kinds.Distinct())
+                if (!info.Sources.Contains(kind)) info.Sources.Add(kind);
+        }
+
+        if (info.Legend != null)
+        {
+            info.Finds.Add(new Find(ItemSourceKind.Finds, "A Legendary find",
+                "Found while training " + info.Legend.FindSkill + " by someone with level " + RavenNest.Combat.Legendary.RequiredLevel
+                + " in it, a tower clear far enough up and their skill tree's ending chosen.", "/legends", "The Hall of Legends"));
+        }
+    }
+
+    private static string JoinWords(IReadOnlyList<string> words) =>
+        words.Count <= 1 ? string.Concat(words) : string.Join(", ", words.Take(words.Count - 1)) + " and " + words[^1];
+
+    private static void AddStat(ItemInfo info, int value, string icon, string label)
+    {
+        if (value > 0) info.Stats.Add(new Line(icon, label, value.ToString("N0")));
+    }
+
+    private static void AddRequirement(ItemInfo info, int level, string icon, string skill)
+    {
+        if (level <= 0) return;
+        info.Requirements.Add(new Line(icon, skill + " level", level.ToString("N0")));
+        if (level > info.RequiredLevel)
+        {
+            info.RequiredLevel = level;
+            info.RequiredSkill = skill;
+        }
+    }
+
+    private const int PageSize = 60;
     private int shown = PageSize;
 
-    private void ShowMore()
-    {
-        shown += PageSize;
-    }
+    private void ShowMore() => shown += PageSize;
 
-    /// <summary>Enough pages shown for a linked item's row to be there to scroll to.</summary>
+    /// <summary>Enough pages shown for the picked item's row to be there.</summary>
     private void ShowSelected()
     {
-        if (string.IsNullOrEmpty(Id) || items == null) return;
-        var index = items.TakeWhile(x => x.Id.ToString() != Id).Count();
+        if (selected == null || items == null) return;
+        var index = items.TakeWhile(x => x.Id != selected.Id).Count();
         if (index < items.Count) shown = Math.Max(shown, (index / PageSize + 1) * PageSize);
     }
 
+    private Guid? lastSelected;
+    private bool revealPending;
+    private bool closePending;
+
+    private void Select()
+    {
+        selected = !string.IsNullOrEmpty(Id) && Guid.TryParse(Id, out var id) && itemLookup.TryGetValue(id, out var item) ? item : null;
+        if (selected?.Id != lastSelected)
+        {
+            closePending = selected == null && lastSelected != null;
+            lastSelected = selected?.Id;
+            showAllUsedIn = false;
+            usedInSearch = "";
+            copied = false;
+            revealPending = selected != null;
+        }
+    }
+
     /// <summary>
-    ///     An ingredient link lands here with an item id. It used to only scroll, so following a
-    ///     link to something outside the category you were filtered to scrolled to a row that was
-    ///     not rendered and looked like a dead link.
+    ///     A link to an item (from another item's ingredients, or from elsewhere on the site) lands here
+    ///     with its id. An item hidden by the filters is shown anyway, with the filters cleared, so the
+    ///     list does not disagree with the page next to it.
     /// </summary>
     protected override void OnParametersSet()
     {
-        if (string.IsNullOrEmpty(Id) || allItems == null)
+        if (allItems == null) return;
+        Select();
+        if (selected != null && !items.Any(x => x.Id == selected.Id))
         {
-            return;
-        }
-
-        if (items == null || !items.Any(x => x.Id.ToString() == Id))
-        {
+            clearSignal++;
             search = "";
             itemFilter = ItemFilter.All;
+            sourceFilter = ItemSourceKind.Any;
             shown = PageSize;
             ApplyFilters();
         }
-
         ShowSelected();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!(revealPending && selected != null) && !closePending) return;
+        var reveal = revealPending && selected != null;
+        revealPending = closePending = false;
+        try
+        {
+            // brings the row into view only if it is out of view, and the item's page to its top
+            if (reveal) await JS.InvokeVoidAsync("rfItems.reveal", "item-" + selected.Id);
+            else await JS.InvokeVoidAsync("rfItems.closed");
+        }
+        catch (JSDisconnectedException) { }
+        catch (InvalidOperationException) { } // prerendering
+    }
+
+    private string ListAddress => "/items";
+
+    private bool copied;
+
+    private async Task CopyLink()
+    {
+        if (selected == null) return;
+        var address = NavigationManager.BaseUri.TrimEnd('/') + "/items/" + selected.Id;
+        try
+        {
+            copied = await JS.InvokeAsync<bool>("rfItems.copy", address);
+        }
+        catch (JSException) { copied = false; }
+    }
+
+    private bool showAllUsedIn;
+    private string usedInSearch = "";
+    private const int UsedInPreview = 12;
+
+    private void OnUsedInSearch(ChangeEventArgs e) => usedInSearch = e.Value?.ToString() ?? "";
+
+    private IReadOnlyList<RavenNest.Models.ItemRecipe> UsedInShown(ItemInfo info)
+    {
+        if (!string.IsNullOrWhiteSpace(usedInSearch))
+        {
+            var term = usedInSearch.Trim();
+            return info.UsedIn.Where(r =>
+                (itemLookup.TryGetValue(r.ItemId, out var made) ? made.Name : r.Name)?.Contains(term, StringComparison.OrdinalIgnoreCase) == true
+                || r.RequiredSkill.ToString().Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+        return showAllUsedIn ? info.UsedIn : info.UsedIn.Take(UsedInPreview).ToList();
     }
 
     private void SelectItemFilter(ItemFilter newItemFilter)
@@ -412,7 +832,13 @@
         itemFilter = newItemFilter;
         shown = PageSize;
         ApplyFilters();
-        InvokeAsync(StateHasChanged);
+    }
+
+    private void SelectSource(ItemSourceKind source)
+    {
+        sourceFilter = source;
+        shown = PageSize;
+        ApplyFilters();
     }
 
     /// <summary>
@@ -428,27 +854,41 @@
         ApplyFilters();
     }
 
+    private void OnSortChanged(ChangeEventArgs e)
+    {
+        sort = e.Value?.ToString() ?? "name";
+        shown = PageSize;
+        ApplyFilters();
+    }
+
     private void ClearFilters()
     {
         clearSignal++;
         search = "";
         itemFilter = ItemFilter.All;
+        sourceFilter = ItemSourceKind.Any;
         shown = PageSize;
         ApplyFilters();
     }
 
     /// <summary>
-    ///     Filters and sorts in one pass, so that changing the category or typing in the search
-    ///     keeps whatever you had sorted by. Rebuilding the list from the name order instead would
-    ///     have thrown the sort away on every keystroke.
+    ///     Filters and sorts in one pass, so that changing the category or typing in the search keeps
+    ///     whatever you had sorted by. Ties go by name, so the order never jumps about.
     /// </summary>
     private void ApplyFilters()
     {
-        var matching = allItems.Where(Filter);
-        items = new Models.ItemCollection(
-            sortDirection == BusinessLogic.Game.SortDirection.Descending
-                ? matching.OrderByDescending(sortSelector)
-                : matching.OrderBy(sortSelector));
+        var matching = itemLookup.Values.Where(Filter);
+        IOrderedEnumerable<RavenNest.Models.Item> ordered = sort switch
+        {
+            "level" => matching.OrderByDescending(x => infos[x.Id].RequiredLevel),
+            "level-asc" => matching.OrderBy(x => infos[x.Id].RequiredLevel),
+            "power" => matching.OrderByDescending(x => infos[x.Id].Power),
+            "rarity" => matching.OrderByDescending(x => infos[x.Id].Rarity).ThenByDescending(x => infos[x.Id].RequiredLevel),
+            "vendor" => matching.OrderByDescending(x => x.ShopSellPrice),
+            "market" => matching.OrderByDescending(x => infos[x.Id].Market?.Median ?? -1),
+            _ => matching.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase),
+        };
+        items = new Models.ItemCollection(ordered.ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase));
     }
 
     private bool Filter(Models.Item item)
@@ -456,19 +896,21 @@
         if (!ItemService.Filter(itemFilter, item))
             return false;
 
+        if (sourceFilter != ItemSourceKind.Any)
+        {
+            var sources = infos[item.Id].Sources;
+            if (sourceFilter == ItemSourceKind.Unknown ? sources.Count > 0
+                : sourceFilter == ItemSourceKind.Crafted ? !sources.Contains(ItemSourceKind.Crafted) && !sources.Contains(ItemSourceKind.Failed)
+                : !sources.Contains(sourceFilter))
+                return false;
+        }
+
         if (string.IsNullOrWhiteSpace(search))
             return true;
 
         var term = search.Trim();
         return (item.Name != null && item.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
             || (item.Description != null && item.Description.Contains(term, StringComparison.OrdinalIgnoreCase));
-    }
-
-    protected override void OnAfterRender(bool firstRender)
-    {
-        base.OnAfterRender(firstRender);
-        if (!string.IsNullOrEmpty(Id))
-            ScrollToElementId(Id);
     }
 
     /// <summary>
@@ -479,59 +921,44 @@
     {
         var percent = chance * 100d;
         var rounded = percent >= 1 ? Math.Round(percent, 1) : Math.Round(percent, 2);
-        return rounded.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture) + "% drop";
+        return rounded.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
     }
 
-    private MarkupString Indicator(string value)
+    private static string Coins(long amount) => amount.ToString("N0") + (amount == 1 ? " coin" : " coins");
+
+    private static string SuccessText(RavenNest.Models.ItemRecipe recipe)
     {
-        if (value != sort)
+        if (recipe.FixedSuccessRate || recipe.MinSuccessRate >= 1) return "";
+        var min = Math.Round(recipe.MinSuccessRate * 100);
+        var max = Math.Round(recipe.MaxSuccessRate * 100);
+        if (max <= 0) return "";
+        return min >= max
+            ? ", works " + max + "% of the time"
+            : ", works " + min + "% of the time at first, up to " + max + "% as your level rises";
+    }
+
+    // GameManager.CanBeDropped: a drop of tier N comes from dungeons of tier N or higher, raids count as tier 0
+    private static readonly string[] DungeonTiers = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Dynamic" };
+
+    private static string RaidDropTitle(IReadOnlyList<ItemDrop> drops)
+    {
+        var tier = drops.Min(x => x.Tier);
+        if (tier <= 0) return "Raids and dungeons";
+        var name = tier < DungeonTiers.Length ? DungeonTiers[tier] : tier.ToString();
+        return "Dungeons of " + name + " tier or higher";
+    }
+
+    private static IEnumerable<string> RaidDropNotes(IReadOnlyList<ItemDrop> drops)
+    {
+        var drop = drops.OrderBy(x => x.Tier).First();
+        if (drop.Tier <= 0) yield return "From a raid boss or a dungeon boss of any tier.";
+        if (drop.DropStartMonth is int start && start > 0 && drop.DropDurationMonths is int months && months > 0)
         {
-            return (MarkupString)"";
+            var culture = System.Globalization.CultureInfo.InvariantCulture;
+            var from = culture.DateTimeFormat.GetMonthName(start);
+            var to = culture.DateTimeFormat.GetMonthName(((start - 1 + months - 1) % 12) + 1);
+            yield return months == 1 ? "Only in " + from + "." : "Only from " + from + " to " + to + ".";
         }
-
-        return (MarkupString)(sortDirection == BusinessLogic.Game.SortDirection.Ascending ? "&uarr;" : "&darr;");
-    }
-
-    private string AriaSort(string value)
-    {
-        if (value != sort) return "none";
-        return sortDirection == BusinessLogic.Game.SortDirection.Ascending ? "ascending" : "descending";
-    }
-
-    private void SortByName() => SortBy("name", x => x.Name);
-
-    private void SortByLevelReq() => SortBy("lev-req",
-        x => x.RequiredAttackLevel + x.RequiredDefenseLevel + x.RequiredMagicLevel + x.RequiredRangedLevel + x.RequiredSlayerLevel);
-
-    private void SortByMaterial() => SortBy("material", x => ItemService.GetMaterialIndex(x));
-
-    private void SortByVendorPrice() => SortBy("vendor", x => x.ShopSellPrice);
-
-    private void SortByEnchantmentSlots() => SortBy("enchantment",
-        x => sources.TryGetValue(x.Id, out var s) ? s.EnchantmentSlots : 0);
-
-    private void SortByStats() => SortBy("stats",
-        x => x.ArmorPower + x.MagicPower + x.RangedPower + x.WeaponPower + x.MagicAim + x.RangedAim + x.WeaponAim);
-
-    private void SortBy(string key, Func<Models.Item, IComparable> selector)
-    {
-        if (sort != key)
-        {
-            sortDirection = BusinessLogic.Game.SortDirection.Ascending;
-        }
-        else
-        {
-            sortDirection = (BusinessLogic.Game.SortDirection)(((int)sortDirection + 1) % Enum.GetValues(typeof(BusinessLogic.Game.SortDirection)).Length);
-        }
-
-        sort = key;
-        sortSelector = selector;
-        shown = PageSize;
-        ApplyFilters();
-    }
-
-    private async void ScrollToElementId(string elementId)
-    {
-        await JS.InvokeAsync<bool>("scrollToElementId", new object[] { elementId, 5 });
+        if (drop.SlayerLevelRequirement > 0) yield return "Needs Slayer level " + drop.SlayerLevelRequirement + ".";
     }
 }
