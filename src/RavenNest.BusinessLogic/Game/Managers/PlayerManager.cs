@@ -1390,12 +1390,14 @@ namespace RavenNest.BusinessLogic.Game
             //    Identifier = "0",
             //};
 
-            var user = gameData.GetUserByTwitchId(data.UserId);
-            if (user == null)
+            // cheers and subs a local bot heard (the global bot's go to TwitchLoyaltyManager); bots before 2026-11-30
+            // sent the chat message's id as the user id, so the login too
+            if (string.Equals(data.UserName, TwitchLoyaltyManager.AnonymousGifter, StringComparison.OrdinalIgnoreCase))
+                return true;
+            var user = gameData.GetUserByTwitchId(data.UserId) ?? gameData.GetUserByUsername(data.UserName);
+            if (user == null || user.Id == session.UserId)
             {
                 return false;
-                //user = CreateUser(session, joinData);
-                //return false;
             }
 
             var loyalty = gameData.GetUserLoyalty(user.Id, session.UserId);
