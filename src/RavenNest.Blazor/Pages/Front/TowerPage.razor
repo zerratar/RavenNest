@@ -154,6 +154,10 @@
                                             {
                                                 <span class="rf-tower__note">Hidden on this part. Whoever trains near one finds it after a while.</span>
                                             }
+                                            else if (q.Kind == TowerObjectiveKind.GateItem)
+                                            {
+                                                <span class="rf-tower__note">Brought back by the stream's cleared gates (the dungeons): one or two a gate, more with a big group or a red gate. While a part waits for them, gates open sooner.</span>
+                                            }
                                             else if (q.Kind == TowerObjectiveKind.Guardian)
                                             {
                                                 <span class="rf-tower__note">@(part.IsFloorBoss ? "Opens when the part's other objectives are done. Beating it clears the floor." : "Opens when the part's other objectives are done.")</span>
@@ -249,6 +253,7 @@
         TowerObjectiveKind.Kill => "Monsters",
         TowerObjectiveKind.Gather => "Materials",
         TowerObjectiveKind.Find => "Hidden",
+        TowerObjectiveKind.GateItem => "Gate sigils",
         TowerObjectiveKind.Guardian => part.IsFloorBoss ? "Floor boss" : "Mini boss",
         _ => "",
     };

@@ -184,13 +184,13 @@ namespace RavenNest.Combat.Tests
                 Assert.False(guardian.Counted);
                 Assert.Equal(1, part.Objectives.Count(q => q.Kind == TowerObjectiveKind.Guardian));
                 Assert.Contains(part.Objectives, q => q.Kind == TowerObjectiveKind.Kill);
-                // ids are unique in a part, every text is there, and nothing uses the kind kept for the gates yet
+                // ids are unique in a part, every text is there, and only every fifth part asks for the gates' sigils
                 Assert.Equal(part.Objectives.Length, part.Objectives.Select(q => q.Id).Distinct().Count());
                 foreach (var q in part.Objectives)
                 {
                     Assert.False(string.IsNullOrWhiteSpace(q.Text), part.Label + " " + q.Id);
                     Assert.True(q.Amount > 0, part.Label + " " + q.Id);
-                    Assert.NotEqual(TowerObjectiveKind.GateItem, q.Kind);
+                    if (q.Kind == TowerObjectiveKind.GateItem) Assert.True(Tower.AsksForGateItems(part.Number), part.Label);
                     Assert.DoesNotContain("—", q.Text + q.Story);
                     Assert.DoesNotContain("–", q.Text + q.Story);
                     if (q.Kind == TowerObjectiveKind.Kill) Assert.Contains(part.Enemies, e => e.Id == q.Target);

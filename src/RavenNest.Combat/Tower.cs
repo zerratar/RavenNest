@@ -468,6 +468,8 @@ namespace RavenNest.Combat
                 Element = Element.Poison, ElementShare = 0.3,
                 Resistance = new ElementValues { Poison = 0.5, Fire = -0.25 },
                 Town = "Mossgate",
+                Sigil = "Verdant Sigil", Sigils = "Verdant Sigils", SigilAsker = "elm",
+                SigilStory = "Warden Elm keeps the way up shut until the gates' rifts give back what they took: the sigils of the halls.",
             },
             new TowerBand
             {
@@ -478,6 +480,8 @@ namespace RavenNest.Combat
                 Element = Element.Ice, ElementShare = 0.3,
                 Resistance = new ElementValues { Ice = 0.5, Fire = -0.25, Lightning = -0.1 },
                 Town = "Rimeholt",
+                Sigil = "Rime Sigil", Sigils = "Rime Sigils", SigilAsker = "hilda",
+                SigilStory = "Hilda Embersmith can only forge the key to the next door with sigils of cold iron, and the gates are full of them.",
             },
             new TowerBand
             {
@@ -488,6 +492,8 @@ namespace RavenNest.Combat
                 Element = Element.Lightning, ElementShare = 0.3,
                 Resistance = new ElementValues { Lightning = 0.5, Poison = -0.25, Ice = -0.1 },
                 Town = "Galewharf",
+                Sigil = "Storm Sigil", Sigils = "Storm Sigils", SigilAsker = "volt",
+                SigilStory = "Tinker Volt bottles the storm to open the sky locks, and the gates leak storm sigils.",
             },
         };
 
@@ -680,6 +686,7 @@ namespace RavenNest.Combat
                     new[] { stormDrake, gladiator }, Defeat(stormDrake, 370), Defeat(gladiator, 305),
                     new TowerBoss { Name = "Fulmina, the Thunder Wyrm", Group = FloorBossGroup, Model = "ironhill-dragon-blue", Scale = 1.8f, Family = EnemyFamily.Dragon, Edge = 0.8, Element = Element.Lightning, ElementShare = 0.7, HealthPool = 1.25, PowerScale = 1.2, AttackInterval = 3, SpitEvery = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 4, EnrageSeconds = 420, Line = "You wanted to touch the sky. The sky touches back." }),
             });
+            AddGateItems(list);
             return list;
         }
 
@@ -897,6 +904,77 @@ namespace RavenNest.Combat
             Story = story,
             Text = "Gather " + amount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " " + what,
         };
+
+        /// <summary>
+        ///     The parts that ask for the floor's sigils from the gates (docs/tower-worlds-proposal.md section 16, step
+        ///     4): every fifth part, the floor boss's too, <see cref="GateItemAmount"/> of them. Added to the parts as
+        ///     built, before their guardian, so the hand-written parts stay as they are.
+        /// </summary>
+        public static bool AsksForGateItems(int step) => PartOf(step) > 0 && PartOf(step) % 5 == 0;
+
+        /// <summary>Sigils a part asks for: two on a fifth part, three on the floor boss's.</summary>
+        public static int GateItemAmount(int step) => IsFloorBoss(step) ? 3 : 2;
+
+        private static void AddGateItems(List<TowerFloorDefinition> list)
+        {
+            foreach (var part in list)
+            {
+                if (!AsksForGateItems(part.Number)) continue;
+                var band = BandOf(part.Number);
+                if (band == null || string.IsNullOrEmpty(band.Sigil)) continue;
+                var objectives = new List<TowerObjective>(part.Objectives);
+                var at = objectives.FindIndex(o => o.Kind == TowerObjectiveKind.Guardian);
+                objectives.Insert(at < 0 ? objectives.Count : at, GateItem(band, GateItemAmount(part.Number)));
+                part.Objectives = objectives.ToArray();
+            }
+        }
+
+        /// <summary>The objective id of a floor's sigils.</summary>
+        public static string GateItemId(TowerBand band) => "gate-" + (band?.Sigil ?? "").ToLowerInvariant().Replace(' ', '-');
+
+        /// <summary>
+        ///     GateItem: the floor's sigils, brought back by the stream's cleared gates (<see cref="GateSigils"/> a
+        ///     clear). Passive like the others: a gate cleared while the climb's part asks for them counts by itself,
+        ///     nobody hands anything in.
+        /// </summary>
+        private static TowerObjective GateItem(TowerBand band, int amount) => new TowerObjective
+        {
+            Id = GateItemId(band),
+            Kind = TowerObjectiveKind.GateItem,
+            Target = band.Sigil,
+            Amount = amount,
+            Npc = band.SigilAsker,
+            Story = band.SigilStory,
+            Text = "Bring " + amount + " " + (amount == 1 ? band.Sigil : band.Sigils) + " from the gates",
+        };
+
+        /// <summary>
+        ///     Sigils one cleared gate brings back for the climb: one, one more with three players or more, one more with
+        ///     eight or more, and one more from a red gate.
+        /// </summary>
+        public static int GateSigils(int players, bool red) => 1 + (players >= 3 ? 1 : 0) + (players >= 8 ? 1 : 0) + (red ? 1 : 0);
+
+        /// <summary>The part's sigil objective, or null when it asks for none.</summary>
+        public static TowerObjective GateItemOf(TowerFloorDefinition part)
+        {
+            if (part == null) return null;
+            foreach (var q in part.Objectives) if (q.Kind == TowerObjectiveKind.GateItem) return q;
+            return null;
+        }
+
+        /// <summary>
+        ///     A cleared gate's sigils counted on the climb's part: as many as it asks for at most. The number counted
+        ///     (0 when the part asks for none, or has them all).
+        /// </summary>
+        public static int AddGateItems(TowerFloorDefinition part, Dictionary<string, int> progress, int sigils)
+        {
+            var q = GateItemOf(part);
+            if (q == null || progress == null || sigils <= 0) return 0;
+            progress.TryGetValue(q.Id, out var had);
+            var now = Math.Min(q.Amount, had + sigils);
+            progress[q.Id] = now;
+            return now - had;
+        }
 
         /// <summary>
         ///     Find: hidden things on the part, one at a time. They lie among the part's monsters, and players who
@@ -1133,6 +1211,16 @@ namespace RavenNest.Combat
         /// <summary>The town that opens the band (a calm floor, later).</summary>
         public string Town = "";
 
+        /// <summary>
+        ///     The floor's key item (docs/tower-worlds-proposal.md section 16, step 4): what its gates bring back for the
+        ///     climb, which some of its parts ask for (<see cref="TowerObjectiveKind.GateItem"/>). One and many.
+        /// </summary>
+        public string Sigil = "";
+        public string Sigils = "";
+        /// <summary>The town's person who asks for them (<see cref="TowerNpc.Key"/>), and why.</summary>
+        public string SigilAsker;
+        public string SigilStory = "";
+
         public void Apply(EnemyDefinition d)
         {
             d.Element = Element;
@@ -1217,7 +1305,7 @@ namespace RavenNest.Combat
         Find = 2,
         /// <summary>The part's guardian: a mini boss, or the floor boss on the floor's last part.</summary>
         Guardian = 3,
-        /// <summary>An item only a gate drops (v0.9.8, with the gates); no part uses it yet.</summary>
+        /// <summary>The floor's sigils, brought back by the stream's cleared gates (v0.9.8): every fifth part asks for some.</summary>
         GateItem = 4,
     }
 

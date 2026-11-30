@@ -109,6 +109,9 @@ namespace RavenNest.BusinessLogic.Game
                 var fractions = Tower.ParseFractions(tower.Progress);
                 var before = new Dictionary<string, int>(progress);
                 var changed = TakeGathered(tower, definition, progress, fractions);
+                // a game from before the gates (v0.9.7) has none to bring the sigils from: they count as brought, so
+                // its climb never stops at a fifth part
+                if (!HasGates(token)) changed |= Tower.AddGateItems(definition, progress, int.MaxValue / 2) > 0;
                 // what a kill is worth: by the heads the game counted on the part as the kills fell
                 var weight = report.TryGetValue(Tower.Heads, out var heads) && heads > 0
                     ? TowerPace.KillWeight(definition.Floor, Math.Min(MaxHeads, heads / 100.0)) : 1;
@@ -715,10 +718,34 @@ namespace RavenNest.BusinessLogic.Game
             rewards.AddRange(gameManager.RollTowerGear(session, step, characters, false));
             var rolls = Math.Max(0, Math.Min(Gates.MaxExtraRolls, extra)) + (red ? 1 : 0);
             if (rolls > 0) rewards.AddRange(gameManager.RollTowerChest(session, tier, characters, rolls));
+
+            // the sigils the gate brought back count on the climb's part when it asks for them (step 4)
+            lock (mutex)
+            {
+                var tower = GetOrCreate(session.UserId);
+                var definition = Tower.Get(tower.Floor);
+                if (Tower.GateItemOf(definition) != null)
+                {
+                    var progress = Tower.ParseProgress(definition, tower.Progress);
+                    var fractions = Tower.ParseFractions(tower.Progress);
+                    if (Tower.AddGateItems(definition, progress, Tower.GateSigils(characters.Distinct().Count(), red)) > 0)
+                    {
+                        tower.Progress = Tower.FormatProgress(progress, fractions);
+                        tower.Updated = DateTime.UtcNow;
+                        gameData.Touch();
+                    }
+                }
+            }
             return rewards.ToArray();
         }
 
         private readonly ConcurrentDictionary<Guid, DateTime> lastGate = new ConcurrentDictionary<Guid, DateTime>();
+
+        /// <summary>Gates came with v0.9.8: a session of an older game has none.</summary>
+        private static readonly Version GatesFrom = new Version(0, 9, 8);
+
+        private static bool HasGates(SessionToken token) =>
+            token != null && GameVersion.TryParse(token.ClientVersion, out var version) && version >= GatesFrom;
 
         public TowerState State(Guid userId)
         {

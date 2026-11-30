@@ -126,6 +126,44 @@ namespace RavenNest.Combat.Tests
         }
 
         [Fact]
+        public void EveryFifthPartAsksForItsFloorsSigils()
+        {
+            for (var floor = 1; floor <= Tower.FloorCount; ++floor)
+            {
+                var band = Tower.FloorInfo(floor);
+                for (var step = band.FirstFloor; step <= band.LastFloor; ++step)
+                {
+                    var q = Tower.GateItemOf(Tower.Get(step));
+                    if (Tower.PartOf(step) % 5 != 0) { Assert.Null(q); continue; }
+                    Assert.NotNull(q);
+                    Assert.Equal(band.Sigil, q.Target);
+                    Assert.Equal(Tower.IsFloorBoss(step) ? 3 : 2, q.Amount);
+                    Assert.True(q.Counted);
+                    Assert.Contains(Tower.TownFor(step).People, n => n.Key == q.Npc);
+                    // before the guardian, so the guardian stays the last objective
+                    Assert.Equal(TowerObjectiveKind.Guardian, Tower.Get(step).Objectives.Last().Kind);
+                }
+            }
+        }
+
+        [Fact]
+        public void AClearedGateBringsSigilsUpToWhatThePartAsks()
+        {
+            Assert.Equal(1, Tower.GateSigils(1, false));
+            Assert.Equal(2, Tower.GateSigils(3, false));
+            Assert.Equal(4, Tower.GateSigils(10, true));
+            var part = Tower.Get(5);
+            var progress = new System.Collections.Generic.Dictionary<string, int>();
+            Assert.Equal(1, Tower.AddGateItems(part, progress, 1));
+            Assert.False(Tower.ObjectivesDone(part, progress));
+            Assert.Equal(1, Tower.AddGateItems(part, progress, 3));
+            Assert.Equal(0, Tower.AddGateItems(part, progress, 3));
+            Assert.Equal(2, progress[Tower.GateItemOf(part).Id]);
+            // a part that asks for none counts nothing
+            Assert.Equal(0, Tower.AddGateItems(Tower.Get(4), progress, 3));
+        }
+
+        [Fact]
         public void FittingKeepsTheRank()
         {
             var gate = Gates.Open(Tower.LastStep(2), 230, new Random(1), GateGoal.Waves, red: false);
