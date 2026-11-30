@@ -115,6 +115,17 @@ namespace RavenNest.Combat.Tests
         }
 
         [Fact]
+        public void EveryGoalButWavesWalksRoomsWhenTheFloorHasThem()
+        {
+            // a stream on floor 2, part 4 has the glacier (open) and the ice vault (rooms)
+            foreach (var goal in new[] { GateGoal.Boss, GateGoal.Race, GateGoal.Vault, GateGoal.Escort })
+                Assert.Equal(Tower.FrostVault, Gates.Open(Tower.StepOf(2, 4), 160, new Random(5), goal, false).Layout);
+            Assert.Equal(Tower.Glacier, Gates.Open(Tower.StepOf(2, 4), 160, new Random(5), GateGoal.Waves, false).Layout);
+            // floor 3 has no rooms: every goal runs in an open place
+            Assert.False(Gates.HasRooms(Gates.Open(Tower.LastStep(3), 380, new Random(5), GateGoal.Escort, false).Layout));
+        }
+
+        [Fact]
         public void FittingKeepsTheRank()
         {
             var gate = Gates.Open(Tower.LastStep(2), 230, new Random(1), GateGoal.Waves, red: false);

@@ -681,15 +681,16 @@ namespace RavenNest.BusinessLogic.Game
         /// <summary>
         ///     A gate was cleared (the game's docs/tower-worlds-proposal.md section 16; dungeons from v0.9.8): the
         ///     dungeon's rewards at the rank's loot tier, a chance of the gate floor's class gear with its element's gem,
-        ///     and for a red gate or a beaten race clock one more chest roll. The rank is held to what the stream's climb
+        ///     and more chest rolls: one for a red gate and what the goal earned (a beaten race clock, a vault's chests,
+        ///     the escort brought out; at most RavenNest.Combat.Gates.MaxExtraRolls). The rank is held to what the stream's climb
         ///     allows (RavenNest.Combat.Gates.Cap), so a game cannot pay itself an S gate on floor 1. The dungeon's own
         ///     throttle (one reward in five seconds a session) holds for gates too.
         /// </summary>
         /// <param name="rank">The gate's rank (RavenNest.Combat.GateRank, E = 0 to S = 5).</param>
         /// <param name="step">The part whose guardian guarded it (its floor's gear and gem).</param>
         /// <param name="red">A red gate.</param>
-        /// <param name="bonus">A goal's bonus was earned (the race's clock beaten).</param>
-        public EventItemReward[] GateCleared(SessionToken token, int rank, int step, bool red, bool bonus, Guid[] characters)
+        /// <param name="extra">The chest rolls the goal earned (0 to RavenNest.Combat.Gates.MaxExtraRolls).</param>
+        public EventItemReward[] GateCleared(SessionToken token, int rank, int step, bool red, int extra, Guid[] characters)
         {
             var session = gameData.GetSession(token.SessionId);
             if (session == null || characters == null || characters.Length == 0) return Array.Empty<EventItemReward>();
@@ -712,7 +713,8 @@ namespace RavenNest.BusinessLogic.Game
             if (paid == null) return null;
             rewards.AddRange(paid);
             rewards.AddRange(gameManager.RollTowerGear(session, step, characters, false));
-            if (red || bonus) rewards.AddRange(gameManager.RollTowerChest(session, tier, characters, red && bonus ? 2 : 1));
+            var rolls = Math.Max(0, Math.Min(Gates.MaxExtraRolls, extra)) + (red ? 1 : 0);
+            if (rolls > 0) rewards.AddRange(gameManager.RollTowerChest(session, tier, characters, rolls));
             return rewards.ToArray();
         }
 

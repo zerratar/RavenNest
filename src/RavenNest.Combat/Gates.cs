@@ -109,8 +109,26 @@ namespace RavenNest.Combat
         /// <summary>About one gate in this many is red.</summary>
         public const int RedOneIn = 12;
 
-        /// <summary>The goals the game runs so far (the others come in later steps of section 16).</summary>
-        public static readonly GateGoal[] Built = { GateGoal.Boss, GateGoal.Waves };
+        /// <summary>The goals the game runs.</summary>
+        public static readonly GateGoal[] Built = { GateGoal.Boss, GateGoal.Waves, GateGoal.Race, GateGoal.Vault, GateGoal.Escort };
+
+        /// <summary>The waves goal wants an open place; every other goal walks rooms when the floor has them.</summary>
+        public static bool WantsRooms(GateGoal goal) => goal != GateGoal.Waves;
+
+        /// <summary>The most extra chest rolls a gate's goal can earn (a red gate's one comes on top).</summary>
+        public const int MaxExtraRolls = 2;
+
+        /// <summary>
+        ///     A race's clock in seconds, by whether the place has rooms: through the place and its guardian in this
+        ///     long earns the race's extra roll. A guess until gates have been played (2026-11-30).
+        /// </summary>
+        public static int RaceSeconds(bool rooms) => rooms ? 6 * 60 : 5 * 60;
+
+        /// <summary>A vault holds this share of a place's monsters (few fights, more chests).</summary>
+        public const double VaultMonsters = 0.35;
+
+        /// <summary>A vault's guardian is this much of a guardian (a small one).</summary>
+        public const double VaultGuardian = 0.6;
 
         /// <summary>The layouts that have rooms (a <c>TowerRoute</c> in the game): a gate walks them.</summary>
         public static readonly string[] RoomLayouts = { Tower.Crypt, Tower.FrostVault };
@@ -221,7 +239,7 @@ namespace RavenNest.Combat
 
             var wantGoal = goal ?? Built[random.Next(Built.Length)];
             // the boss goal likes rooms, waves an open place; any layout runs either
-            var fitting = layouts.FindAll(a => (wantGoal == GateGoal.Waves) != HasRooms(a.Layout));
+            var fitting = layouts.FindAll(a => WantsRooms(wantGoal) == HasRooms(a.Layout));
             var pickFrom = fitting.Count > 0 ? fitting : layouts;
             var chosen = pickFrom[random.Next(pickFrom.Count)];
 
