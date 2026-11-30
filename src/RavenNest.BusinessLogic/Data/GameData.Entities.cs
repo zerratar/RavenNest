@@ -1213,6 +1213,8 @@ namespace RavenNest.BusinessLogic.Data
             EnsureDropRate(1, items.Water, 10, 0.2, gathering);
             EnsureDropRate(5, items.Potato, 15, 0.15, farming);
             EnsureDropRate(10, items.Tomato, 20, 0.15, farming);
+            // Cabbage was made for Mossgate's Nibbles chain (20 to deliver) and the bunny's treats, but never given a drop
+            EnsureDropRate(15, items.Cabbage, 30, 0.15, farming);
             EnsureDropRate(10, items.Yeast, 60, 0.09, farming);
 
             EnsureDropRate(15, items.Mushroom, 30, 0.12, gathering);
