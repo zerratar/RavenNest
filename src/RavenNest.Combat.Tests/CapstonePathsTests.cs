@@ -181,7 +181,7 @@ namespace RavenNest.Combat.Tests
         {
             var nodes = SkillTrees.All.Where(n => !n.Capstone).Sum(n => n.Cost * n.MaxRank);
             Assert.Equal(nodes + 11 * SkillTrees.CapstoneCost, SkillTrees.TotalCost);
-            Assert.Equal(957, SkillTrees.TotalCost); // as before the paths
+            Assert.Equal(989, SkillTrees.TotalCost); // 957 before dual wielding (2026-11-30): Twin Blades 8, Off-hand Mastery and Twin Strike 3 x 4 each
         }
 
         [Fact]

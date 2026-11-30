@@ -459,7 +459,7 @@ namespace RavenNest.Blazor.Services
             new GearSlot(EquipmentSlot.MeleeWeapon, "melee", "Melee weapon", Icons + "sword.png", null),
             new GearSlot(EquipmentSlot.RangedWeapon, "ranged", "Ranged weapon", Icons + "archer.png", null),
             new GearSlot(EquipmentSlot.MagicWeapon, "magic", "Magic weapon", Icons + "magic weapon.png", null),
-            new GearSlot(EquipmentSlot.Shield, "shield", "Shield", "/imgs/icons/skills/Defense.png", null),
+            new GearSlot(EquipmentSlot.Shield, "shield", "Shield or off-hand", "/imgs/icons/skills/Defense.png", null),
             new GearSlot(EquipmentSlot.Ring, "ring", "Ring", Icons + "ring.png", null),
             new GearSlot(EquipmentSlot.Pet, "pet", "Pet", Icons + "Pet.png", null),
         };
@@ -816,6 +816,10 @@ namespace RavenNest.Blazor.Services
             int meleeAim = 0, meleePower = 0, rangedAim = 0, rangedPower = 0, magicAim = 0, magicPower = 0;
             var shieldLeftOut = false;
             var noShield = style != AttackStyle.Melee;
+            // dual wielding (the game's docs/dual-wield-design.md): an off-hand weapon counts at a share, the build's
+            var build = string.IsNullOrEmpty(skillBuild) ? null : SkillBuild.Parse(skillBuild);
+            var offHandShare = DualWield.Share(build != null ? build.Passives(false)[GearStat.OffHandShare] : 0);
+            var dualWielding = false;
 
             foreach (var worn in (player.InventoryItems ?? Array.Empty<InventoryItem>()).Where(x => x.Equipped))
             {
@@ -826,6 +830,11 @@ namespace RavenNest.Blazor.Services
                     shieldLeftOut = true;
                     continue;
                 }
+                var offHand = InventoryItemFlags.IsOffHand(worn.Flags);
+                // an off-hand weapon fights only in melee, as a shield guards only there
+                if (offHand && noShield) continue;
+                var held = offHand ? offHandShare : 1.0;
+                if (offHand) dualWielding = true;
 
                 if (CombatMath.IsArmorPiece((int)item.Type)) armorHealth += CombatMath.ArmorHealth(item.ArmorPower);
 
@@ -863,10 +872,10 @@ namespace RavenNest.Blazor.Services
 
                 // a Power or Aim enchantment adds to the columns the piece has
                 int Raised(int column, bool has, bool isShare, double value) => !has || column <= 0 ? column : column + (isShare ? (int)(column * value) : (int)value);
-                meleePower += Raised(item.WeaponPower, powerBonus > 0, powerShare, powerValue);
+                meleePower += (int)Math.Round(Raised(item.WeaponPower, powerBonus > 0, powerShare, powerValue) * held);
                 rangedPower += Raised(item.RangedPower, powerBonus > 0, powerShare, powerValue);
                 magicPower += Raised(item.MagicPower, powerBonus > 0, powerShare, powerValue);
-                meleeAim += Raised(item.WeaponAim, aimBonus > 0, aimShare, aimValue);
+                meleeAim += (int)Math.Round(Raised(item.WeaponAim, aimBonus > 0, aimShare, aimValue) * held);
                 rangedAim += Raised(item.RangedAim, aimBonus > 0, aimShare, aimValue);
                 magicAim += Raised(item.MagicAim, aimBonus > 0, aimShare, aimValue);
                 armor += item.ArmorPower + armorBonus;
@@ -876,7 +885,7 @@ namespace RavenNest.Blazor.Services
                 if (gearStyle.HasValue)
                 {
                     weaponExtras ??= new GearStats[4];
-                    (weaponExtras[(int)gearStyle.Value] ??= new GearStats()).Add(gear);
+                    (weaponExtras[(int)gearStyle.Value] ??= new GearStats()).Add(gear, held);
                 }
                 else
                 {
@@ -885,7 +894,9 @@ namespace RavenNest.Blazor.Services
             }
 
             // the skill trees' passives count like gear (those that need a battle pet out are left out)
-            if (!string.IsNullOrEmpty(skillBuild)) extras.Add(SkillBuild.Parse(skillBuild).Passives(false));
+            if (build != null) extras.Add(build.Passives(false));
+            // dual wielding swings faster
+            if (dualWielding) extras[GearStat.AttackSpeed] += DualWield.SpeedBonus;
 
             int Level(string key) => (int)Math.Floor(levels[key] + bonus[key]);
 

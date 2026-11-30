@@ -3170,6 +3170,23 @@ namespace RavenNest.BusinessLogic.Game
             return inventory.EquipItem(invItem);
         }
 
+        /// <summary>
+        ///     A one-handed melee weapon of the character's into its off-hand (dual wielding, the game's
+        ///     docs/dual-wield-design.md): only with Twin Blades learned. The inventory stack, or the first unequipped
+        ///     stack of an item id.
+        /// </summary>
+        public bool EquipOffHand(SessionToken token, Guid characterId, Guid inventoryItemOrItemId)
+        {
+            var character = GetCharacter(token, characterId);
+            if (character == null) return false;
+            if (!SkillTreeManager.BuildOf(gameData, character.Id).DualWield) return false;
+            var inventory = inventoryProvider.Get(character.Id);
+            var invItem = inventory.Get(inventoryItemOrItemId);
+            if (invItem.IsNull() || invItem.Equipped) invItem = inventory.GetUnequippedItem(inventoryItemOrItemId);
+            if (invItem.IsNull()) return false;
+            return inventory.EquipOffHand(inventory.Get(invItem));
+        }
+
         public bool EquipItem(SessionToken token, Guid characterId, Guid itemId)
         {
             var character = GetCharacter(token, characterId);

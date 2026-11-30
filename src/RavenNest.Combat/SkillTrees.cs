@@ -139,6 +139,8 @@ namespace RavenNest.Combat
         private static readonly Dictionary<GearStat, (string More, string Less)> Phrases = new Dictionary<GearStat, (string, string)>
         {
             [GearStat.ArmorBonus] = ("{0} more armor", "{0} less armor"),
+            [GearStat.OffHandShare] = ("{0} more of the off-hand weapon counts", null),
+            [GearStat.TwinStrike] = ("{0} chance a swing also lands an off-hand blow", null),
             [GearStat.Threat] = ("{0} more threat", "{0} less threat"),
             [GearStat.BlockChance] = ("{0} chance to block half a blow", null),
             [GearStat.DamageReduction] = ("{0} less damage taken", null),
@@ -373,6 +375,9 @@ namespace RavenNest.Combat
         /// <summary>Battle Rhythm: one more loadout slot.</summary>
         public bool ExtraLoadoutSlot;
 
+        /// <summary>Twin Blades: a one-handed melee weapon may be held in the off-hand instead of a shield (DualWield).</summary>
+        public bool DualWield;
+
         /// <summary>Last Stand: once per fight, survive a killing blow with 1 health.</summary>
         public bool LastStand;
 
@@ -594,14 +599,15 @@ namespace RavenNest.Combat
         }
 
         /// <summary>
-        ///     Points from the eight combat skills' levels added up: one per 10 levels up to 1,000, then one per 40. Every
-        ///     combat skill at 999 gives 274; the trees cost far more, so nobody fills them all.
+        ///     Points from the eight combat skills' levels added up: one per 10 levels up to 1,000, then one per 35 (one
+        ///     per 40 until 2026-11-30: the owner wanted slightly more points with dual wielding). Every combat skill at
+        ///     999 gives 299 (274 before); the trees cost far more, so nobody fills them all.
         /// </summary>
         public static int EarnedPoints(int totalCombatLevels)
         {
             if (totalCombatLevels <= 0) return 0;
             var early = Math.Min(totalCombatLevels, 1000) / 10;
-            var late = Math.Max(0, totalCombatLevels - 1000) / 40;
+            var late = Math.Max(0, totalCombatLevels - 1000) / 35;
             return early + late;
         }
 
@@ -850,6 +856,10 @@ namespace RavenNest.Combat
             Active(A, 3, "disarm", "Disarm", "The target hits 30% softer for 5 seconds.",
                 new ActiveSkill { Cooldown = 25, Targeting = SkillTargeting.Target, Use = SkillUse.OnBoss, Effects = new[] { E(SkillEffectKind.DamageDealt, -0.3, 5) } });
             Passive(A, 3, "precision-strikes", "Precision Strikes", "Your blows ignore part of the target's armor.", "ARMOR_PENETRATION:15%", ranks: 1, cost: 10);
+            // dual wielding (the owner, 2026-11-30; the game's docs/dual-wield-design.md)
+            Add(new SkillNode { Tree = A, Tier = 2, Id = "twin-blades", Name = "Twin Blades", Description = "Hold a one-handed melee weapon in your off-hand instead of a shield: half its power counts, and you swing 15% faster.", DualWield = true, Cost = 8 });
+            Passive(A, 3, "off-hand-mastery", "Off-hand Mastery", "More of your off-hand weapon counts.", "OFF_HAND_SHARE:10%", ranks: 3);
+            Passive(A, 3, "twin-strike", "Twin Strike", "A chance that a swing also lands a blow of your off-hand weapon.", "TWIN_STRIKE:5%", ranks: 3);
 
             // Ranged: Marksman
             Passive(R, 0, "steady-aim", "Steady Aim", "More ranged power.", "RANGED_POWER_BONUS:4%");
@@ -972,6 +982,9 @@ namespace RavenNest.Combat
             Path("swift", "deadly");
             Path("disarm", "flurry");
             Path("precision-strikes", "swift", "flurry");
+            Path("twin-blades", "deadly");
+            Path("off-hand-mastery", "twin-blades");
+            Path("twin-strike", "twin-blades");
             Path("piercing-shot", "steady-aim", "multishot");
             Path("eagle-eye", "steady-aim");
             Path("arrow-rain", "piercing-shot");
@@ -1162,6 +1175,9 @@ namespace RavenNest.Combat
         }
 
         public int LoadoutSlots => SkillTrees.BaseLoadoutSlots + Ranks.Count(r => r.Value > 0 && (SkillTrees.Get(r.Key)?.ExtraLoadoutSlot ?? false));
+
+        /// <summary>Twin Blades is learned: a one-handed melee weapon may go in the off-hand.</summary>
+        public bool DualWield => Ranks.Any(r => r.Value > 0 && (SkillTrees.Get(r.Key)?.DualWield ?? false));
 
         public bool HasLastStand => Ranks.Any(r => r.Value > 0 && (SkillTrees.Get(r.Key)?.LastStand ?? false));
 

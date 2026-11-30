@@ -172,6 +172,12 @@ namespace RavenNest.Combat
         ///     best source, so a sheet ignores it.
         /// </summary>
         Substitution,
+
+        // Dual wielding (2026-11-30, the game's docs/dual-wield-design.md)
+        /// <summary>Off-hand Mastery: this share more of the off-hand weapon's power and aim counts (on top of DualWield.BaseShare).</summary>
+        OffHandShare,
+        /// <summary>Twin Strike: the chance that a swing also lands a blow of the off-hand weapon.</summary>
+        TwinStrike,
     }
 
     /// <summary>
@@ -183,7 +189,7 @@ namespace RavenNest.Combat
     [Serializable]
     public sealed class GearStats
     {
-        public const int Count = (int)GearStat.Substitution + 1;
+        public const int Count = (int)GearStat.TwinStrike + 1;
 
         private static readonly string[] Keys;
         private static readonly Dictionary<string, GearStat> ByKey = new Dictionary<string, GearStat>(StringComparer.OrdinalIgnoreCase);

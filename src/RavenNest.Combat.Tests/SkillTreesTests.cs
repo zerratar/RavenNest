@@ -16,7 +16,7 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(0, SkillTrees.EarnedPoints(8));
             Assert.Equal(10, SkillTrees.EarnedPoints(100));
             Assert.Equal(100, SkillTrees.EarnedPoints(1000));
-            Assert.Equal(274, SkillTrees.EarnedPoints(8 * 999));
+            Assert.Equal(299, SkillTrees.EarnedPoints(8 * 999));
             Assert.True(SkillTrees.TotalCost > SkillTrees.EarnedPoints(8 * 999) * 1.4, "the trees cost " + SkillTrees.TotalCost);
         }
 
@@ -204,7 +204,7 @@ namespace RavenNest.Combat.Tests
             Assert.Equal("taunted for 4 s (up to 8 enemies within 6 m)", SkillTrees.Get("taunt").EffectText());
             foreach (var node in SkillTrees.All)
             {
-                if (node.ExtraLoadoutSlot || node.LastStand || node.ExtraPetSkillSlot || node.HealsReachPet || node.PetTwin) continue;
+                if (node.ExtraLoadoutSlot || node.LastStand || node.ExtraPetSkillSlot || node.HealsReachPet || node.PetTwin || node.DualWield) continue;
                 Assert.False(string.IsNullOrEmpty(node.EffectText()), node.Id);
             }
         }
@@ -222,10 +222,10 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(16, SkillTrees.TamingPoints(300));
             Assert.Equal(34, SkillTrees.TamingPoints(999));
             // on top of the combat levels' points, which stay what they were
-            Assert.Equal(274, SkillTrees.EarnedPoints(8 * 999));
-            Assert.Equal(274, SkillTrees.EarnedPoints(8 * 999, 1));
-            Assert.Equal(281, SkillTrees.EarnedPoints(8 * 999, 76));
-            Assert.Equal(308, SkillTrees.EarnedPoints(8 * 999, 999));
+            Assert.Equal(299, SkillTrees.EarnedPoints(8 * 999));
+            Assert.Equal(299, SkillTrees.EarnedPoints(8 * 999, 1));
+            Assert.Equal(306, SkillTrees.EarnedPoints(8 * 999, 76));
+            Assert.Equal(333, SkillTrees.EarnedPoints(8 * 999, 999));
             // never fewer points for a higher level
             for (var level = 1; level < 999; ++level) Assert.True(SkillTrees.TamingPoints(level + 1) >= SkillTrees.TamingPoints(level));
             // and still nobody fills every tree
@@ -373,13 +373,13 @@ namespace RavenNest.Combat.Tests
         public void There_is_one_pool_and_nobodys_points_from_fighting_change()
         {
             // the combat levels' and Taming's points are what they were
-            Assert.Equal(274, SkillTrees.EarnedPoints(8 * 999));
-            Assert.Equal(308, SkillTrees.EarnedPoints(8 * 999, 999));
-            Assert.Equal(308, SkillTrees.EarnedPoints(8 * 999, 999, 9));
-            // and the trade skills' come on top, into the same pool: 405 with everything at 999
-            Assert.Equal(405, SkillTrees.EarnedPoints(8 * 999, 999, 9 * 999));
-            Assert.Equal(405, SkillTrees.EarnedPoints(skill => 999));
-            Assert.Equal(274, SkillPoints.FromCombat(skill => 999));
+            Assert.Equal(299, SkillTrees.EarnedPoints(8 * 999));
+            Assert.Equal(333, SkillTrees.EarnedPoints(8 * 999, 999));
+            Assert.Equal(333, SkillTrees.EarnedPoints(8 * 999, 999, 9));
+            // and the trade skills' come on top, into the same pool: 430 with everything at 999
+            Assert.Equal(430, SkillTrees.EarnedPoints(8 * 999, 999, 9 * 999));
+            Assert.Equal(430, SkillTrees.EarnedPoints(skill => 999));
+            Assert.Equal(299, SkillPoints.FromCombat(skill => 999));
             Assert.Equal(34, SkillPoints.FromTaming(skill => 999));
             Assert.Equal(97, SkillPoints.FromTrade(skill => 999));
             // a new character: nothing
@@ -390,7 +390,7 @@ namespace RavenNest.Combat.Tests
             // a fighter may spend fighting's points in a trade tree once a trade skill opens it
             var fighter = Levels(999, (CombatSkill.Taming, 1), (CombatSkill.Woodcutting, 1), (CombatSkill.Mining, 1), (CombatSkill.Fishing, 120), (CombatSkill.Farming, 1),
                 (CombatSkill.Gathering, 1), (CombatSkill.Crafting, 1), (CombatSkill.Cooking, 1), (CombatSkill.Alchemy, 1), (CombatSkill.Sailing, 1));
-            Assert.Equal(274 + 12, SkillTrees.EarnedPoints(fighter));
+            Assert.Equal(299 + 12, SkillTrees.EarnedPoints(fighter));
             var build = new SkillBuild();
             Assert.Null(build.Raise("sure-hands", fighter));
             Assert.Null(build.Raise("bountiful", fighter));
@@ -428,7 +428,7 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(80, SkillTrees.EarnedPoints(Enumerable.Repeat(100, 8).ToArray()));
             Assert.Equal(90, SkillTrees.EarnedPoints(Enumerable.Repeat(100, 9).ToArray()));
             Assert.Equal(90 + 40 + 3, SkillTrees.EarnedPoints(Enumerable.Repeat(100, 18).ToArray()));
-            Assert.Equal(405, SkillTrees.EarnedPoints(Enumerable.Repeat(999, 18).ToArray()));
+            Assert.Equal(430, SkillTrees.EarnedPoints(Enumerable.Repeat(999, 18).ToArray()));
             Assert.Equal(0, SkillTrees.EarnedPoints((int[])null));
             // the missing levels are nothing: no trade node opens from an old link
             var old = SkillTrees.LevelsFrom(Enumerable.Repeat(999, 9).ToArray());

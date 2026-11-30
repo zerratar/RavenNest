@@ -193,7 +193,8 @@ namespace RavenNest.BusinessLogic.Game
 
                 if (i.Equipped)
                 {
-                    var itemType = gameData.GetItem(i.ItemId).Type;
+                    // a main hand and an off-hand of one weapon type are two different things (dual wielding)
+                    var itemType = gameData.GetItem(i.ItemId).Type * 2 + (RavenNest.Models.InventoryItemFlags.IsOffHand(i.Flags.GetValueOrDefault()) ? 1 : 0);
                     if (equippedTypes.ContainsKey(itemType))
                     {
                         i.Equipped = false;
@@ -685,12 +686,71 @@ namespace RavenNest.BusinessLogic.Game
                         UnequipItem(alreadyEquippedItem);
                     }
 
+                    // a two-handed weapon takes the off-hand weapon off (dual wielding)
+                    if (RavenNest.Models.InventoryItemFlags.IsTwoHanded((RavenNest.Models.ItemType)(int)dbItem.Type)) UnequipOffHand();
+
                     return true;
                 }
             }
             finally
             {
                 ValidateInventory();
+            }
+        }
+
+        /// <summary>
+        ///     A one-handed melee weapon into the off-hand (dual wielding; the caller checked the character has learned
+        ///     Twin Blades): the shield or the weapon already there comes off, and a two-handed main hand refuses it.
+        /// </summary>
+        public bool EquipOffHand(InventoryItem item)
+        {
+            try
+            {
+                lock (mutex)
+                {
+                    if (item == null || item.Equipped || items.All(x => x.Id != item.Id)) return false;
+                    var dbItem = gameData.GetItem(item.ItemId);
+                    if (dbItem == null || !RavenNest.Models.InventoryItemFlags.CanBeOffHand((RavenNest.Models.ItemType)(int)dbItem.Type)) return false;
+                    var character = gameData.GetCharacter(characterId);
+                    var skills = gameData.GetCharacterSkills(character.SkillsId);
+                    if (!CanEquipItem(dbItem, skills)) return false;
+
+                    var main = GetEquippedItem(EquipmentSlot.MeleeWeapon);
+                    if (main.IsNotNull() && RavenNest.Models.InventoryItemFlags.IsTwoHanded((RavenNest.Models.ItemType)(int)main.Item.Type)) return false;
+                    var there = GetEquippedItem(EquipmentSlot.Shield);
+
+                    InventoryItem held;
+                    if (item.Amount == 1)
+                    {
+                        held = item;
+                    }
+                    else
+                    {
+                        item.Amount--;
+                        held = Copy(item, 1);
+                        this.items.Add(held);
+                    }
+                    held.Flags = held.Flags.GetValueOrDefault() | RavenNest.Models.InventoryItemFlags.OffHand;
+                    held.Equipped = true;
+
+                    if (there.IsNotNull()) UnequipItem(there);
+                    return true;
+                }
+            }
+            finally
+            {
+                ValidateInventory();
+            }
+        }
+
+        /// <summary>Whatever weapon is held in the off-hand comes off (Twin Blades unlearned).</summary>
+        public bool UnequipOffHand()
+        {
+            lock (mutex)
+            {
+                var there = GetEquippedItem(EquipmentSlot.Shield);
+                if (there.IsNull() || !RavenNest.Models.InventoryItemFlags.IsOffHand(there.Flags)) return false;
+                return UnequipItem(there);
             }
         }
 
@@ -713,6 +773,8 @@ namespace RavenNest.BusinessLogic.Game
                     }
 
                     item.Equipped = false;
+                    // out of the off-hand it is a plain weapon again (dual wielding)
+                    if (RavenNest.Models.InventoryItemFlags.IsOffHand(item.Flags.GetValueOrDefault())) item.Flags = item.Flags.GetValueOrDefault() & ~RavenNest.Models.InventoryItemFlags.OffHand;
 
                     if (!string.IsNullOrEmpty(item.Enchantment))
                     {

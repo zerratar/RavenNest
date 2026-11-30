@@ -347,7 +347,8 @@ namespace RavenNest.Blazor.Components
                 {
                     Stack = stack,
                     Item = item,
-                    Slot = GearRules.SlotOf(item),
+                    // a weapon held in the off-hand shows in the shield's place (dual wielding)
+                    Slot = stack.Equipped && RavenNest.Models.InventoryItemFlags.IsOffHand(stack.Flags) ? EquipmentSlot.Shield : GearRules.SlotOf(item),
                     Kind = GearRules.KindOf(item),
                     Group = GearRules.GroupOf(item),
                     Name = stack.Name ?? item.Name,

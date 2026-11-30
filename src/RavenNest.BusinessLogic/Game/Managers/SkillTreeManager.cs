@@ -217,6 +217,8 @@ namespace RavenNest.BusinessLogic.Game
                     row.Build = build.ToString();
                     row.Updated = DateTime.UtcNow;
                 }
+                // Twin Blades unlearned (a respec, a lowered node): the off-hand weapon comes off (dual wielding)
+                if (reason == null && !build.DualWield) inventoryProvider.Get(characterId).UnequipOffHand();
                 var info = Info(character, SkillBuild.Parse(row.Build), row);
                 if (reason == null) TellGame(character, info);
                 return new SkillBuildResult { Success = reason == null, Message = reason, Info = info };

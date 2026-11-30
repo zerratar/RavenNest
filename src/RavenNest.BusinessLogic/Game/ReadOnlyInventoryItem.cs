@@ -68,7 +68,14 @@ namespace RavenNest.BusinessLogic.Game
                 item.Flags.GetValueOrDefault(),
                 item.Soulbound,
                 i,
-                GetEquipmentSlot((ItemType)i.Type));
+                SlotOf(item, (ItemType)i.Type));
+        }
+
+        /// <summary>A stack's slot: its type's, or the shield's for a weapon held in the off-hand (dual wielding).</summary>
+        public static EquipmentSlot SlotOf(DataModels.InventoryItem item, ItemType type)
+        {
+            if (item != null && RavenNest.Models.InventoryItemFlags.IsOffHand(item.Flags.GetValueOrDefault()) && RavenNest.Models.InventoryItemFlags.CanBeOffHand((RavenNest.Models.ItemType)(int)type)) return EquipmentSlot.Shield;
+            return GetEquipmentSlot(type);
         }
 
         public static EquipmentSlot GetEquipmentSlot(ItemType type)

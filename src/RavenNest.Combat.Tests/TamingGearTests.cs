@@ -19,7 +19,8 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(GearStat.PetSafeGathering + 1, GearStat.TameChance);
             Assert.Equal(GearStat.TameChance + 1, GearStat.ThornsAllStyles); // the Legendaries (2026-11-23) come after it
             Assert.Equal(GearStat.ThornsAllStyles + 1, GearStat.Substitution); // Substitution (2026-11-27) after them
-            Assert.Equal((int)GearStat.Substitution + 1, GearStats.Count);
+            Assert.Equal(GearStat.Substitution + 1, GearStat.OffHandShare); // dual wielding (2026-11-30) after it
+            Assert.Equal((int)GearStat.TwinStrike + 1, GearStats.Count);
         }
 
         [Fact]
