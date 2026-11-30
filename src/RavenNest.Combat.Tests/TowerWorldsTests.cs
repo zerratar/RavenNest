@@ -491,9 +491,11 @@ namespace RavenNest.Combat.Tests
             var two = TowerPressure.Of(2, 1.0, Tower.BossGroup(boss));
             Assert.Equal(TowerPressure.BossBlows(boss.Floor, two) * (1 + (TowerPressure.Fury(boss.Floor, true) - 1) * 0.4), Tower.Boss(boss, two).DamageScale, 9);
             Assert.Equal(TowerPressure.BossBlows(boss.Floor, five), Tower.Enemy(boss, boss.Enemies[0], five, true).DamageScale, 9);
-            // helpers of a full group or a crowd strike as always, and a part's own monsters always do
+            // helpers of a full group or a crowd strike as always, and a part's own monsters by their floor's share,
+            // whatever the group (Tower.MonsterBlows, 2026-11-30)
             Assert.Equal(1.0, Tower.Enemy(boss, boss.Enemies[0], 3.0, true).DamageScale, 9);
-            Assert.Equal(1.0, Tower.Enemy(boss, boss.Enemies[0], 0.4).DamageScale, 9);
+            Assert.Equal(Tower.MonsterBlows(boss.Floor), Tower.Enemy(boss, boss.Enemies[0], 0.4).DamageScale, 9);
+            Assert.Equal(Tower.MonsterBlows(boss.Floor), Tower.Enemy(boss, boss.Enemies[0], 3.0).DamageScale, 9);
         }
 
         [Fact]

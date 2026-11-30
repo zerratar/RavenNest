@@ -370,6 +370,7 @@ namespace RavenNest.Combat
             var d = Enemy(floor, enemy);
             var scale = helper ? TowerPressure.HelperHealth(floor.Floor, pressure) : TowerPressure.MonsterHealth(floor.Floor, pressure);
             d.Health = TowerPressure.Scale(d.Health, scale);
+            if (!helper) d.DamageScale *= MonsterBlows(floor.Floor);
             // a small group's mercy reaches the guardian's helpers too: they strike as softly as it does
             if (helper && pressure < 1) d.DamageScale = TowerPressure.BossBlows(floor.Floor, pressure);
             return d;
@@ -391,6 +392,18 @@ namespace RavenNest.Combat
             if (floor.IsFloorBoss) d.Health = TowerPressure.Scale(d.Health, 1 + (TowerPressure.FloorBossPool - 1) * share);
             return d;
         }
+
+        /// <summary>
+        ///     How hard a part's monsters strike, as a share of an island enemy of their level (2026-11-30). Until then
+        ///     half the tower's monster kinds never landed a blow (the game started each swing over before its blow when
+        ///     the attack clip outlasted the attack interval: every humanoid on a 1.5 s clip), so the floors were played
+        ///     and tuned with them harmless ("normal monsters barely touch a group", the v0.9.7 playtest). With every
+        ///     monster striking, two level 1200+ players synced to floor 1, part 4 lost their whole pool a minute to one
+        ///     Risen Soldier at a time and were knocked out three times in two minutes; at 40% they still averaged 40 to
+        ///     50% health there. So every monster strikes now, softer: 30% on floor 1 (it stays relaxed), ten points
+        ///     more a floor, 60% from floor 4. Guardians and their helpers keep theirs.
+        /// </summary>
+        public static double MonsterBlows(int floor) => floor <= 1 ? 0.3 : floor == 2 ? 0.4 : floor == 3 ? 0.5 : 0.6;
 
         /// <summary>One of the floor's monsters at the floor's level: its look and style from the game, its numbers from here.</summary>
         public static EnemyDefinition Enemy(TowerFloorDefinition floor, TowerEnemy enemy)
