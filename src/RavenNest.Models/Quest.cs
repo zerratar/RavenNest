@@ -91,7 +91,8 @@ namespace RavenNest.Models
         public bool Ok { get; set; }
 
         /// <summary>Why not: unknown, full, taken, done, expired, notinsession, busy (a chain under way), notnow,
-        /// nothing (no items to deliver), wrong (a wrong answer), notstep (the step is not that kind).</summary>
+        /// nothing (no items to deliver), wrong (a wrong answer), notstep (the step is not that kind), failed (a wrong
+        /// answer that ended the chain), notyet (a chain so ended cannot be begun again yet).</summary>
         public string Error { get; set; }
         public QuestInfo Quest { get; set; }
 

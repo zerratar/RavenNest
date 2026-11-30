@@ -26,6 +26,12 @@ namespace RavenNest.BusinessLogic.Game
             public int Correct;
 
             /// <summary>
+            ///     An answer step where a wrong answer ends the chain (the spirit of the pond takes a lie badly): the chain
+            ///     is gone and can be begun again after <see cref="FailHours"/>. Other answer steps can be tried again.
+            /// </summary>
+            public bool Fails;
+
+            /// <summary>
             ///     An experience step that fits every level: this share of the skill's next level, worked out when the
             ///     step begins (QuestManager.SetStep), in place of <see cref="Amount"/>. 0 for a fixed amount.
             /// </summary>
@@ -54,6 +60,12 @@ namespace RavenNest.BusinessLogic.Game
             /// <summary>An item given (soulbound) when the chain is finished, by its name; null for none.</summary>
             public string RewardItem;
 
+            /// <summary>More than one item given when the chain is finished (each as <see cref="RewardItem"/> is); null for none.</summary>
+            public string[] RewardItems;
+
+            /// <summary>What a chain's reward reads as: its item, or its items ("Golden Axe and a Silver Axe").</summary>
+            public string RewardText => RewardItems != null && RewardItems.Length > 0 ? string.Join(" and a ", RewardItems) : RewardItem;
+
             /// <summary>
             ///     The chain that must be finished first (its key), or null: a sequel is locked until then. Everyone who
             ///     finished the first chains before the sequels came has them open at once.
@@ -65,9 +77,29 @@ namespace RavenNest.BusinessLogic.Game
             public Step[] Steps;
         }
 
+        /// <summary>How long a chain that a wrong answer ended (<see cref="Step.Fails"/>) stays away.</summary>
+        public const int FailHours = 20;
+
         // Written 2026-10-25. Items are ones gathering drops at low levels (Raw Sprat, Logs, Iron Ore, ...).
         public static readonly Chain[] All =
         {
+            // The honest woodcutter (2026-11-30, the game's docs/bonds-design.md): an axe lost in the pond garden on Kyo,
+            // and a spirit that offers a golden one, a silver one and the plain one. "No, no, yes" is the old fable's
+            // answer; a lie ends the chain for a day. It gives the two Fabled axes, whose bond is the Honest Edge.
+            new Chain
+            {
+                Key = "honest", RewardSkill = Skill.Woodcutting,
+                RewardItems = new[] { "Golden Axe", "Silver Axe" },
+                Steps = new[]
+                {
+                    Gather(Skill.Woodcutting, 80),
+                    Visit("Kyo"),
+                    new Step { Objective = QuestManager.Answer, Options = 2, Correct = 2, Fails = true },
+                    new Step { Objective = QuestManager.Answer, Options = 2, Correct = 2, Fails = true },
+                    new Step { Objective = QuestManager.Answer, Options = 2, Correct = 1, Fails = true },
+                },
+            },
+
             // The barkeep's cat, Sir Whiskers, has run off again.
             new Chain
             {

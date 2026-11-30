@@ -412,6 +412,8 @@ namespace RavenNest.BusinessLogic.Game
                 var current = quests.FirstOrDefault(q => q.Kind == Chain && q.State == Active);
                 if (current != null) return new QuestActionResult { Error = current.Key == key ? "taken" : "busy", Quest = Info(current) };
                 if (quests.Any(q => q.Kind == Chain && q.Key == key && q.State == Done)) return new QuestActionResult { Error = "done" };
+                // a chain a wrong answer ended stays away for a while (QuestChains.Step.Fails)
+                if (quests.Any(q => q.Kind == Chain && q.Key == key && q.State == Abandoned && q.Expires > DateTime.UtcNow)) return new QuestActionResult { Error = "notyet" };
                 if (definition.Event != null && !VillageDecorManager.IsRunning(definition.Event, DateTime.UtcNow)) return new QuestActionResult { Error = "notnow" };
                 // a sequel: the game says which chain comes first, from the key
                 if (IsLocked(definition, quests)) return new QuestActionResult { Error = "locked", Quest = new QuestInfo { Key = definition.Requires, Kind = Chain } };
@@ -497,6 +499,14 @@ namespace RavenNest.BusinessLogic.Game
                 if (step.Correct != 0 && step.Correct != answer)
                 {
                     QuestTracker.Achievements?.Add(character, "wrong", 1);
+                    if (step.Fails)
+                    {
+                        // the chain is over: it can be begun again when the time is up (BeginChain reads Expires)
+                        quest.State = Abandoned;
+                        quest.Expires = DateTime.UtcNow.AddHours(QuestChains.FailHours);
+                        gameData.Touch();
+                        return new QuestActionResult { Error = "failed", Quest = info };
+                    }
                     return new QuestActionResult { Error = "wrong", Quest = info };
                 }
 
@@ -710,6 +720,7 @@ namespace RavenNest.BusinessLogic.Game
             // a tower town's chain ends with an item found nowhere else; a pet egg (the speckled egg) is given whatever
             // eggs the character has already, soulbound like the other chain rewards
             if (definition?.RewardItem != null && !GiveEgg(character, definition.RewardItem)) GiveOnce(character, definition.RewardItem);
+            if (definition?.RewardItems != null) foreach (var reward in definition.RewardItems) GiveOnce(character, reward);
             Reward(character, quest, done, decor);
             QuestTracker.Achievements?.Set(character, "storyteller",
                 gameData.GetCharacterQuests(character.Id).Count(q => q.Kind == Chain && q.State == Done));
@@ -1031,7 +1042,7 @@ namespace RavenNest.BusinessLogic.Game
                 return new QuestChainInfo
                 {
                     Key = c.Key, State = state, Step = active?.Step ?? (done ? c.Steps.Length : 0), Steps = c.Steps.Length,
-                    Event = c.Event, RewardTitle = c.Key, RewardDecor = DecorOf(c.Key), Town = c.Town, RewardItem = c.RewardItem,
+                    Event = c.Event, RewardTitle = c.Key, RewardDecor = DecorOf(c.Key), Town = c.Town, RewardItem = c.RewardText,
                 };
             }).ToArray();
         }
@@ -1076,7 +1087,7 @@ namespace RavenNest.BusinessLogic.Game
                 info.Options = definition != null && q.Step < definition.Steps.Length ? definition.Steps[q.Step].Options : 0;
                 info.RewardTitle = q.Key;
                 info.RewardDecor = DecorOf(q.Key);
-                if (definition?.RewardItem != null) info.RewardItem = definition.RewardItem;
+                if (definition?.RewardText != null) info.RewardItem = definition.RewardText;
             }
 
             // the reward skill is at the highest level: books in place of the experience (Reward gives them). The game

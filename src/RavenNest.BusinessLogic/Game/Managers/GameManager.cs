@@ -389,8 +389,28 @@ namespace RavenNest.BusinessLogic.Game
             }
         }
 
-        /// <summary>A character's loot luck from its skill tree (the build is kept parsed).</summary>
-        private double LootLuckOf(Guid characterId) => RavenNest.Combat.LootLuck.Of(SkillTreeManager.BuildOf(gameData, characterId));
+        /// <summary>
+        ///     A character's loot luck: from its skill tree (the build is kept parsed), and from the bonds that are awake
+        ///     among what it wears (the Honest Edge of the Golden and Silver Axes; RavenNest.Combat.Bonds).
+        /// </summary>
+        private double LootLuckOf(Guid characterId)
+        {
+            var luck = RavenNest.Combat.LootLuck.Of(SkillTreeManager.BuildOf(gameData, characterId));
+            try
+            {
+                var inventory = inventoryProvider.Get(characterId);
+                if (inventory != null)
+                {
+                    var worn = new HashSet<Guid>(inventory.GetEquippedItems().Select(x => x.ItemId));
+                    luck += RavenNest.Combat.Bonds.LootLuck(worn);
+                }
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Loot luck: the worn bonds of " + characterId + " could not be read: " + exc.Message);
+            }
+            return luck;
+        }
 
         private ConcurrentDictionary<Guid, DateTime> lastDungeonReward = new ConcurrentDictionary<Guid, DateTime>();
         private ConcurrentDictionary<Guid, DateTime> lastRaidReward = new ConcurrentDictionary<Guid, DateTime>();

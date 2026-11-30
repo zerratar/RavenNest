@@ -688,6 +688,7 @@ namespace RavenNest.BusinessLogic.Data
                 MergeInventoryItems();
                 EnsureClassGear(); // before the prices: a piece is worth what it is made of
                 EnsureDarkFortress(); // the same, for the Dreadforged pieces
+                EnsureFabled(); // the honest woodcutter's axes (after it: a price of 1 is theirs, not a vendor's)
                 ApplyVendorPrices();
                 //ConvertUserResources();
 

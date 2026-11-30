@@ -75,6 +75,29 @@ namespace RavenNest.Combat.Tests
         }
 
         [Fact]
+        public void The_honest_edge_is_the_two_fabled_axes()
+        {
+            var gold = Fabled.ItemId(Fabled.GoldenAxe);
+            var silver = Fabled.ItemId(Fabled.SilverAxe);
+            Assert.NotEqual(gold, silver);
+            Assert.True(Fabled.IsFabled(gold));
+            Assert.False(Fabled.IsFabled(Mace));
+            Assert.False(Legendary.IsLegendary(gold));
+            var bond = Bonds.Of(gold);
+            Assert.NotNull(bond);
+            Assert.Equal("honest-edge", bond.Key);
+            Assert.Same(bond, Bonds.Of(silver));
+
+            // one axe alone brings no luck; both do, and it does not add to another bond's
+            Assert.Equal(0, Bonds.LootLuck(new HashSet<Guid> { gold }));
+            Assert.Equal(0.10, Bonds.LootLuck(new HashSet<Guid> { gold, silver }), 3);
+            Assert.Equal(0, Bonds.LootLuck(new HashSet<Guid> { Mace, Bulwark }));
+            Assert.Equal(0.10, Bonds.Values(BondPower.HonestEdge, 1).WoodcuttingExp, 3);
+            // its pieces have no ranks, so it is whole from the start
+            Assert.Equal(Legendary.MaxRank, Bonds.Rank(0, 0));
+        }
+
+        [Fact]
         public void Every_bond_has_its_texts()
         {
             foreach (var bond in Bonds.All)

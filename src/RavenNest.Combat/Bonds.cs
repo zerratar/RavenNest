@@ -9,6 +9,8 @@ namespace RavenNest.Combat
     {
         /// <summary>The Hellhorn Mace and the Spiked Bulwark: thorns burn, and what strikes the wielder may freeze in fear.</summary>
         HellfireBastion,
+        /// <summary>The Golden Axe and the Silver Axe (Fabled), one in each hand: more loot, and more Woodcutting experience.</summary>
+        HonestEdge,
     }
 
     /// <summary>One bond: the two pieces that belong together and what wakes when both are worn.</summary>
@@ -38,6 +40,8 @@ namespace RavenNest.Combat
         public double BurnShare, BurnSeconds;
         /// <summary>Hellfire Bastion: the chance that an enemy whose blow lands on the wielder freezes in fear, and for how long.</summary>
         public double FearChance, FearSeconds;
+        /// <summary>The Honest Edge: this share more loot (as loot luck: raids, gates, dungeons), and this share more Woodcutting experience.</summary>
+        public double LootLuck, WoodcuttingExp;
     }
 
     /// <summary>
@@ -55,6 +59,12 @@ namespace RavenNest.Combat
                 Key = "hellfire-bastion", Name = "Hellfire Bastion", Power = BondPower.HellfireBastion, Color = "#ff7a2a",
                 First = Legendary.ItemId("hellhorn-mace"), FirstName = "Hellhorn Mace",
                 Second = Legendary.ItemId("spiked-bulwark"), SecondName = "Spiked Bulwark",
+            },
+            new BondInfo
+            {
+                Key = "honest-edge", Name = "The Honest Edge", Power = BondPower.HonestEdge, Color = "#ffd65a",
+                First = Fabled.ItemId(Fabled.GoldenAxe), FirstName = "Golden Axe",
+                Second = Fabled.ItemId(Fabled.SilverAxe), SecondName = "Silver Axe",
             },
         };
 
@@ -111,8 +121,21 @@ namespace RavenNest.Combat
                     v.FearChance = Lerp(0.06, 0.10, rank);
                     v.FearSeconds = 2;
                     break;
+                case BondPower.HonestEdge:
+                    // its pieces have no ranks: the same for everyone
+                    v.LootLuck = 0.10;
+                    v.WoodcuttingExp = 0.10;
+                    break;
             }
             return v;
+        }
+
+        /// <summary>The loot luck of the bonds that are awake among what is worn (the Honest Edge), added to the skill tree's.</summary>
+        public static double LootLuck(ICollection<Guid> worn)
+        {
+            var luck = 0.0;
+            foreach (var bond in AwakeAmong(worn)) luck += Values(bond.Power, Legendary.MaxRank).LootLuck;
+            return luck;
         }
 
         /// <summary>Hellfire Bastion: the burn (in all, over <see cref="BondValues.BurnSeconds"/>) on an attacker that thorns hurt for <paramref name="reflected"/>.</summary>
@@ -133,6 +156,9 @@ namespace RavenNest.Combat
                 case BondPower.HellfireBastion:
                     return "Your thorns set the attacker on fire for " + Pct(v.BurnShare) + " of their damage over " + Sec(v.BurnSeconds) +
                            ", and an enemy that strikes you has a " + Pct(v.FearChance) + " chance to freeze in fear for " + Sec(v.FearSeconds) + ". Bosses shrug the fear off.";
+                case BondPower.HonestEdge:
+                    return "Held one in each hand: fortune favors the honest. " + Pct(v.LootLuck) + " more loot from raids, gates and dungeons, and " +
+                           Pct(v.WoodcuttingExp) + " more Woodcutting experience (the axes remember the woods).";
             }
             return "";
         }
