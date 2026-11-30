@@ -507,6 +507,9 @@ namespace RavenNest.Blazor
 
             // 0.9.7.0a's first stream and Early Birds as they should have been (UpdateHonourManager, does nothing once done)
             app.ApplicationServices.GetService<UpdateHonourManager>()?.CorrectFirstOf0970();
+
+            // cheers and subs the bot sent while nothing counted them (January 2025 to 2026-11-30), once
+            app.ApplicationServices.GetService<TwitchLoyaltyManager>()?.BackfillFromBotLog();
         }
 
         private void OnApplicaftionStopping(IApplicationBuilder app)
@@ -637,6 +640,7 @@ namespace RavenNest.Blazor
             services.AddSingleton<VillageStoryManager>();
             services.AddSingleton<HeroModeManager>();
             services.AddSingleton<UpdateHonourManager>();
+            services.AddSingleton<TwitchLoyaltyManager>();
             services.AddSingleton<IPatreonManager, PatreonManager>();
             services.AddSingleton<IClanManager, ClanManager>();
             services.AddSingleton<RavenNest.BusinessLogic.Game.ClanBank.ClanBankManager>();

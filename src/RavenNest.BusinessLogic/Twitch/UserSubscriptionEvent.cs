@@ -12,6 +12,10 @@
         public string DisplayName { get; set; }
         public int Months { get; set; }
         public bool IsNew { get; set; }
+        // the Twitch notice's id, so an event sent twice counts once (bots from 2026-11-30)
+        public string EventId { get; set; }
+        // more than 0 on "X is gifting N subs": the N gifts come as events of their own
+        public int MassGiftCount { get; set; }
 
         public UserSubscriptionEvent() { }
         public UserSubscriptionEvent(

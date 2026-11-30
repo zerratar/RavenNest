@@ -26,15 +26,27 @@ namespace RavenNest.Controllers
         private readonly ILogger<ROBotController> logger;
         private readonly GameData gameData;
         private readonly IServerManager serverManager;
+        private readonly TwitchLoyaltyManager twitchLoyalty;
 
         public ROBotController(
             ILogger<ROBotController> logger,
             GameData gameData,
-            IServerManager serverManager)
+            IServerManager serverManager,
+            TwitchLoyaltyManager twitchLoyalty)
         {
             this.logger = logger;
             this.gameData = gameData;
             this.serverManager = serverManager;
+            this.twitchLoyalty = twitchLoyalty;
+        }
+
+        // the global bot runs on the server's own machine; anyone else could make up cheers for loyalty points
+        private bool FromThisMachine()
+        {
+            var ip = HttpContext.Connection.RemoteIpAddress;
+            if (ip == null) return false;
+            if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+            return System.Net.IPAddress.IsLoopback(ip);
         }
 
         [HttpPost("stats")]
@@ -50,39 +62,31 @@ namespace RavenNest.Controllers
         }
 
         [HttpPost("twitch-cheer")]
-        public async Task OnUserCheer([FromBody] CheerBitsEvent evt)
+        public ActionResult<bool> OnUserCheer([FromBody] CheerBitsEvent evt)
         {
-            var receivingUser = evt.Channel;
-            var cheeringUser = evt.UserName;
-            var amount = evt.Bits;
-            var isSubscriber = evt.IsSubscriber;
-            var isModerator = evt.IsModerator;
+            if (!FromThisMachine()) return StatusCode(403);
+            if (evt == null) return false;
 
-            logger.LogInformation(amount.ToString() + " bits cheered by " + cheeringUser + " to " + receivingUser);
-
-            // TODO!
+            // the same lines as before 2026-11-30, which TwitchLoyaltyManager.BackfillFromBotLog reads
+            logger.LogInformation(evt.Bits.ToString() + " bits cheered by " + evt.UserName + " to " + evt.Channel);
+            return twitchLoyalty.OnCheer(evt);
         }
 
         [HttpPost("twitch-sub")]
-        public async Task OnUserSub([FromBody] UserSubscriptionEvent evt)
+        public ActionResult<bool> OnUserSub([FromBody] UserSubscriptionEvent evt)
         {
-            var streamerUser = evt.Channel;
-            var receivingUserId = evt.ReceiverUserId;
-            var giftingUserId = evt.UserId;
-            var giftingUserName = evt.UserName;
-            var totalMonthsSubscribed = evt.Months;
+            if (!FromThisMachine()) return StatusCode(403);
+            if (evt == null) return false;
 
-            // if we have a receiver id, then its a gift, otherwise its a normal sub
-            if (string.IsNullOrEmpty(receivingUserId))
-            {
-                logger.LogInformation(giftingUserName + " subscribed to " + streamerUser + ", total months subscribed " + totalMonthsSubscribed);
-            }
+            // if we have a receiver id, then its a gift, otherwise its a normal sub (or the announcement of a gift batch)
+            if (evt.MassGiftCount > 0)
+                logger.LogInformation(evt.UserName + " is gifting " + evt.MassGiftCount + " subs on " + evt.Channel);
+            else if (string.IsNullOrEmpty(evt.ReceiverUserId))
+                logger.LogInformation(evt.UserName + " subscribed to " + evt.Channel + ", total months subscribed " + evt.Months);
             else
-            {
-                logger.LogInformation(giftingUserName + " gifted a sub to " + receivingUserId + " on " + streamerUser);
-            }
+                logger.LogInformation(evt.UserName + " gifted a sub to " + evt.ReceiverUserId + " on " + evt.Channel);
 
-            // TODO!
+            return twitchLoyalty.OnSubscription(evt);
         }
 
         #region Discord Bot Apis

@@ -11,6 +11,8 @@
         public bool IsSubscriber { get; set; }
         public bool IsVip { get; set; }
         public int Bits { get; set; }
+        // the Twitch chat message's id, so an event sent twice counts once (bots from 2026-11-30)
+        public string EventId { get; set; }
 
         public CheerBitsEvent() { }
         public CheerBitsEvent(
