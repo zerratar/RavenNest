@@ -57,6 +57,9 @@ namespace RavenNest.Blazor
 
             services.Configure<OpenAISettings>(Configuration.GetSection("OpenAI"));
             services.Configure<AppSettings>(appSettingsSection);
+            // the Discord community bot's way in to the fact store (api/community/facts): a shared key and, for a bot
+            // on another machine, the addresses allowed besides this one. No key, no API.
+            services.Configure<RavenNest.Blazor.Services.Knowledge.CommunitySettings>(Configuration.GetSection("Community"));
             services.Configure<JsonOptions>(options =>
             {
                 options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault | JsonIgnoreCondition.WhenWritingNull;

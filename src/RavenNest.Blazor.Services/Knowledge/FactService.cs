@@ -26,8 +26,7 @@ namespace RavenNest.Blazor.Services.Knowledge
     /// </remarks>
     public class FactService
     {
-        private static readonly string FilePath =
-            Path.Combine(FolderPaths.GeneratedDataPath, "facts.json");
+        private readonly string FilePath;
 
         /// <summary>
         ///     How many facts a search hands back.
@@ -38,6 +37,9 @@ namespace RavenNest.Blazor.Services.Knowledge
         ///     given three good ones.
         /// </remarks>
         private const int SearchLimit = 5;
+
+        /// <summary>The most a caller may ask for, whatever it sends.</summary>
+        public const int MaxSearchLimit = 10;
 
         /// <summary>
         ///     Words that carry no meaning in a question and would otherwise match everything.
@@ -65,8 +67,16 @@ namespace RavenNest.Blazor.Services.Knowledge
         private List<Fact> facts;
 
         public FactService(ILogger<FactService> logger)
+            : this(logger, FolderPaths.GeneratedDataPath)
+        {
+        }
+
+        /// <summary>For tests: the same store over a folder of its own.</summary>
+        public FactService(ILogger<FactService> logger, string dataFolder)
         {
             this.logger = logger;
+            FilePath = Path.Combine(dataFolder, "facts.json");
+            MissesPath = Path.Combine(dataFolder, "knowledge-misses.json");
         }
 
         /// <summary>Everything, for the admin panel.</summary>
@@ -116,7 +126,23 @@ namespace RavenNest.Blazor.Services.Knowledge
         /// </remarks>
         public IReadOnlyList<Fact> Search(string query, int limit = SearchLimit)
         {
-            if (string.IsNullOrWhiteSpace(query)) return Array.Empty<Fact>();
+            return Search(query, new FactSearchOptions { Limit = limit }).Hits.Select(x => x.Fact).ToList();
+        }
+
+        /// <summary>
+        ///     The same search with its scores, and with a say over what may come back.
+        /// </summary>
+        /// <remarks>
+        ///     Internal facts never come back from here, whoever asks: this is the search the
+        ///     assistants use, and an assistant that answers players has no business holding what
+        ///     was written for the people who run the game. Spoilers only when asked for.
+        /// </remarks>
+        public FactSearchResult Search(string query, FactSearchOptions options)
+        {
+            options ??= new FactSearchOptions();
+            var limit = Math.Clamp(options.Limit, 1, MaxSearchLimit);
+
+            if (string.IsNullOrWhiteSpace(query)) return FactSearchResult.Nothing;
 
             var words = query
                 .Split(new[] { ' ', ',', '.', '?', '!', ':', ';', '\n', '\r', '\t' },
@@ -126,7 +152,7 @@ namespace RavenNest.Blazor.Services.Knowledge
                 .Distinct()
                 .ToList();
 
-            if (words.Count == 0) return Array.Empty<Fact>();
+            if (words.Count == 0) return FactSearchResult.Nothing;
 
             lock (mutex)
             {
@@ -137,6 +163,8 @@ namespace RavenNest.Blazor.Services.Knowledge
                 foreach (var fact in facts)
                 {
                     if (!fact.IsRetrievable) continue;
+                    if (fact.Visibility == FactVisibility.Internal) continue;
+                    if (fact.Visibility == FactVisibility.Spoiler && !options.IncludeSpoilers) continue;
 
                     var title = (fact.Title ?? "").ToLowerInvariant();
                     var body = (fact.Body ?? "").ToLowerInvariant();
@@ -153,33 +181,152 @@ namespace RavenNest.Blazor.Services.Knowledge
                     if (score > 0) scored.Add((fact, score));
                 }
 
-                var results = scored
+                // Every word in the title, the tags and the body is the most a fact can score.
+                var best = words.Count * 9.0;
+
+                var hits = scored
                     .OrderByDescending(x => x.score)
                     .ThenByDescending(x => x.fact.TimesUsed)
                     .Take(limit)
-                    .Select(x => x.fact)
+                    .Select(x => new FactHit(x.fact, Math.Round(x.score / best, 3)))
                     .ToList();
 
-                if (results.Count > 0)
+                var gapRecorded = false;
+
+                if (hits.Count > 0)
                 {
                     var now = DateTime.UtcNow;
-                    foreach (var fact in results)
+                    foreach (var hit in hits)
                     {
-                        fact.TimesUsed++;
-                        fact.LastUsedUtc = now;
+                        hit.Fact.TimesUsed++;
+                        hit.Fact.LastUsedUtc = now;
                     }
 
                     Persist();
                 }
-                else
+                else if (options.RecordGaps)
                 {
                     // The misses are the backlog. A question nobody could answer is exactly the
                     // fact somebody should write, and this is the only place that knows.
-                    RecordMiss(query);
+                    RecordMiss(query, options.Origin, null);
+                    gapRecorded = true;
                 }
 
-                return results;
+                return new FactSearchResult(hits, gapRecorded);
             }
+        }
+
+        /// <summary>
+        ///     Writes down a question that could not be answered, when the search itself did not.
+        /// </summary>
+        /// <remarks>
+        ///     For an assistant that searched, got something back, and still had no answer in it.
+        ///     Only it can know that, so it gets to say so.
+        /// </remarks>
+        public void RecordGap(string question, string origin, string note)
+        {
+            if (string.IsNullOrWhiteSpace(question)) return;
+
+            lock (mutex)
+            {
+                RecordMiss(question, origin, note);
+            }
+        }
+
+        /// <summary>
+        ///     Takes a fact somebody outside the admin panel suggests, as a proposal.
+        /// </summary>
+        /// <remarks>
+        ///     There is no status parameter, on purpose. Whatever calls this cannot publish: the
+        ///     fact waits in the review queue, invisible to every assistant, until an administrator
+        ///     accepts it there. The same title and body proposed again is the one already waiting,
+        ///     so a caller that retries does not fill the queue with copies.
+        /// </remarks>
+        public Fact Propose(
+            string title, string body, IEnumerable<string> tags,
+            FactOrigin origin, string originLabel, string sourceNote, string link, string createdBy)
+        {
+            title = (title ?? "").Trim();
+            body = (body ?? "").Trim();
+
+            lock (mutex)
+            {
+                Load();
+
+                var waiting = facts.FirstOrDefault(x =>
+                    x.Status == FactStatus.Proposed &&
+                    string.Equals(x.Title, title, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(x.Body, body, StringComparison.Ordinal));
+
+                if (waiting != null) return waiting;
+
+                var fact = new Fact
+                {
+                    Id = Guid.NewGuid(),
+                    Title = title,
+                    Body = body,
+                    Tags = (tags ?? Array.Empty<string>()).ToList(),
+                    Source = FactSource.Learned,
+                    Status = FactStatus.Proposed,
+                    Visibility = FactVisibility.Public,
+                    Origin = origin,
+                    OriginLabel = originLabel,
+                    CreatedBy = createdBy,
+                    CreatedUtc = DateTime.UtcNow,
+                    Context = sourceNote,
+                    SourceUrl = link
+                };
+
+                facts.Add(fact);
+                Persist();
+                return fact;
+            }
+        }
+
+        /// <summary>How many proposals from one origin are waiting, so a caller gone wrong can be stopped.</summary>
+        public int CountProposed(FactOrigin origin)
+        {
+            lock (mutex)
+            {
+                Load();
+                return facts.Count(x => x.Status == FactStatus.Proposed && x.Origin == origin);
+            }
+        }
+
+        /// <summary>What the store holds, in numbers.</summary>
+        public FactCounts GetCounts()
+        {
+            lock (mutex)
+            {
+                Load();
+                LoadMisses();
+
+                var counts = new FactCounts
+                {
+                    Total = facts.Count,
+                    Published = facts.Count(x => x.Status == FactStatus.Published),
+                    Proposed = facts.Count(x => x.Status == FactStatus.Proposed),
+                    Stale = facts.Count(x => x.Status == FactStatus.Stale),
+                    Retired = facts.Count(x => x.Status == FactStatus.Retired),
+                    Gaps = misses.Count,
+                    LastRefreshUtc = LastRefreshUtc
+                };
+
+                foreach (var group in facts.Where(x => x.Status == FactStatus.Published).GroupBy(x => x.Source))
+                {
+                    counts.PublishedBySource[group.Key.ToString()] = group.Count();
+                }
+
+                return counts;
+            }
+        }
+
+        /// <summary>When the generated facts were last rebuilt. Null until the first refresh has run.</summary>
+        public DateTime? LastRefreshUtc { get; private set; }
+
+        public void MarkRefreshed()
+        {
+            LastRefreshUtc = DateTime.UtcNow;
         }
 
         /// <summary>Queries that found nothing, newest first. The list of facts worth writing.</summary>
@@ -393,7 +540,7 @@ namespace RavenNest.Blazor.Services.Knowledge
             {
                 // An unreadable file must not take the site down, and nothing overwrites it until
                 // somebody saves, so a bad file can still be recovered by hand.
-                logger.LogError("Could not read facts from '" + FilePath + "': " + exc);
+                logger?.LogError("Could not read facts from '" + FilePath + "': " + exc);
             }
         }
 
@@ -417,18 +564,17 @@ namespace RavenNest.Blazor.Services.Knowledge
             }
             catch (Exception exc)
             {
-                logger.LogError("Could not write facts to '" + FilePath + "': " + exc);
+                logger?.LogError("Could not write facts to '" + FilePath + "': " + exc);
             }
         }
 
         // ---- misses ----------------------------------------------------------------------------
 
-        private static readonly string MissesPath =
-            Path.Combine(FolderPaths.GeneratedDataPath, "knowledge-misses.json");
+        private readonly string MissesPath;
 
         private List<KnowledgeMiss> misses;
 
-        private void RecordMiss(string query)
+        private void RecordMiss(string query, string origin, string note)
         {
             LoadMisses();
 
@@ -440,6 +586,8 @@ namespace RavenNest.Blazor.Services.Knowledge
             {
                 existing.Times++;
                 existing.LastAskedUtc = DateTime.UtcNow;
+                if (!string.IsNullOrWhiteSpace(origin)) existing.Origin = origin;
+                if (!string.IsNullOrWhiteSpace(note)) existing.Note = note;
             }
             else
             {
@@ -447,7 +595,9 @@ namespace RavenNest.Blazor.Services.Knowledge
                 {
                     Query = text,
                     Times = 1,
-                    LastAskedUtc = DateTime.UtcNow
+                    LastAskedUtc = DateTime.UtcNow,
+                    Origin = string.IsNullOrWhiteSpace(origin) ? null : origin,
+                    Note = string.IsNullOrWhiteSpace(note) ? null : note
                 });
             }
 
@@ -469,7 +619,7 @@ namespace RavenNest.Blazor.Services.Knowledge
             }
             catch (Exception exc)
             {
-                logger.LogError("Could not read knowledge misses: " + exc);
+                logger?.LogError("Could not read knowledge misses: " + exc);
             }
         }
 
@@ -490,7 +640,7 @@ namespace RavenNest.Blazor.Services.Knowledge
             }
             catch (Exception exc)
             {
-                logger.LogError("Could not write knowledge misses: " + exc);
+                logger?.LogError("Could not write knowledge misses: " + exc);
             }
         }
     }
@@ -508,5 +658,68 @@ namespace RavenNest.Blazor.Services.Knowledge
         public string Query { get; set; }
         public int Times { get; set; }
         public DateTime LastAskedUtc { get; set; }
+
+        /// <summary>Where it was last asked ("discord"), or null for the site's own assistant.</summary>
+        public string Origin { get; set; }
+
+        /// <summary>What the assistant that gave up said about it, when it said anything.</summary>
+        public string Note { get; set; }
+    }
+
+    /// <summary>What a search may return.</summary>
+    public class FactSearchOptions
+    {
+        public int Limit { get; set; } = 5;
+
+        /// <summary>Whether facts marked as spoilers may come back.</summary>
+        public bool IncludeSpoilers { get; set; }
+
+        /// <summary>Whether a search that finds nothing useful is written to the gaps list.</summary>
+        public bool RecordGaps { get; set; } = true;
+
+        /// <summary>Who is asking ("discord"), kept with a recorded gap.</summary>
+        public string Origin { get; set; }
+    }
+
+    public sealed class FactHit
+    {
+        public FactHit(Fact fact, double score)
+        {
+            Fact = fact;
+            Score = score;
+        }
+
+        public Fact Fact { get; }
+
+        /// <summary>0 to 1: how much of the question this fact covers.</summary>
+        public double Score { get; }
+    }
+
+    public sealed class FactSearchResult
+    {
+        public static readonly FactSearchResult Nothing = new FactSearchResult(Array.Empty<FactHit>(), false);
+
+        public FactSearchResult(IReadOnlyList<FactHit> hits, bool gapRecorded)
+        {
+            Hits = hits;
+            GapRecorded = gapRecorded;
+        }
+
+        public IReadOnlyList<FactHit> Hits { get; }
+
+        /// <summary>Whether this search was written to the gaps list.</summary>
+        public bool GapRecorded { get; }
+    }
+
+    public sealed class FactCounts
+    {
+        public int Total { get; set; }
+        public int Published { get; set; }
+        public int Proposed { get; set; }
+        public int Stale { get; set; }
+        public int Retired { get; set; }
+        public int Gaps { get; set; }
+        public DateTime? LastRefreshUtc { get; set; }
+        public Dictionary<string, int> PublishedBySource { get; } = new Dictionary<string, int>();
     }
 }
