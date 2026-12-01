@@ -308,6 +308,9 @@ namespace RavenNest.Combat.Tests
             // floor 4 (2026-12-01) is the first on the curve: fifteen a part where it starts, a little less at its end
             Assert.Equal(415, Tower.Level(31));
             Assert.InRange(Tower.Level(40), 535, 550);
+            // floor 5 goes on from there: thirteen a part, twelve at its end
+            Assert.InRange(Tower.Level(41), 550, 560);
+            Assert.InRange(Tower.Level(50), 660, 675);
             Assert.InRange(Tower.Level(91), 975, 990);
             Assert.Equal(999, Tower.Level(100));
             Assert.Equal(999, Tower.Level(250));
@@ -322,7 +325,7 @@ namespace RavenNest.Combat.Tests
             // every floor's parts are in its band
             foreach (var part in Tower.Floors)
             {
-                var (lo, hi) = part.Floor == 1 ? (1, 100) : part.Floor == 2 ? (100, 250) : part.Floor == 3 ? (250, 400) : (400, 550);
+                var (lo, hi) = part.Floor == 1 ? (1, 100) : part.Floor == 2 ? (100, 250) : part.Floor == 3 ? (250, 400) : part.Floor == 4 ? (400, 550) : (550, 675);
                 Assert.InRange(part.Level, lo, hi);
             }
         }
@@ -692,6 +695,86 @@ namespace RavenNest.Combat.Tests
                 Assert.Equal(4, gate.Floor);
                 Assert.Contains(gate.Layout, new[] { Tower.Bailey, Tower.Dungeons, Tower.GreatHall, Tower.Ramparts, Tower.Ossuary });
                 Assert.False(Tower.IsFloorBoss(gate.BossStep));
+            }
+        }
+
+        /// <summary>
+        ///     Floor 5, the Emberforge Deeps (v0.9.8, 2026-12-01): a forge in a fire mountain. Six layouts for its ten
+        ///     parts, three open places and three of rooms, none on two parts in a row; its fire is the first band's
+        ///     element over 0.3.
+        /// </summary>
+        [Fact]
+        public void FloorFiveIsTheEmberforgeDeeps()
+        {
+            Assert.True(Tower.FloorCount >= 5);
+            var band = Tower.FloorInfo(5);
+            Assert.Equal("The Emberforge Deeps", band.Name);
+            Assert.Equal(41, band.FirstFloor);
+            Assert.Equal(50, band.LastFloor);
+            Assert.Equal(Element.Fire, band.Element);
+            Assert.True(band.ElementShare > Tower.FloorInfo(4).ElementShare);
+            Assert.True(band.Resistance.Fire > 0 && band.Resistance.Ice < 0);
+            Assert.Equal("Ember Sigil", band.Sigil);
+
+            var town = Tower.TownFor(41);
+            Assert.Equal("bellowsend", town.Key);
+            Assert.Equal("Tower_Bellowsend", town.Layout);
+            Assert.Same(town, Tower.Town("bellowsend"));
+            Assert.Equal(new[] { "borin", "dagny", "nugget", "magda" }, town.People.Select(p => p.Key));
+            Assert.Equal(3, town.People.Count(p => p.Chain != null));
+            Assert.Contains(town.People, p => p.Key == band.SigilAsker);
+            Assert.Equal("lingerwick", Tower.TownFor(40).Key);
+
+            var areas = Tower.AreasOf(5);
+            Assert.Equal(new[] { Tower.AshRoad, Tower.Mines, Tower.Foundry, Tower.SlagPits, Tower.RuneVault, Tower.Crucible }, areas.Select(a => a.Layout));
+            Assert.All(areas, a => Assert.InRange(a.Steps.Length, 1, 2));
+            for (var step = 42; step <= 50; ++step) Assert.NotEqual(Tower.Get(step - 1).Layout, Tower.Get(step).Layout);
+            Assert.Equal(new[] { 50 }, Tower.AreaOf(50).Steps);
+            Assert.Equal("The Crucible", Tower.AreaOf(50).Name);
+            // the places of rooms a gate walks
+            Assert.True(Gates.HasRooms(Tower.Mines) && Gates.HasRooms(Tower.Foundry) && Gates.HasRooms(Tower.RuneVault));
+            Assert.False(Gates.HasRooms(Tower.AshRoad) || Gates.HasRooms(Tower.SlagPits) || Gates.HasRooms(Tower.Crucible));
+
+            AssertOwnKinds(5, 555, 670);
+            Assert.True(Tower.Get(50).IsFloorBoss);
+            Assert.Equal(Tower.FloorBossGroup, Tower.BossGroup(Tower.Get(50)));
+            // the wyrm's helpers are its young
+            Assert.Equal("ember-whelp", Tower.Get(50).Enemies[0].Id);
+
+            for (var seed = 0; seed < 40; ++seed)
+            {
+                var gate = Gates.Open(46, 640, new Random(seed), null, false);
+                Assert.Equal(5, gate.Floor);
+                Assert.Contains(gate.Layout, new[] { Tower.AshRoad, Tower.Mines, Tower.Foundry, Tower.SlagPits, Tower.RuneVault });
+                Assert.False(Tower.IsFloorBoss(gate.BossStep));
+            }
+        }
+
+        // a floor's monsters are its own kinds (a kill of one never counts for a floor below), every kind an objective
+        // names is one of the part's, every guardian has its line, and every model has a name
+        private static void AssertOwnKinds(int floor, int lowest, int highest)
+        {
+            var below = Tower.Floors.Where(p => p.Floor < floor).SelectMany(p => p.Enemies).Select(e => e.Id).ToHashSet();
+            foreach (var part in Tower.Floors.Where(p => p.Floor == floor))
+            {
+                Assert.Equal(2, part.Enemies.Length);
+                Assert.All(part.Enemies, e => Assert.DoesNotContain(e.Id, below));
+                Assert.All(part.Enemies, e => Assert.False(string.IsNullOrWhiteSpace(e.Model)));
+                foreach (var q in part.Objectives.Where(q => q.Kind == TowerObjectiveKind.Kill))
+                    Assert.Contains(part.Enemies, e => e.Id == q.Target);
+                Assert.False(string.IsNullOrWhiteSpace(part.Boss.Line));
+                Assert.False(string.IsNullOrWhiteSpace(part.Boss.Model));
+                Assert.InRange(part.Level, lowest, highest);
+                // whoever asks for something on a part is one of the floor's town people
+                var town = Tower.TownFor(part.Number);
+                foreach (var q in part.Objectives.Where(q => !string.IsNullOrEmpty(q.Npc)))
+                    Assert.Contains(town.People, p => p.Key == q.Npc);
+            }
+            // one kind, one name and one look, wherever it stands on the floor
+            foreach (var kind in Tower.Floors.Where(p => p.Floor == floor).SelectMany(p => p.Enemies).GroupBy(e => e.Id))
+            {
+                Assert.Single(kind.Select(e => e.Name).Distinct());
+                Assert.Single(kind.Select(e => e.Model).Distinct());
             }
         }
 

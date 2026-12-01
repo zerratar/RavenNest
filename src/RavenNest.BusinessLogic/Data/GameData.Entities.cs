@@ -340,6 +340,13 @@ namespace RavenNest.BusinessLogic.Data
                         .SetStats(armor: 34, weaponAim: 56, weaponPower: 56, rangedAim: 56, rangedPower: 56, magicAim: 56, magicPower: 56),
                     WicksGhostlight = GetOrCreateItem(i, "Wicks Ghostlight", "A drop of ghostfire in a glass bead on a cord, lit by Wick the lamplighter. It never goes out and it never warms.", ItemCategory.Amulet, ItemType.Amulet)
                         .SetStats(armor: 38, weaponAim: 56, weaponPower: 56, rangedAim: 56, rangedPower: 56, magicAim: 56, magicPower: 56),
+                    // Bellowsend, the tower's fifth town (the Emberforge Deeps): the ring and the amulet one step on (68)
+                    BorinsOnlyRing = GetOrCreateItem(i, "Borins Only Ring", "The one ring Forgemaster Borin ever finished, after sixty years at it in a volcano. He would like it known that it does nothing sinister.", ItemCategory.Ring, ItemType.Ring)
+                        .SetStats(armor: 42, weaponAim: 68, weaponPower: 68, rangedAim: 68, rangedPower: 68, magicAim: 68, magicPower: 68),
+                    DagnysRegulator = GetOrCreateItem(i, "Dagnys Regulator", "A little brass governor on a chain from Dagny Cogsworth's bench. It spins faster the hotter it gets, and keeps exactly one thing from overheating: you.", ItemCategory.Amulet, ItemType.Amulet)
+                        .SetStats(armor: 46, weaponAim: 68, weaponPower: 68, rangedAim: 68, rangedPower: 68, magicAim: 68, magicPower: 68),
+                    PebblesPebble = GetOrCreateItem(i, "Pebbles Pebble", "Pebble the pet rock's own pet pebble, a gift from Nugget. It is very well behaved. Do not lose it. It will not come when called.", ItemCategory.QuestItem, ItemType.None),
+
                     LuckyWhisker = GetOrCreateItem(i, "Lucky Whisker", "One of Mittens' whiskers, shed at some point in the last two hundred years. Little Dot says it is lucky. Mittens says nothing.", ItemCategory.QuestItem, ItemType.None),
 
                     RaidScroll = GetOrCreateItem(i, "Raid Scroll", "A scroll that allows you to instantanously start and enter a raid.", ItemCategory.Scroll, ItemType.Scroll),

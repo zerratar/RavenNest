@@ -334,6 +334,49 @@ namespace RavenNest.BusinessLogic.Game
                 },
             },
 
+            // Bellowsend (the tower's fifth town, 2026-12-01): Forgemaster Borin has been making one ring for sixty
+            // years, in a volcano. He says it is not that kind of ring.
+            new Chain
+            {
+                Key = "masterwork", Town = "bellowsend", RewardSkill = Skill.Mining, RewardItem = "Borins Only Ring",
+                Steps = new[]
+                {
+                    Gather(Skill.Mining, 80),
+                    Deliver("Coal", 100),
+                    TowerKill("slag-golem", 50),
+                    TowerClear(1),
+                    Talk("borin"),
+                },
+            },
+
+            // Dagny Cogsworth built the clockwork sentries. They have one small fault. She is calling it a recall.
+            new Chain
+            {
+                Key = "recall", Town = "bellowsend", RewardSkill = Skill.Crafting, RewardItem = "Dagnys Regulator",
+                Steps = new[]
+                {
+                    TowerKill(null, 140),
+                    TowerKill("clockwork-sentry", 60),
+                    Answer(3, 3),
+                    Deliver("Steel Bar", 30),
+                    Talk("dagny"),
+                },
+            },
+
+            // Nugget's pet rock, Pebble, has run away. It is grey. It answers to its name, in that it does not not answer.
+            new Chain
+            {
+                Key = "pebble", Town = "bellowsend", RewardSkill = Skill.Taming, RewardItem = "Pebbles Pebble",
+                Steps = new[]
+                {
+                    TowerKill("striking-miner", 40),
+                    Answer(3, 2),
+                    Deliver("Coal", 30),
+                    TowerClear(1),
+                    Talk("nugget"),
+                },
+            },
+
             // The barkeep found a speckled egg in the pantry, warm as fresh bread. It is not a hen's. (2026-11-09)
             new Chain
             {

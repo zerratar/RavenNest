@@ -5716,6 +5716,11 @@ namespace RavenNest.BusinessLogic.Data
         public Item MorrowsSignet;
         public Item WicksGhostlight;
         public Item LuckyWhisker;
+
+        // the tower's fifth town, Bellowsend (band 5, the Emberforge Deeps)
+        public Item BorinsOnlyRing;
+        public Item DagnysRegulator;
+        public Item PebblesPebble;
         public Item FishingBoat;
         public Item Sloop;
         public Item Brigantine;

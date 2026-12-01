@@ -109,6 +109,18 @@ namespace RavenNest.Combat
                     new TowerNpc { Key = "barnaby", Name = "Barnaby Stillwater", Role = "Keeper of the Last Rest inn" },
                 },
             },
+            new TowerTownDefinition
+            {
+                Key = "bellowsend", Name = "Bellowsend", Band = 5, Layout = "Tower_Bellowsend",
+                Description = "A dwarven town in a cavern of the fire mountain, warm as a bread oven. The bellows never stop, and neither do the arguments about who left them on.",
+                People = new[]
+                {
+                    new TowerNpc { Key = "borin", Name = "Forgemaster Borin", Role = "Master of the great forge, sixty years into one ring", Chain = "masterwork" },
+                    new TowerNpc { Key = "dagny", Name = "Dagny Cogsworth", Role = "Tinker, maker of the clockwork sentries (all sales final)", Chain = "recall" },
+                    new TowerNpc { Key = "nugget", Name = "Nugget", Role = "A young dwarf whose pet rock has run away", Chain = "pebble" },
+                    new TowerNpc { Key = "magda", Name = "Magda Kettleblack", Role = "Keeper of the Molten Mug inn" },
+                },
+            },
         };
         public static IReadOnlyList<TowerFloorDefinition> Floors => floors;
 
@@ -547,6 +559,19 @@ namespace RavenNest.Combat
                 Sigil = "Hollow Sigil", Sigils = "Hollow Sigils", SigilAsker = "morrow",
                 SigilStory = "Mayor Morrow cannot open the inner gates without the citadel's seals, and the king's court took them to their graves. The gates' rifts cough them up as hollow sigils.",
             },
+            new TowerBand
+            {
+                Number = 5, FirstFloor = 41, LastFloor = 50,
+                Name = "The Emberforge Deeps",
+                Biome = "forge",
+                Description = "Above the citadel the tower's stone turns black and warm. The dwarves built their greatest forge in the heart of a fire mountain, and then the forge woke up. Everything here burns.",
+                // real fire, hotter than the citadel's ghostfire (0.3): resistance is worth wearing here, and nobody needs it
+                Element = Element.Fire, ElementShare = 0.4,
+                Resistance = new ElementValues { Fire = 0.6, Ice = -0.3 },
+                Town = "Bellowsend",
+                Sigil = "Ember Sigil", Sigils = "Ember Sigils", SigilAsker = "borin",
+                SigilStory = "Forgemaster Borin cannot light the great furnace without the forge's old seals, and nobody remembers where they went. The gates' rifts spit them out red hot as ember sigils.",
+            },
         };
 
         private static readonly List<TowerFloorDefinition> floors = BuildFloors();
@@ -801,6 +826,65 @@ namespace RavenNest.Combat
                     new[] { oathboundKnight, ghostfireWraith }, Defeat(oathboundKnight, 445), Defeat(ghostfireWraith, 365),
                     new TowerBoss { Name = "Osric, the Hollow King", Group = FloorBossGroup, Model = "df-grave-knight", Scale = 2.8f, Family = EnemyFamily.Undead, Edge = 0.9, Element = Element.Fire, ElementShare = 0.7, HealthPool = 1.25, PowerScale = 1.2, AttackInterval = 3, SpitEvery = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 4, EnrageSeconds = 420, Line = "Kneel. Everyone does, in the end." }),
             });
+            // the fifth band, the Emberforge Deeps (2026-12-01, v0.9.8): a dwarven forge in a fire mountain. Fire (0.4,
+            // the first band over 0.3), weak to ice. Four looks of its own (forge-imp, forge-golem, forge-automaton,
+            // forge-rock: the game makes their templates), the red dragon, the red metalon and the goblins from below,
+            // and the bunnies, cows and ducks that follow the climb up. Six layouts for ten parts, three of them rooms.
+            // Amounts and guardian edges from the simulator ("tower", "tower tune"), as floor 4's; not measured with bots.
+            var magmaBeetle = new TowerEnemy { Id = "magma-beetle", Name = "Magma Beetle", Model = "home-metalon-red", Family = EnemyFamily.Insect, AttackInterval = 1.1 };
+            var cinderImp = new TowerEnemy { Id = "cinder-imp", Name = "Cinder Imp", Model = "forge-imp", Family = EnemyFamily.Spirit, Style = AttackStyle.Magic, LevelOffset = 1, AttackInterval = 1.2, Scale = 0.7f };
+            var strikingMiner = new TowerEnemy { Id = "striking-miner", Name = "Striking Miner", Model = "ravebridge-goblin", Family = EnemyFamily.Humanoid, LevelOffset = -1 };
+            var livingOre = new TowerEnemy { Id = "living-ore", Name = "Living Ore", Model = "forge-rock", Family = EnemyFamily.Construct, LevelOffset = 2, AttackInterval = 1.5 };
+            var clockworkSentry = new TowerEnemy { Id = "clockwork-sentry", Name = "Clockwork Sentry", Model = "forge-automaton", Family = EnemyFamily.Construct, LevelOffset = 1, AttackInterval = 1.2 };
+            var slagGolem = new TowerEnemy { Id = "slag-golem", Name = "Slag Golem", Model = "forge-golem", Family = EnemyFamily.Construct, LevelOffset = 3, AttackInterval = 1.4 };
+            var cinderWraith = new TowerEnemy { Id = "cinder-wraith", Name = "Cinder Wraith", Model = "df-wraith", Family = EnemyFamily.Spirit, Style = AttackStyle.Magic, LevelOffset = 1, AttackInterval = 1.4 };
+            var runeboundArmor = new TowerEnemy { Id = "runebound-armor", Name = "Runebound Armor", Model = "df-grave-knight", Family = EnemyFamily.Construct, LevelOffset = 3, AttackInterval = 1.2 };
+            var gildedDuckling = new TowerEnemy { Id = "gilded-duckling", Name = "Gilded Duckling", Model = "ironhill-lord-quackers", Family = EnemyFamily.Beast, LevelOffset = -1, AttackInterval = 1.2, Scale = 0.4f };
+            var smokedCow = new TowerEnemy { Id = "smoked-cow", Name = "Smoked Cow", Model = "home-cow", Family = EnemyFamily.Beast, LevelOffset = -1, AttackInterval = 1.5 };
+            var hotCrossBunny = new TowerEnemy { Id = "hot-cross-bunny", Name = "Hot Cross Bunny", Model = "home-bunny", Family = EnemyFamily.Beast, LevelOffset = -2, AttackInterval = 1.1 };
+            var emberWhelp = new TowerEnemy { Id = "ember-whelp", Name = "Ember Whelp", Model = "ironhill-dragon-red", Family = EnemyFamily.Dragon, LevelOffset = 2, AttackInterval = 1.3, Scale = 0.45f };
+
+            list.AddRange(new[]
+            {
+                Part(41, "The Ash Road", "A road of black glass climbs the lava field to the forge's gate. The beetles like it warm. The imps like it when visitors scream.",
+                    new[] { magmaBeetle, cinderImp }, Defeat(magmaBeetle, 310), Defeat(cinderImp, 245),
+                    new TowerBoss { Name = "Big Bertha, the Road Roller", Model = "home-metalon-red", Scale = 3.2f, Family = EnemyFamily.Insect, Edge = 0.95, PowerScale = 1.1, SlamEvery = 4, Line = "Click. Click. CRUNCH." }),
+                Part(42, "The Deep Mines", "The goblin miners went on strike eighty years ago. They are still striking. Mostly visitors.",
+                    new[] { strikingMiner, livingOre }, Defeat(strikingMiner, 300), Defeat(livingOre, 235),
+                    new TowerBoss { Name = "Foreman Grubb, Union Rep", Model = "ravebridge-goblin", Scale = 2.4f, Family = EnemyFamily.Humanoid, Edge = 0.9, PowerScale = 1.1, AddsAt = new[] { 0.66, 0.33 }, Line = "The strike continues! So does the striking." },
+                    Find("cages", "Canary Cage", "Canary Cages", 4, "magda", "Magda Kettleblack lent the miners her canaries to test the air. The canaries are fine. They joined the union. She only wants the cages back.")),
+                Part(43, "The Foundry", "Dagny's clockwork sentries were built to guard the smelters. They do. From everyone.",
+                    new[] { clockworkSentry, slagGolem }, Defeat(clockworkSentry, 275), Defeat(slagGolem, 225),
+                    new TowerBoss { Name = "The Quality Inspector", Model = "forge-automaton", Scale = 2.2f, Family = EnemyFamily.Construct, Edge = 0.95, PowerScale = 1.15, HealthPool = 1.05, AttackInterval = 3, SlamEvery = 3, Line = "DEFECT DETECTED. DEFECT IS: YOU." },
+                    Gather("coal", "coal for the furnaces", 620, "borin", "The furnaces have burned low since the sentries locked the smelters. Forgemaster Borin wants them roaring again before anyone tells his mother. Coal, and a lot of it.", "Mining")),
+                Part(44, "The Slag Pits", "Everything the forge does not want is poured down here. Some of it did not want to be poured.",
+                    new[] { cinderWraith, magmaBeetle }, Defeat(cinderWraith, 330), Defeat(magmaBeetle, 260),
+                    new TowerBoss { Name = "Slagmaw", Model = "df-behemoth", Scale = 2.4f, Family = EnemyFamily.Construct, Edge = 0.95, Element = Element.Fire, ElementShare = 0.5, PowerScale = 1.1, AttackInterval = 3, SlamEvery = 3, Line = "Glorp. GLORP." },
+                    Find("hammers", "Dropped Hammer", "Dropped Hammers", 4, "borin", "Every apprentice drops a hammer in the pits once. Borin dropped four. He would like that kept quiet, and the hammers back.")),
+                Part(45, "The Rune Vault", "The dwarves locked their gold behind runes nobody alive can read. Something small has been sleeping on the pile ever since, and it does not share.",
+                    new[] { gildedDuckling, runeboundArmor }, Defeat(gildedDuckling, 280), Defeat(runeboundArmor, 225),
+                    new TowerBoss { Name = "Goldbill, Who Swims in It", Model = "ironhill-lord-quackers", Scale = 1.5f, Family = EnemyFamily.Beast, Edge = 1.0, SpitShare = 0.9, SpitEvery = 4, Line = "MINE. Quack. ALL MINE." },
+                    Gather("bread", "flour and eggs", 640, "magda", "The Molten Mug bakes its bread on the lava, forty loaves at a time. With climbers in town Magda is out of everything but heat.", "Farming", "Gathering")),
+                Part(46, "The Smokehouse Road", "The dwarves hang their hams over the lava field to smoke. The cows have seen the hams.",
+                    new[] { smokedCow, hotCrossBunny }, Defeat(smokedCow, 335), Defeat(hotCrossBunny, 270),
+                    new TowerBoss { Name = "Sir Loin, Well Done", Model = "home-cow", Scale = 3.5f, Family = EnemyFamily.Beast, Edge = 0.75, Element = Element.Fire, ElementShare = 0.6, SpitEvery = 4, Line = "MOOO. Sizzle." },
+                    Find("irons", "Branding Iron", "Branding Irons", 4, "magda", "Somebody tried to brand the herd with the Molten Mug's mark. The herd took the irons. Magda wants them back before the cows work out how to use them.")),
+                Part(47, "The Glittering Galleries", "The deepest galleries are walls of ore and gems, and the ore has started to get up. The wyrm's young come here to teethe.",
+                    new[] { livingOre, emberWhelp }, Defeat(livingOre, 290), Defeat(emberWhelp, 235),
+                    new TowerBoss { Name = "The Motherlode", Model = "forge-rock", Scale = 3f, Family = EnemyFamily.Construct, Edge = 0.85, PowerScale = 1.2, HealthPool = 1.1, AttackInterval = 3, SlamEvery = 3, Line = "Grrrrnd." },
+                    Gather("gems", "uncut gems", 660, "dagny", "Dagny Cogsworth needs jewels for bearings. Every sentry has forty-one, and she is building a better one. It will not attack anyone. Probably.", "Mining")),
+                Part(48, "The Casting Hall", "The dwarves were casting a giant to carry the mountain's ore. They stopped at the waist. It did not.",
+                    new[] { clockworkSentry, cinderWraith }, Defeat(clockworkSentry, 390), Defeat(cinderWraith, 315),
+                    new TowerBoss { Name = "The Unfinished Colossus", Model = "df-colossus", Scale = 2.4f, Family = EnemyFamily.Construct, Edge = 1.0, PowerScale = 1.2, AttackInterval = 3.2, SlamEvery = 3, AddsAt = new[] { 0.5 }, Line = "ASSEMBLY. IN. COMPLETE." },
+                    Find("plans", "Scorched Blueprint", "Scorched Blueprints", 5, "dagny", "Dagny drew the sentries' plans on paper. In a foundry. She would like whatever is left of them, to find out what she did wrong.")),
+                Part(49, "The Wyrm's Larder", "Where the forge's fire comes from, there is a ledge of bones and half-melted armor. Something keeps its leftovers here, and its children.",
+                    new[] { emberWhelp, slagGolem }, Defeat(emberWhelp, 320), Defeat(slagGolem, 255),
+                    new TowerBoss { Name = "Emberclaw, the Firstborn", Model = "ironhill-dragon-red", Scale = 1.1f, Family = EnemyFamily.Dragon, Edge = 0.8, Element = Element.Fire, ElementShare = 0.6, PowerScale = 0.9, SpitEvery = 3, SpitShare = 1.1, Line = "Mother says not to play with food. Mother is asleep." },
+                    Gather("charcoal", "timber for charcoal", 720, "borin", "A masterwork wants a clean fire, and a clean fire wants charcoal. Borin has burned the furniture. He would rather not start on the beams.", "Woodcutting")),
+                Part(50, "The Crucible", "The dwarves never built a furnace. They found one asleep, and for a thousand years they have been very, very quiet.",
+                    new[] { emberWhelp, cinderWraith }, Defeat(emberWhelp, 395), Defeat(cinderWraith, 320),
+                    new TowerBoss { Name = "Cinderax, the Forge Wyrm", Group = FloorBossGroup, Model = "ironhill-dragon-red", Scale = 1.8f, Family = EnemyFamily.Dragon, Edge = 0.7, Element = Element.Fire, ElementShare = 0.7, HealthPool = 1.25, PowerScale = 1.05, AttackInterval = 3, SpitEvery = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 3, EnrageSeconds = 420, Line = "A thousand years you warmed your hands on me. Now I am awake." }),
+            });
             AddGateItems(list);
             return list;
         }
@@ -833,6 +917,17 @@ namespace RavenNest.Combat
         public const string Ossuary = "Tower_Ossuary";
         public const string ThroneRoom = "Tower_ThroneRoom";
 
+        /// <summary>
+        ///     The fifth band's layouts (the Emberforge Deeps): the ash road up the lava field and the slag pits are open
+        ///     places, the mines, the foundry and the rune vault are places of rooms, and the crucible is the floor boss's.
+        /// </summary>
+        public const string AshRoad = "Tower_AshRoad";
+        public const string Mines = "Tower_Mines";
+        public const string Foundry = "Tower_Foundry";
+        public const string SlagPits = "Tower_SlagPits";
+        public const string RuneVault = "Tower_RuneVault";
+        public const string Crucible = "Tower_Crucible";
+
         // ---- A floor's areas: the places round its town (docs/tower-worlds-proposal.md section 13) ------------------
         // A floor is a town with areas around it. An area is one layout (the courtyard, the marsh, the crypt) and the
         // parts fought there; the floor map in the game and on the website is drawn from this. Any number of layouts
@@ -856,6 +951,12 @@ namespace RavenNest.Combat
                 case Ramparts: return "The Ramparts";
                 case Ossuary: return "The Bone Chapel";
                 case ThroneRoom: return "The Throne Room";
+                case AshRoad: return "The Ash Road";
+                case Mines: return "The Deep Mines";
+                case Foundry: return "The Foundry";
+                case SlagPits: return "The Slag Pits";
+                case RuneVault: return "The Rune Vault";
+                case Crucible: return "The Crucible";
             }
             if (string.IsNullOrEmpty(layout)) return "";
             return layout.StartsWith("Tower_") ? layout.Substring(6) : layout;
@@ -920,6 +1021,12 @@ namespace RavenNest.Combat
                 case 34: case 38: return Ramparts;
                 case 35: case 39: return Ossuary;
                 case 40: return ThroneRoom;
+                case 41: case 46: return AshRoad;
+                case 42: case 47: return Mines;
+                case 43: case 48: return Foundry;
+                case 44: case 49: return SlagPits;
+                case 45: return RuneVault;
+                case 50: return Crucible;
                 default: return Overgrown;
             }
         }

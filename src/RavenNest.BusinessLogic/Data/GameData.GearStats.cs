@@ -44,6 +44,9 @@ namespace RavenNest.BusinessLogic.Data
             // Lingerwick's chain rewards: for the Dread Citadel (ghostfire, weak to ice); 3% of power on floor 4
             ["Morrows Signet"] = "ICE_DAMAGE:3%;FIRE_RESISTANCE:8%;MELEE_POWER_BONUS:3%;RANGED_POWER_BONUS:3%;MAGIC_POWER_BONUS:3%",
             ["Wicks Ghostlight"] = "FIRE_RESISTANCE:12%;MELEE_POWER_BONUS:3%;RANGED_POWER_BONUS:3%;MAGIC_POWER_BONUS:3%",
+            // Bellowsend's chain rewards: for the Emberforge Deeps (fire, weak to ice); 4% of power on floor 5
+            ["Borins Only Ring"] = "ICE_DAMAGE:3%;FIRE_RESISTANCE:8%;MELEE_POWER_BONUS:4%;RANGED_POWER_BONUS:4%;MAGIC_POWER_BONUS:4%",
+            ["Dagnys Regulator"] = "FIRE_RESISTANCE:12%;MELEE_POWER_BONUS:4%;RANGED_POWER_BONUS:4%;MAGIC_POWER_BONUS:4%",
             ["Frostbeard Amulet"] = "ICE_RESISTANCE:12%;MELEE_POWER_BONUS:1%;RANGED_POWER_BONUS:1%;MAGIC_POWER_BONUS:1%",
             ["Archmages Pendant"] = "CRIT_DAMAGE:15%",
             ["Knights Emblem"] = "MAX_HEALTH:150",
