@@ -1206,7 +1206,8 @@ the page back to them unless it matters to the answer.
             Guid? supersedes = null;
             if (!string.IsNullOrWhiteSpace(replaces))
             {
-                var existing = facts.Search(replaces, 1).FirstOrDefault();
+                // looked up without counting it as used or as a gap: this is bookkeeping, not a question
+                var existing = facts.FindBest(replaces);
                 if (existing != null && existing.IsEditable) supersedes = existing.Id;
             }
 
