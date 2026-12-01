@@ -334,6 +334,14 @@ namespace RavenNest.BusinessLogic.Data
                     // the lookup missed the renamed item and every start made one more bell (GameData.ItemDuplicates.cs)
                     WoollysBell = GetOrCreateItem(i, "Woollys Bell", "The little brass bell from Woolly's collar. Ring it and somewhere above the clouds a sheep goes baa.", ItemCategory.QuestItem, ItemType.None),
 
+                    // Lingerwick, the tower's fourth town (the Dread Citadel): one item from each of its people's chains.
+                    // The ring and the amulet go on as the towns below did (20, 32, 44, now 56); no apostrophes in the names.
+                    MorrowsSignet = GetOrCreateItem(i, "Morrows Signet", "The signet of the mayor of Lingerwick, cold as a cellar. It has sealed a decree a week for two hundred years, most of them about noise.", ItemCategory.Ring, ItemType.Ring)
+                        .SetStats(armor: 34, weaponAim: 56, weaponPower: 56, rangedAim: 56, rangedPower: 56, magicAim: 56, magicPower: 56),
+                    WicksGhostlight = GetOrCreateItem(i, "Wicks Ghostlight", "A drop of ghostfire in a glass bead on a cord, lit by Wick the lamplighter. It never goes out and it never warms.", ItemCategory.Amulet, ItemType.Amulet)
+                        .SetStats(armor: 38, weaponAim: 56, weaponPower: 56, rangedAim: 56, rangedPower: 56, magicAim: 56, magicPower: 56),
+                    LuckyWhisker = GetOrCreateItem(i, "Lucky Whisker", "One of Whiskers' whiskers, shed at some point in the last two hundred years. Little Dot says it is lucky. Whiskers says nothing.", ItemCategory.QuestItem, ItemType.None),
+
                     RaidScroll = GetOrCreateItem(i, "Raid Scroll", "A scroll that allows you to instantanously start and enter a raid.", ItemCategory.Scroll, ItemType.Scroll),
 
                     // accessories

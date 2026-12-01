@@ -5711,6 +5711,11 @@ namespace RavenNest.BusinessLogic.Data
         public Item WindlassBand;
         public Item BottledLightning;
         public Item WoollysBell;
+
+        // the tower's fourth town, Lingerwick (band 4, the Dread Citadel)
+        public Item MorrowsSignet;
+        public Item WicksGhostlight;
+        public Item LuckyWhisker;
         public Item FishingBoat;
         public Item Sloop;
         public Item Brigantine;

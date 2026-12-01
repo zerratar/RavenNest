@@ -291,6 +291,49 @@ namespace RavenNest.BusinessLogic.Game
                 },
             },
 
+            // Lingerwick (the tower's fourth town, 2026-12-01): Mayor Morrow has been dead two hundred years and has
+            // never missed a council meeting. He wants the citadel's guard told that the war is over.
+            new Chain
+            {
+                Key = "mayor", Town = "lingerwick", RewardSkill = Skill.Defense, RewardItem = "Morrows Signet",
+                Steps = new[]
+                {
+                    TowerKill(null, 120),
+                    TowerKill("citadel-guard", 50),
+                    Deliver("Paper", 30),
+                    TowerClear(1),
+                    Talk("morrow"),
+                },
+            },
+
+            // Wick lights the ghostfire lanterns of the quarter every dusk. The wraiths blow them out every night.
+            new Chain
+            {
+                Key = "lanterns", Town = "lingerwick", RewardSkill = Skill.Woodcutting, RewardItem = "Wicks Ghostlight",
+                Steps = new[]
+                {
+                    Gather(Skill.Woodcutting, 70),
+                    Answer(3, 3),
+                    TowerKill("ghostfire-wraith", 40),
+                    Deliver("Steel Bar", 25),
+                    Talk("wick"),
+                },
+            },
+
+            // Little Dot is a ghost. Her cat Whiskers is not. She is sure he is lost. He is asleep on her bed.
+            new Chain
+            {
+                Key = "whiskers", Town = "lingerwick", RewardSkill = Skill.Taming, RewardItem = "Lucky Whisker",
+                Steps = new[]
+                {
+                    TowerKill("dust-bunny", 30),
+                    Answer(3, 2),
+                    Deliver("Milk", 30),
+                    TowerClear(1),
+                    Talk("dot"),
+                },
+            },
+
             // The barkeep found a speckled egg in the pantry, warm as fresh bread. It is not a hen's. (2026-11-09)
             new Chain
             {

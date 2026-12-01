@@ -97,6 +97,18 @@ namespace RavenNest.Combat
                     new TowerNpc { Key = "hob", Name = "Skipper Hob", Role = "Keeper of the Crow's Nest inn" },
                 },
             },
+            new TowerTownDefinition
+            {
+                Key = "lingerwick", Name = "Lingerwick", Band = 4, Layout = "Tower_Lingerwick",
+                Description = "A quarter inside the citadel's walls whose shopkeepers died centuries ago and never closed. The prices have not changed either.",
+                People = new[]
+                {
+                    new TowerNpc { Key = "morrow", Name = "Mayor Morrow", Role = "Mayor of the quarter, dead two hundred years and still in office", Chain = "mayor" },
+                    new TowerNpc { Key = "wick", Name = "Wick", Role = "Lamplighter of the ghostfire lanterns", Chain = "lanterns" },
+                    new TowerNpc { Key = "dot", Name = "Little Dot", Role = "A ghost girl whose cat is still alive", Chain = "whiskers" },
+                    new TowerNpc { Key = "barnaby", Name = "Barnaby Stillwater", Role = "Keeper of the Last Rest inn" },
+                },
+            },
         };
         public static IReadOnlyList<TowerFloorDefinition> Floors => floors;
 
@@ -237,7 +249,9 @@ namespace RavenNest.Combat
         // where the best gear changes (2026-11-27): the table had rows at 200, 300 and 500 only, so a player synced to
         // 280 to 299 counted as wearing level 200 gear and one synced to 340 to 499 as wearing level 280 gear, though
         // the Ancient (340) and Atlarus (400) sets are there. Floor 3 at its levels of 265 to 400 fell in that gap.
-        // Not in it yet: the Dreadforged weapons (450), first worn on floor 4.
+        // The 450 row (2026-12-01, with floor 4) is the Dreadforged pieces: the battleaxe, the staff and the shield over
+        // Atlarus (no Dreadforged bow, so ranged stays). Floor 4's first three parts sync to 457 to 489, and without
+        // the row their players counted as wearing level 400 gear against monsters of 415 to 445.
         private static readonly int[,] GearSteps =
         {
             { 1, 118, 113, 92, 77, 92, 77, 100 },
@@ -256,6 +270,7 @@ namespace RavenNest.Combat
             { 280, 289, 253, 278, 263, 278, 263, 843 },
             { 340, 348, 288, 328, 313, 328, 313, 955 },
             { 400, 416, 342, 390, 375, 390, 375, 1080 },
+            { 450, 502, 411, 390, 375, 468, 453, 1125 },
             { 500, 587, 479, 546, 531, 546, 531, 1600 },
             { 525, 613, 499, 569, 554, 569, 554, 1678 },
             { 550, 638, 520, 592, 577, 592, 577, 1755 },
@@ -520,6 +535,18 @@ namespace RavenNest.Combat
                 Sigil = "Storm Sigil", Sigils = "Storm Sigils", SigilAsker = "volt",
                 SigilStory = "Tinker Volt bottles the storm to open the sky locks, and the gates leak storm sigils.",
             },
+            new TowerBand
+            {
+                Number = 4, FirstFloor = 31, LastFloor = 40,
+                Name = "The Dread Citadel",
+                Biome = "citadel",
+                Description = "Above the storm stands a fortress nobody has left in three hundred years. Its guards, its court and its king are all still at their posts, and every blow burns with green ghostfire.",
+                Element = Element.Fire, ElementShare = 0.3,
+                Resistance = new ElementValues { Fire = 0.5, Ice = -0.25, Lightning = -0.1 },
+                Town = "Lingerwick",
+                Sigil = "Hollow Sigil", Sigils = "Hollow Sigils", SigilAsker = "morrow",
+                SigilStory = "Mayor Morrow cannot open the inner gates without the citadel's seals, and the king's court took them to their graves. The gates' rifts cough them up as hollow sigils.",
+            },
         };
 
         private static readonly List<TowerFloorDefinition> floors = BuildFloors();
@@ -711,6 +738,69 @@ namespace RavenNest.Combat
                     new[] { stormDrake, gladiator }, Defeat(stormDrake, 370), Defeat(gladiator, 305),
                     new TowerBoss { Name = "Fulmina, the Thunder Wyrm", Group = FloorBossGroup, Model = "ironhill-dragon-blue", Scale = 1.8f, Family = EnemyFamily.Dragon, Edge = 0.8, Element = Element.Lightning, ElementShare = 0.7, HealthPool = 1.25, PowerScale = 1.2, AttackInterval = 3, SpitEvery = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 4, EnrageSeconds = 420, Line = "You wanted to touch the sky. The sky touches back." }),
             });
+            // the fourth band, the Dread Citadel (2026-12-01, v0.9.8): ghostfire (fire), weak to ice. The Dark Fortress's
+            // characters under names of their own (floor 1's kinds keep theirs), and the families that follow the climb
+            // up every floor: the bunnies, the cows and the ducks. Six layouts for ten parts (LayoutOf).
+            // Amounts: floor 3's, a fifth more. From the fourth part the sync level passes 500 and the players wear the
+            // Elder sets, so the simulator's five make about 25 kills a minute here where they make 20 to 21 on floor 3
+            // ("tower": parts of 19 to 31 minutes, 24 on average). Not measured with bots yet.
+            // Guardians: each one's edge from the simulator's "tower tune" (five fresh players win 70 to 82%, floor 3's
+            // 62 to 79%); the Elder sets are why they are higher than floor 3's.
+            var citadelGuard = new TowerEnemy { Id = "citadel-guard", Name = "Citadel Guard", Model = "df-undead-soldier", Family = EnemyFamily.Undead, AttackInterval = 1.1 };
+            var siegeReaver = new TowerEnemy { Id = "siege-reaver", Name = "Siege Reaver", Model = "df-barbarian", Family = EnemyFamily.Humanoid, LevelOffset = 2, AttackInterval = 1.1 };
+            var chainedCorpse = new TowerEnemy { Id = "chained-corpse", Name = "Chained Corpse", Model = "df-corpse", Family = EnemyFamily.Undead, LevelOffset = -1, AttackInterval = 1.3 };
+            var rattlingSentry = new TowerEnemy { Id = "rattling-sentry", Name = "Rattling Sentry", Model = "ravebridge-skeleton", Family = EnemyFamily.Undead };
+            var hollowServant = new TowerEnemy { Id = "hollow-servant", Name = "Hollow Servant", Model = "df-undead", Family = EnemyFamily.Undead, LevelOffset = -1 };
+            var oathboundKnight = new TowerEnemy { Id = "oathbound-knight", Name = "Oathbound Knight", Model = "df-grave-knight", Family = EnemyFamily.Undead, LevelOffset = 3, AttackInterval = 1.2 };
+            var ghostfireWraith = new TowerEnemy { Id = "ghostfire-wraith", Name = "Ghostfire Wraith", Model = "df-wraith", Family = EnemyFamily.Spirit, Style = AttackStyle.Magic, LevelOffset = 1, AttackInterval = 1.4 };
+            var vampireDuckling = new TowerEnemy { Id = "vampire-duckling", Name = "Vampire Duckling", Model = "ironhill-lord-quackers", Family = EnemyFamily.Beast, LevelOffset = -1, AttackInterval = 1.2, Scale = 0.4f };
+            var bonePicker = new TowerEnemy { Id = "bone-picker", Name = "Bone Picker", Model = "df-plague", Family = EnemyFamily.Undead, LevelOffset = 1, AttackInterval = 1.1 };
+            var spectralCow = new TowerEnemy { Id = "spectral-cow", Name = "Spectral Cow", Model = "home-cow", Family = EnemyFamily.Beast, LevelOffset = -1, AttackInterval = 1.5 };
+            var dustBunny = new TowerEnemy { Id = "dust-bunny", Name = "Dust Bunny", Model = "home-bunny", Family = EnemyFamily.Beast, LevelOffset = -2, AttackInterval = 1.1 };
+            var ashInquisitor = new TowerEnemy { Id = "ash-inquisitor", Name = "Ash Inquisitor", Model = "df-inquisitor", Family = EnemyFamily.Humanoid, Style = AttackStyle.Magic, LevelOffset = 2, AttackInterval = 1.3 };
+            var courtApothecary = new TowerEnemy { Id = "court-apothecary", Name = "Court Apothecary", Model = "df-apothecary", Family = EnemyFamily.Humanoid, Style = AttackStyle.Magic, LevelOffset = 1, AttackInterval = 1.3 };
+
+            list.AddRange(new[]
+            {
+                Part(31, "The Outer Bailey", "The citadel's gate stands open. Nobody has shut it in three hundred years, and the guards have not noticed they are dead. Neither have the people besieging them.",
+                    new[] { citadelGuard, siegeReaver }, Defeat(citadelGuard, 300), Defeat(siegeReaver, 235),
+                    new TowerBoss { Name = "Sergeant Ironjaw, Still on Duty", Model = "df-undead-soldier", Scale = 2.3f, Family = EnemyFamily.Undead, Edge = 1.1, PowerScale = 1.1, Line = "Halt. State your business. Wrong answer." }),
+                Part(32, "The Dungeons", "Rows of cells, every one of them locked from the inside.",
+                    new[] { chainedCorpse, rattlingSentry }, Defeat(chainedCorpse, 310), Defeat(rattlingSentry, 250),
+                    new TowerBoss { Name = "The Turnkey", Model = "df-behemoth", Scale = 2.3f, Family = EnemyFamily.Undead, Edge = 1.05, PowerScale = 1.15, HealthPool = 1.05, AttackInterval = 3, SlamEvery = 3, Line = "Visiting hours are over." },
+                    Find("keys", "Rusty Key", "Rusty Keys", 4, "barnaby", "Barnaby Stillwater locked the cellar of the Last Rest two hundred years ago, and the Turnkey collects keys. The inn has been out of the good cider ever since.")),
+                Part(33, "The Long Feast", "The feast was laid for a king who never came down. The guests are still waiting, and they are well past hungry.",
+                    new[] { hollowServant, oathboundKnight }, Defeat(hollowServant, 265), Defeat(oathboundKnight, 215),
+                    new TowerBoss { Name = "The Toastmaster", Model = "df-necromancer", Scale = 2.2f, Family = EnemyFamily.Humanoid, Edge = 1.4, Style = AttackStyle.Magic, PowerScale = 0.8, HealthPool = 0.95, AddsAt = new[] { 0.66, 0.33 }, AddsCount = 2, SlamEvery = 0, SpitEvery = 5, Line = "A toast! To our guests. May they stay forever." },
+                    Gather("banquet", "food for the banquet", 600, "morrow", "Mayor Morrow is giving a banquet for the climbers. The dead cannot taste any of it, so it has to look magnificent. Fish and crops, as much as the stream can carry.", "Fishing", "Farming")),
+                Part(34, "The Wall Walk", "Bridges of stone between the towers, over a drop nobody has found the bottom of. The wind up here has voices in it.",
+                    new[] { ghostfireWraith, citadelGuard }, Defeat(ghostfireWraith, 355), Defeat(citadelGuard, 275),
+                    new TowerBoss { Name = "Lady Mournwell", Model = "ravebridge-tormented-soul", Scale = 2.6f, Family = EnemyFamily.Spirit, Edge = 1.4, SpitShare = 1.0, Style = AttackStyle.Magic, PowerScale = 0.9, HealthPool = 0.95, SpitEvery = 4, AddsAt = new[] { 0.66, 0.33 }, Line = "Do you hear it too? They never stopped screaming." },
+                    Find("lamps", "Ghostfire Lamp", "Ghostfire Lamps", 4, "wick", "Wick hung lamps along the wall so the dead could find their way home. The wraiths blew every one of them out. He would like the lamps back, and an apology.")),
+                Part(35, "The Bone Chapel", "A chapel built out of the people who built it. Something small and feathered has moved into the bell tower.",
+                    new[] { vampireDuckling, bonePicker }, Defeat(vampireDuckling, 295), Defeat(bonePicker, 235),
+                    new TowerBoss { Name = "Count Quackula", Model = "ironhill-lord-quackers", Scale = 1.5f, Family = EnemyFamily.Beast, Edge = 1.35, SpitShare = 0.9, SpitEvery = 4, Line = "I vant to QUACK your blood." },
+                    Gather("garlic", "garlic and herbs", 660, "barnaby", "Barnaby hangs garlic over every door of the Last Rest. With the Count in the bell tower he has run out, and the guests are getting nervous. The living ones.", "Farming", "Gathering")),
+                Part(36, "The Siege Pasture", "Somebody kept cows inside the walls to last out the siege. The siege ended. The cows did not.",
+                    new[] { spectralCow, dustBunny }, Defeat(spectralCow, 380), Defeat(dustBunny, 305),
+                    new TowerBoss { Name = "The Boo-tant", Model = "home-cow", Scale = 3.5f, Family = EnemyFamily.Beast, Edge = 1.05, Element = Element.Fire, ElementShare = 0.6, SpitEvery = 4, Line = "BOOOOO. Moo." },
+                    Find("saucers", "Milk Saucer", "Milk Saucers", 4, "dot", "Little Dot puts out a saucer of milk for Whiskers every night. Ghost cows cannot drink, yet every saucer in the pasture is empty by morning. She wants them back to fill again.")),
+                Part(37, "The Question Rooms", "Below the cells the Inquisition kept its offices. It is still taking appointments.",
+                    new[] { ashInquisitor, chainedCorpse }, Defeat(ashInquisitor, 320), Defeat(chainedCorpse, 260),
+                    new TowerBoss { Name = "Grand Inquisitor Vane", Model = "df-inquisitor", Scale = 2.3f, Family = EnemyFamily.Humanoid, Edge = 1.3, Style = AttackStyle.Magic, PowerScale = 0.7, ElementShare = 0.5, Element = Element.Fire, SpitEvery = 4, AddsAt = new[] { 0.66, 0.33 }, Line = "Confess. It does not matter to what." },
+                    Gather("iron", "iron ore", 720, "morrow", "The cells under the quarter have no doors left, and the things in them have noticed. Mayor Morrow wants iron for new ones before the next council meeting.", "Mining")),
+                Part(38, "The Warrens in the Wall", "The wall is hollow in places. Something has lived in the hollows for a very long time, and it has heard what happened on the first floor.",
+                    new[] { dustBunny, oathboundKnight }, Defeat(dustBunny, 415), Defeat(oathboundKnight, 335),
+                    new TowerBoss { Name = "Dusty, Nibbles' Late Grandmother", Model = "home-bunny", Scale = 4.9f, Family = EnemyFamily.Beast, Edge = 1.35, PowerScale = 1.1, Line = "I knitted that boy his first scarf. Hold still." },
+                    Find("decrees", "Lost Decree", "Lost Decrees", 5, "morrow", "Mayor Morrow has issued a decree a week for two hundred years, and the rabbits line their warrens with them. He wants five back, for the record.")),
+                Part(39, "The Royal Crypt", "Under the chapel lie the kings before the last one, buried with their guards, their physicians and their grudges.",
+                    new[] { oathboundKnight, courtApothecary }, Defeat(oathboundKnight, 350), Defeat(courtApothecary, 275),
+                    new TowerBoss { Name = "Doctor Mortis, Physician to the Late King", Model = "df-apothecary", Scale = 2.3f, Family = EnemyFamily.Humanoid, Edge = 1.25, Style = AttackStyle.Magic, PowerScale = 0.75, Element = Element.Poison, ElementShare = 0.5, SpitEvery = 3, SpitShare = 1.2, Line = "The king is dead. My fee stands. Next patient." },
+                    Gather("timber", "timber", 780, "wick", "The coffins in the crypt are three hundred years old and coming apart, and what is in them keeps getting out. Wick wants timber for new lids, and nails, but mostly timber.", "Woodcutting")),
+                Part(40, "The Hollow Throne", "At the top of the citadel the king still sits. Nobody told him the kingdom ended, and nobody is going to.",
+                    new[] { oathboundKnight, ghostfireWraith }, Defeat(oathboundKnight, 445), Defeat(ghostfireWraith, 365),
+                    new TowerBoss { Name = "Osric, the Hollow King", Group = FloorBossGroup, Model = "df-grave-knight", Scale = 2.8f, Family = EnemyFamily.Undead, Edge = 0.9, Element = Element.Fire, ElementShare = 0.7, HealthPool = 1.25, PowerScale = 1.2, AttackInterval = 3, SpitEvery = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 4, EnrageSeconds = 420, Line = "Kneel. Everyone does, in the end." }),
+            });
             AddGateItems(list);
             return list;
         }
@@ -731,6 +821,18 @@ namespace RavenNest.Combat
         public const string SkyDocks = "Tower_SkyDocks";
         public const string StormSpire = "Tower_StormSpire";
 
+        /// <summary>
+        ///     The fourth band's layouts (the owner, 2026-12-01: more layouts a floor, so the climb does not repeat itself):
+        ///     the outer bailey under the open sky, the dungeons, the great hall, the wall walk between the towers, the
+        ///     bone chapel with the crypt under it, and the throne room, which only the floor boss's part uses.
+        /// </summary>
+        public const string Bailey = "Tower_Bailey";
+        public const string Dungeons = "Tower_Dungeons";
+        public const string GreatHall = "Tower_GreatHall";
+        public const string Ramparts = "Tower_Ramparts";
+        public const string Ossuary = "Tower_Ossuary";
+        public const string ThroneRoom = "Tower_ThroneRoom";
+
         // ---- A floor's areas: the places round its town (docs/tower-worlds-proposal.md section 13) ------------------
         // A floor is a town with areas around it. An area is one layout (the courtyard, the marsh, the crypt) and the
         // parts fought there; the floor map in the game and on the website is drawn from this. Any number of layouts
@@ -748,7 +850,12 @@ namespace RavenNest.Combat
                 case FrostVault: return "The Ice Vault";
                 case SkyDocks: return "The Sky Docks";
                 case StormSpire: return "The Spire's Crown";
-                case "Tower_GreatHall": return "The Great Hall";
+                case Bailey: return "The Outer Bailey";
+                case Dungeons: return "The Dungeons";
+                case GreatHall: return "The Great Hall";
+                case Ramparts: return "The Ramparts";
+                case Ossuary: return "The Bone Chapel";
+                case ThroneRoom: return "The Throne Room";
             }
             if (string.IsNullOrEmpty(layout)) return "";
             return layout.StartsWith("Tower_") ? layout.Substring(6) : layout;
@@ -807,6 +914,12 @@ namespace RavenNest.Combat
                 case 13: case 14: case 17: case 18: case 20: return FrostVault;
                 case 21: case 22: case 23: case 25: case 27: case 29: return SkyDocks;
                 case 24: case 26: case 28: case 30: return StormSpire;
+                case 31: case 36: return Bailey;
+                case 32: case 37: return Dungeons;
+                case 33: return GreatHall;
+                case 34: case 38: return Ramparts;
+                case 35: case 39: return Ossuary;
+                case 40: return ThroneRoom;
                 default: return Overgrown;
             }
         }

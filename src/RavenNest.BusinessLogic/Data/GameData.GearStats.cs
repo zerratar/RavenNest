@@ -41,6 +41,9 @@ namespace RavenNest.BusinessLogic.Data
             // Galewharf's chain rewards: for the Storm Spire (lightning, weak to poison)
             ["Windlass Band"] = "POISON_DAMAGE:3%;LIGHTNING_RESISTANCE:8%;MELEE_POWER_BONUS:2%;RANGED_POWER_BONUS:2%;MAGIC_POWER_BONUS:2%",
             ["Bottled Lightning"] = "LIGHTNING_RESISTANCE:12%;MELEE_POWER_BONUS:2%;RANGED_POWER_BONUS:2%;MAGIC_POWER_BONUS:2%",
+            // Lingerwick's chain rewards: for the Dread Citadel (ghostfire, weak to ice); 3% of power on floor 4
+            ["Morrows Signet"] = "ICE_DAMAGE:3%;FIRE_RESISTANCE:8%;MELEE_POWER_BONUS:3%;RANGED_POWER_BONUS:3%;MAGIC_POWER_BONUS:3%",
+            ["Wicks Ghostlight"] = "FIRE_RESISTANCE:12%;MELEE_POWER_BONUS:3%;RANGED_POWER_BONUS:3%;MAGIC_POWER_BONUS:3%",
             ["Frostbeard Amulet"] = "ICE_RESISTANCE:12%;MELEE_POWER_BONUS:1%;RANGED_POWER_BONUS:1%;MAGIC_POWER_BONUS:1%",
             ["Archmages Pendant"] = "CRIT_DAMAGE:15%",
             ["Knights Emblem"] = "MAX_HEALTH:150",

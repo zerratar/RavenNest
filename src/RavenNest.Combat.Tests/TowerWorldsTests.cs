@@ -305,6 +305,9 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(250, Tower.Level(20));
             Assert.Equal(265, Tower.Level(21));
             Assert.Equal(400, Tower.Level(30));
+            // floor 4 (2026-12-01) is the first on the curve: fifteen a part where it starts, a little less at its end
+            Assert.Equal(415, Tower.Level(31));
+            Assert.InRange(Tower.Level(40), 535, 550);
             Assert.InRange(Tower.Level(91), 975, 990);
             Assert.Equal(999, Tower.Level(100));
             Assert.Equal(999, Tower.Level(250));
@@ -319,7 +322,7 @@ namespace RavenNest.Combat.Tests
             // every floor's parts are in its band
             foreach (var part in Tower.Floors)
             {
-                var (lo, hi) = part.Floor == 1 ? (1, 100) : part.Floor == 2 ? (100, 250) : (250, 400);
+                var (lo, hi) = part.Floor == 1 ? (1, 100) : part.Floor == 2 ? (100, 250) : part.Floor == 3 ? (250, 400) : (400, 550);
                 Assert.InRange(part.Level, lo, hi);
             }
         }
@@ -427,12 +430,13 @@ namespace RavenNest.Combat.Tests
             // the owner, 2026-11-26: a part takes five players about 20 to 30 minutes (25 on average), the first of a
             // floor the shortest and its last the longest. Five players make about 21 kills a minute (bots, 2026-11-27),
             // and players go for the kind the part needs most, so its kill objectives fill together
-            const double killsAMinute = 21;
+            // (from floor 4 the players wear the Elder sets: about 25 a minute in the simulator, not measured with bots yet)
+            double KillsAMinute(int floor) => floor >= 4 ? 25 : 21;
             int Kills(TowerFloorDefinition p) => p.Objectives.Where(q => q.Kind == TowerObjectiveKind.Kill).Sum(q => q.Amount);
             bool Gathers(TowerFloorDefinition p) => p.Objectives.Any(q => q.Kind == TowerObjectiveKind.Gather);
             foreach (var part in Tower.Floors)
             {
-                var minutes = Kills(part) / killsAMinute / (Gathers(part) ? 0.8 : 1);
+                var minutes = Kills(part) / KillsAMinute(part.Floor) / (Gathers(part) ? 0.8 : 1);
                 Assert.InRange(minutes, 14, 34);
             }
             for (var floor = 1; floor <= Tower.FloorCount; ++floor)
@@ -629,6 +633,92 @@ namespace RavenNest.Combat.Tests
                 weak.Armor /= 2;
                 Assert.True(TowerPressure.Strength(weak, AttackStyle.Melee, step) < 1);
             }
+        }
+
+        /// <summary>
+        ///     Floor 4, the Dread Citadel (v0.9.8, 2026-12-01). The owner asked for more layouts a floor, so the climb
+        ///     does not repeat itself: six for its ten parts, none used more than twice, and never the same one on two
+        ///     parts in a row.
+        /// </summary>
+        [Fact]
+        public void FloorFourIsTheDreadCitadel()
+        {
+            Assert.True(Tower.FloorCount >= 4);
+            var band = Tower.FloorInfo(4);
+            Assert.Equal("The Dread Citadel", band.Name);
+            Assert.Equal(31, band.FirstFloor);
+            Assert.Equal(40, band.LastFloor);
+            Assert.Equal(Element.Fire, band.Element);
+            Assert.True(band.Resistance.Fire > 0 && band.Resistance.Ice < 0);
+            Assert.Equal("Hollow Sigil", band.Sigil);
+
+            var town = Tower.TownFor(31);
+            Assert.Equal("lingerwick", town.Key);
+            Assert.Equal("Tower_Lingerwick", town.Layout);
+            Assert.Same(town, Tower.Town("lingerwick"));
+            Assert.Equal(new[] { "morrow", "wick", "dot", "barnaby" }, town.People.Select(p => p.Key));
+            Assert.Equal(3, town.People.Count(p => p.Chain != null));
+            Assert.Contains(town.People, p => p.Key == band.SigilAsker);
+            // the town below is still Galewharf's
+            Assert.Equal("galewharf", Tower.TownFor(30).Key);
+
+            var areas = Tower.AreasOf(4);
+            Assert.Equal(new[] { Tower.Bailey, Tower.Dungeons, Tower.GreatHall, Tower.Ramparts, Tower.Ossuary, Tower.ThroneRoom }, areas.Select(a => a.Layout));
+            Assert.All(areas, a => Assert.InRange(a.Steps.Length, 1, 2));
+            for (var step = 32; step <= 40; ++step) Assert.NotEqual(Tower.Get(step - 1).Layout, Tower.Get(step).Layout);
+            Assert.Equal(new[] { 40 }, Tower.AreaOf(40).Steps);
+            Assert.Equal("The Throne Room", Tower.AreaOf(40).Name);
+
+            // its monsters are its own kinds (a kill of one never counts for a floor below), and every kind an
+            // objective names is one of the part's
+            var below = Tower.Floors.Where(p => p.Floor < 4).SelectMany(p => p.Enemies).Select(e => e.Id).ToHashSet();
+            foreach (var part in Tower.Floors.Where(p => p.Floor == 4))
+            {
+                Assert.All(part.Enemies, e => Assert.DoesNotContain(e.Id, below));
+                foreach (var q in part.Objectives.Where(q => q.Kind == TowerObjectiveKind.Kill))
+                    Assert.Contains(part.Enemies, e => e.Id == q.Target);
+                Assert.False(string.IsNullOrWhiteSpace(part.Boss.Line));
+                Assert.InRange(part.Level, 415, 545);
+            }
+            Assert.True(Tower.Get(40).IsFloorBoss);
+            Assert.Equal(Tower.FloorBossGroup, Tower.BossGroup(Tower.Get(40)));
+            // the guardian's helpers are the part's first kind: the king's are his knights
+            Assert.Equal("oathbound-knight", Tower.Get(40).Enemies[0].Id);
+
+            // a gate of the floor: from one of its layouts, with a mini boss while the stream is below the throne room
+            for (var seed = 0; seed < 40; ++seed)
+            {
+                var gate = Gates.Open(36, 480, new Random(seed), null, false);
+                Assert.Equal(4, gate.Floor);
+                Assert.Contains(gate.Layout, new[] { Tower.Bailey, Tower.Dungeons, Tower.GreatHall, Tower.Ramparts, Tower.Ossuary });
+                Assert.False(Tower.IsFloorBoss(gate.BossStep));
+            }
+        }
+
+        /// <summary>
+        ///     Level sync knows the Dreadforged pieces (level 450): floor 4's first three parts sync to 457 to 489, and
+        ///     their players counted as wearing level 400 gear against monsters of 415 to 445.
+        /// </summary>
+        [Fact]
+        public void LevelSyncKnowsTheDreadforgedPieces()
+        {
+            CombatSheet Capped(int level)
+            {
+                var s = new CombatSheet();
+                s.Melee.Power = 100000; s.Melee.Accuracy = 100000; s.Magic.Power = 100000; s.Ranged.Power = 100000; s.Armor = 100000;
+                Tower.CapGear(s, level);
+                return s;
+            }
+            Assert.Equal(416, Capped(449).Melee.Power);
+            Assert.Equal(429 + 73, Capped(450).Melee.Power);   // the Dreadforged Battleaxe and the rest of the kit
+            Assert.Equal(343 + 68, Capped(450).Melee.Accuracy);
+            Assert.Equal(390 + 78, Capped(450).Magic.Power);   // the Dreadforged Staff
+            Assert.Equal(Capped(400).Ranged.Power, Capped(450).Ranged.Power); // no Dreadforged bow
+            Assert.Equal(1080 + 226 - 181, Capped(450).Armor); // the Dreadforged Shield for the Atlarus one
+            Assert.Equal(587, Capped(500).Melee.Power);
+            Assert.InRange(Tower.SyncLevel(31), 450, 499);
+            Assert.InRange(Tower.SyncLevel(33), 450, 499);
+            Assert.True(Tower.SyncLevel(34) >= 500);
         }
 
         // ---- a floor's areas (section 13) --------------------------------------------------------------------------
