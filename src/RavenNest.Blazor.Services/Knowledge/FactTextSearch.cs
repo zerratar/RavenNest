@@ -70,11 +70,13 @@ namespace RavenNest.Blazor.Services.Knowledge
                 // "pet's" is "pet", and "don't" is "dont", which is ignored along with "do".
                 if (token.EndsWith("'s", StringComparison.Ordinal)) token = token.Substring(0, token.Length - 2);
                 token = token.Replace("'", "").Trim('.', '_');
+                if (token.Length == 0) continue;
 
-                if (token.Length < 2 || Ignored.Contains(token)) continue;
+                // One letter says nothing. One digit does: "floor 1" is not "floor 2".
+                if (Ignored.Contains(token) || (token.Length < 2 && !char.IsDigit(token[0]))) continue;
 
                 var word = Stem(token);
-                if (word.Length < 2 || Ignored.Contains(word)) continue;
+                if (Ignored.Contains(word) || (word.Length < 2 && !char.IsDigit(word[0]))) continue;
 
                 tokens.Add(word);
             }
@@ -133,11 +135,30 @@ namespace RavenNest.Blazor.Services.Knowledge
     ///     answer" whatever the question was.
     ///
     ///     <para>
-    ///     One addition: a document can name its title, and the more of the question's words are
-    ///     in the title, the higher it ranks among the documents that passed. Repeating the title
-    ///     in the text is not enough for that, because BM25 deliberately counts the fifth mention
-    ///     of a word for little, so a long text that says "pet" twenty times outranked the fact
-    ///     titled "How do I get a battle pet?". The score a caller sees is not changed by it.
+    ///     Three things differ from the original, each from a question that went wrong here.
+    ///     </para>
+    ///
+    ///     <para>
+    ///     A word that is in no document at all does not make the best possible score larger. It
+    ///     still lowers the score through the share of the question that was matched, but once,
+    ///     not twice: "what is the max level" found nothing, because "max" is nowhere, a word that
+    ///     is nowhere is the rarest word there is, and so it outweighed "level" completely.
+    ///     <see cref="KnownShare"/> says how much of a question the documents have words for at
+    ///     all, for a caller that wants to know.
+    ///     </para>
+    ///
+    ///     <para>
+    ///     A document can name its title. Among documents with the same score, the one whose
+    ///     title holds more of the question's words comes first, and so does the one whose title
+    ///     is little else than the question. Repeating the title in the text is not enough for
+    ///     that, because BM25 deliberately counts the fifth mention of a word for little: a long
+    ///     text that says "pet" twenty times outranked the fact titled "How do I get a battle
+    ///     pet?", and "what is the tower" found the tower's commands before "What is the tower?".
+    ///     </para>
+    ///
+    ///     <para>
+    ///     Results are ordered by the score a caller sees, then by the unscaled rank. Ordered by
+    ///     rank alone, a list could show 0.83 above 1.00.
     ///     </para>
     /// </remarks>
     public sealed class Bm25Index<T>
@@ -147,6 +168,8 @@ namespace RavenNest.Blazor.Services.Knowledge
 
         private readonly List<(T Item, Dictionary<string, int> Terms, int Length, HashSet<string> Title)> docs =
             new List<(T, Dictionary<string, int>, int, HashSet<string>)>();
+
+        private static readonly HashSet<string> NoTitle = new HashSet<string>(StringComparer.Ordinal);
 
         private readonly Dictionary<string, int> documentFrequency = new Dictionary<string, int>(StringComparer.Ordinal);
         private readonly double averageLength;
@@ -172,7 +195,7 @@ namespace RavenNest.Blazor.Services.Knowledge
                 }
 
                 var titleTerms = title == null
-                    ? new HashSet<string>(StringComparer.Ordinal)
+                    ? NoTitle
                     : new HashSet<string>(FactWords.Tokenize(title(item)), StringComparer.Ordinal);
 
                 docs.Add((item, terms, tokens.Count, titleTerms));
@@ -184,6 +207,18 @@ namespace RavenNest.Blazor.Services.Knowledge
         public int Count => docs.Count;
 
         /// <summary>
+        ///     How much of a question the documents have words for: 1 when every word of it occurs
+        ///     somewhere, 0 when none does (or when it has no words).
+        /// </summary>
+        public double KnownShare(string query)
+        {
+            var queryTerms = FactWords.Tokenize(query).Distinct(StringComparer.Ordinal).ToList();
+            if (queryTerms.Count == 0) return 0;
+
+            return queryTerms.Count(x => documentFrequency.ContainsKey(x)) / (double)queryTerms.Count;
+        }
+
+        /// <summary>
         ///     Documents matching the question, best first, with a 0 to 1 score. Nothing below
         ///     <paramref name="minScore"/> comes back.
         /// </summary>
@@ -192,9 +227,9 @@ namespace RavenNest.Blazor.Services.Knowledge
             var queryTerms = FactWords.Tokenize(query).Distinct(StringComparer.Ordinal).ToList();
             if (queryTerms.Count == 0 || docs.Count == 0) return new List<(T, double)>();
 
-            // The best a document could score: every question word, each appearing once in a
-            // document of average length.
-            var maxScore = queryTerms.Sum(Idf);
+            // The best a document could score: every question word the documents know, each
+            // appearing once in a document of average length.
+            var maxScore = queryTerms.Where(x => documentFrequency.ContainsKey(x)).Sum(Idf);
             if (maxScore <= 0) return new List<(T, double)>();
 
             var ranked = new List<(T Item, double Score, double Rank)>();
@@ -211,6 +246,7 @@ namespace RavenNest.Blazor.Services.Knowledge
 
                     matched++;
                     if (titleTerms.Contains(term)) inTitle++;
+
                     score += Idf(term) * frequency * (K1 + 1) /
                              (frequency + K1 * (1 - B + B * length / averageLength));
                 }
@@ -218,16 +254,21 @@ namespace RavenNest.Blazor.Services.Knowledge
                 if (matched == 0) continue;
 
                 // Scaled by the best possible score, and in favor of documents that cover more of
-                // the question. Ranking uses the unscaled score, so strong matches do not tie at 1.
+                // the question (every word of it, also the ones no document has).
                 var coverage = matched / (double)queryTerms.Count;
-                var rank = score * (0.5 + 0.5 * coverage) * (1 + inTitle / (double)queryTerms.Count);
                 var normalized = Math.Min(1, score / maxScore) * (0.5 + 0.5 * coverage);
+                if (normalized < minScore) continue;
 
-                if (normalized >= minScore) ranked.Add((item, normalized, rank));
+                // The unscaled score, so strong matches do not tie at 1, and the title's say.
+                var titleBonus = 1 + inTitle / (double)queryTerms.Count +
+                                 (titleTerms.Count > 0 ? inTitle / (double)titleTerms.Count : 0);
+
+                ranked.Add((item, normalized, score * (0.5 + 0.5 * coverage) * titleBonus));
             }
 
             return ranked
-                .OrderByDescending(x => x.Rank)
+                .OrderByDescending(x => Math.Round(x.Score, 2))
+                .ThenByDescending(x => x.Rank)
                 .Take(max)
                 .Select(x => (x.Item, x.Score))
                 .ToList();

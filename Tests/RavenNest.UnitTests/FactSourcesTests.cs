@@ -214,6 +214,28 @@ namespace RavenNest.UnitTests
         }
 
         [TestMethod]
+        public void News_AParagraphWithABoldLeadIn_IsASectionToo()
+        {
+            var post = Post("Ravenfall 0.9.7: the new combat",
+                "Three ideas cover most of it.\r\n\r\n**Roles.** What you train decides your part.\r\n\r\n**Elements.** Many enemies strike with fire.\r\n\r\n- **Mithril**: not a section\r\n\r\n## The tower\r\n\r\nA climb.\r\n",
+                DateTime.UtcNow.AddDays(-1));
+
+            var titles = NewsFacts.Generate(new[] { post }).Select(x => x.Title).ToList();
+
+            CollectionAssert.AreEqual(new[]
+            {
+                "Ravenfall 0.9.7: the new combat",
+                "Roles (Ravenfall 0.9.7)",
+                "Elements (Ravenfall 0.9.7)",
+                "The tower (Ravenfall 0.9.7)"
+            }, titles);
+
+            var elements = NewsFacts.Generate(new[] { post }).Single(x => x.Title.StartsWith("Elements"));
+            StringAssert.StartsWith(elements.Body, "**Elements.** Many enemies strike with fire.");
+            StringAssert.Contains(elements.Body, "**Mithril**: not a section", "A bold word in a list is not a section; it stays where it stands.");
+        }
+
+        [TestMethod]
         public void News_Drafts_AndPostsNotYetOut_AreNotFacts()
         {
             var draft = Post("Ravenfall 0.9.9: secrets", "## The new island\n\nNobody may know yet.", null);
@@ -334,8 +356,8 @@ namespace RavenNest.UnitTests
             Assert.IsTrue(facts.Any(x => x.Title == "The Might skill tree"));
             Assert.IsTrue(facts.Any(x => x.Title == "How do I get a battle pet?"));
             Assert.IsTrue(facts.Any(x => x.Title.StartsWith("Battle pet: ")));
-            Assert.IsTrue(facts.Any(x => x.Title == "Patreon tier: Dragon"));
-            Assert.IsTrue(facts.Any(x => x.Title == "What is the tower and how do I climb it?"));
+            Assert.IsTrue(facts.Any(x => x.Title == "What do the Patreon tiers give?" && x.Body.Contains("Dragon: 5x experience")));
+            Assert.IsTrue(facts.Any(x => x.Title == "What is the tower?"));
 
             foreach (var fact in facts)
             {
@@ -377,8 +399,12 @@ namespace RavenNest.UnitTests
 
             Expect(store, "how do i start playing", "How do I start playing Ravenfall?");
             Expect(store, "how do I get a pet", "How do I get a battle pet?");
-            // Three facts answer this one (the tiers together, the Dragon tier, the town plots); the tier's own is among them.
-            Expect(store, "what does the dragon patreon tier give", "Patreon tier: Dragon", within: 3);
+            Expect(store, "what does the dragon patreon tier give", "What do the Patreon tiers give?");
+            Expect(store, "what is the tower", "What is the tower?");
+            // The floor's own fact names its boss, and so does the fact of its last part, which comes first here.
+            Expect(store, "who is the boss of floor 1", "Tower floor 1: " + Tower.Bands[0].Name, within: 3);
+            Expect(store, "what does cleave do", "Cleave (Might skill)");
+            Expect(store, "what is the max level", "What is the highest level?");
             Expect(store, "how do i reset my skill tree", "How do I reset my skill tree (respec)?");
             Expect(store, "how many skill points do i get", "How many skill points do I get?");
             Expect(store, "how does level sync work in the tower", "How does level sync work in the tower?");

@@ -201,12 +201,66 @@ namespace RavenNest.UnitTests
         {
             var store = Store();
 
-            // One word in five is in the store: something may come back, and it is still not an answer.
+            // Two words in five are in the store: something may come back, and it is still not an answer.
             var result = store.Search("can my clan build a castle on banana island", new FactSearchOptions());
 
-            Assert.IsTrue(result.GapRecorded, "Nothing scored well, so it belongs on the gaps list.");
-            Assert.IsTrue(result.Hits.All(x => x.Score < FactService.GoodScore));
+            Assert.IsTrue(result.GapRecorded, "Most of the question is about things no fact mentions, so it belongs on the gaps list.");
             Assert.AreEqual(1, store.GetMisses().Count);
+
+            // Every word is known, and no fact has more than one of them.
+            var scattered = store.Search("fishing clan dungeons taming egg", new FactSearchOptions());
+
+            Assert.IsTrue(scattered.GapRecorded, "Nothing scored well, so it belongs on the gaps list.");
+            Assert.IsTrue(scattered.Hits.All(x => x.Score < FactService.GoodScore));
+        }
+
+        [TestMethod]
+        public void AWordTheFactsHaveNeverUsed_MakesItAGap_EvenWhenSomethingScoresWell()
+        {
+            var store = Store();
+
+            // "clan" is everywhere, "tabard" is nowhere: the clan facts come back, and none is the answer.
+            var result = store.Search("clan tabard", new FactSearchOptions());
+
+            Assert.IsTrue(result.Hits.Count > 0);
+            Assert.IsTrue(result.GapRecorded);
+        }
+
+        [TestMethod]
+        public void AnUnknownWord_DoesNotHideTheFactTheOtherWordsFind()
+        {
+            var store = Store();
+
+            // "max" is in no fact. "level" still finds the fact about the highest level.
+            var hits = store.Search("what is the max level", Quiet).Hits;
+
+            Assert.IsTrue(hits.Count > 0);
+            Assert.AreEqual("What is the highest level?", hits[0].Fact.Title);
+        }
+
+        [TestMethod]
+        public void Results_AreInTheOrderOfTheirScores()
+        {
+            var store = Store();
+
+            foreach (var question in new[] { "join a clan or a raid", "auto join cost coins dungeons", "pet taming creature island", "level skills fishing competition" })
+            {
+                var scores = store.Search(question, new FactSearchOptions { Limit = 10, RecordGaps = false, CountUse = false })
+                    .Hits.Select(x => Math.Round(x.Score, 2)).ToList();
+
+                CollectionAssert.AreEqual(scores.OrderByDescending(x => x).ToList(), scores, question);
+            }
+        }
+
+        [TestMethod]
+        public void ADigit_IsAWord()
+        {
+            var store = Store(filled: false);
+            Add(store, "Tower floor 1", "The first floor.", "tower");
+            Add(store, "Tower floor 2", "The second floor.", "tower");
+
+            Assert.AreEqual("Tower floor 2", store.Search("tower floor 2", Quiet).Hits[0].Fact.Title);
+            Assert.AreEqual("Tower floor 1", store.Search("tower floor 1", Quiet).Hits[0].Fact.Title);
         }
 
         [TestMethod]

@@ -69,6 +69,18 @@ namespace RavenNest.Blazor.Services.Knowledge
         /// </remarks>
         public const double GoodScore = 0.5;
 
+        /// <summary>
+        ///     When less than this share of a question's words occurs anywhere in the facts, the
+        ///     question goes on the gaps list whatever came back.
+        /// </summary>
+        /// <remarks>
+        ///     "How do I change my outfit" shares "change" with a dozen facts and "outfit" with
+        ///     none. The dozen come back, some of them scoring well enough, and not one is about
+        ///     outfits. A word the whole knowledge base has never used is the plainest sign there
+        ///     is that it does not cover the question.
+        /// </remarks>
+        public const double KnownWordsForAnAnswer = 0.6;
+
         /// <summary>How long a use count or a recorded gap may wait before it is written to disk.</summary>
         private static readonly TimeSpan SaveDelay = TimeSpan.FromSeconds(30);
 
@@ -206,7 +218,8 @@ namespace RavenNest.Blazor.Services.Knowledge
 
                 var gapRecorded = false;
 
-                if (options.RecordGaps && (hits.Count == 0 || hits.Max(x => x.Score) < GoodScore))
+                if (options.RecordGaps &&
+                    (hits.Count == 0 || hits.Max(x => x.Score) < GoodScore || index.KnownShare(query) < KnownWordsForAnAnswer))
                 {
                     // The gaps are the backlog. A question nobody could answer is exactly the fact
                     // somebody should write, and this is the only place that knows.

@@ -24,7 +24,15 @@ namespace RavenNest.Blazor.Services.Knowledge
     /// </remarks>
     public static class NewsFacts
     {
-        private static readonly Regex Heading = new Regex(@"^#{1,4}\s+(.+?)\s*#*\s*$", RegexOptions.Multiline | RegexOptions.Compiled);
+        /// <summary>
+        ///     Where a section starts: a markdown heading, or a paragraph that opens with a bold
+        ///     lead-in ending in a period ("**Elements.** Many enemies now strike with..."), which
+        ///     is how the release posts set out the things they explain before the first heading.
+        ///     The lead-in stays in the section's text.
+        /// </summary>
+        private static readonly Regex Heading = new Regex(
+            @"^#{1,4}\s+(?<h>.+?)\s*#*\s*$|^(?=\*\*(?<b>[^*\r\n]{2,40})\.\*\*\s+\S)",
+            RegexOptions.Multiline | RegexOptions.Compiled);
         private static readonly Regex VersionInText = new Regex(@"\b(\d+\.\d+\.\d+(?:\.\d+)?[a-z]?)\b", RegexOptions.Compiled);
         private static readonly Regex SiteLink = new Regex(@"\]\((/[^)\s]*)\)", RegexOptions.Compiled);
 
@@ -135,6 +143,10 @@ namespace RavenNest.Blazor.Services.Knowledge
         private static List<Section> Split(string markdown)
         {
             var sections = new List<Section>();
+
+            // "$" in the pattern stops before a line feed only, so a post saved with Windows line
+            // endings would keep a carriage return on every heading.
+            markdown = (markdown ?? "").Replace("\r\n", "\n");
             var matches = Heading.Matches(markdown);
 
             if (matches.Count == 0)
@@ -151,9 +163,11 @@ namespace RavenNest.Blazor.Services.Knowledge
                 var start = matches[i].Index + matches[i].Length;
                 var end = i + 1 < matches.Count ? matches[i + 1].Index : markdown.Length;
 
+                var bold = matches[i].Groups["b"].Success;
+
                 sections.Add(new Section
                 {
-                    Heading = matches[i].Groups[1].Value.Trim().Trim('*', '_').Trim(),
+                    Heading = (bold ? matches[i].Groups["b"].Value : matches[i].Groups["h"].Value).Trim().Trim('*', '_').Trim(),
                     Body = markdown.Substring(start, end - start).Trim()
                 });
             }

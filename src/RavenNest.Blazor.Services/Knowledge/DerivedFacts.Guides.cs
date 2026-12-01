@@ -153,14 +153,14 @@ namespace RavenNest.Blazor.Services.Knowledge
             revealed = Math.Max(1, Math.Min(Tower.TopFloor, revealed));
             var hiddenFloors = Tower.Bands.Any(b => b.FirstFloor > revealed);
 
-            yield return Make("What is the tower and how do I climb it?",
+            yield return Make("What is the tower?",
                 "The tower is a climb the whole stream makes together. It has floors, each a world of its own with a town, and every floor has parts. " +
                 "Type `!tower` to go to the part your stream is on and fight its monsters; players who stay behind keep training as usual.\n\n" +
                 "Every part has objectives for the whole stream, and all of them count by themselves while you play: its monsters defeated, materials the stream's players gather wherever they train, and hidden things found by whoever trains near them. " +
                 "When they are done, the part's guardian can be challenged with `!tower boss`. Most guardians are mini bosses; the guardian of a floor's last part is the floor boss, and beating it opens the next floor and its town.\n\n" +
                 "The tower stands in the sea south of Home; `!sail tower` takes you there to see your stream's best climbers." +
                 (hiddenFloors ? " A floor, and each of its parts, stays a mystery until some stream reaches it." : ""),
-                "/tower", "tower", "climb", "floors", "parts", "guardian");
+                "/tower", "tower", "climb", "climbing", "floors", "parts", "guardian", "how to");
 
             yield return Make("How do tower boss fights and votes work?",
                 "A part's guardian opens when the part's other objectives are done. `!tower boss` challenges it: the streamer or a moderator starts it, or any player in the tower votes for it. " +
@@ -485,14 +485,8 @@ namespace RavenNest.Blazor.Services.Knowledge
                 "Ravenfall is free to play. Supporting it on Patreon keeps the servers running, and each tier gives you and the viewers on your stream:\n" +
                 string.Join("\n", lines.Select(x => "- " + x)) + "\n\n" +
                 "Every tier also includes: " + string.Join("; ", PatreonTiers.SharedPerks.Select(x => x.TrimEnd('.'))) + ".",
-                "/tiers", "patreon", "patron", "tiers", "perks", "support");
-
-            foreach (var tier in PatreonTiers.All)
-            {
-                yield return Make("Patreon tier: " + tier.Name,
-                    TierLine(tier) + ".\n\nLike every tier it also includes: " + string.Join("; ", PatreonTiers.SharedPerks.Select(x => x.TrimEnd('.'))) + ".",
-                    "/tiers", "patreon", "patron", "tiers", tier.Name.ToLowerInvariant());
-            }
+                "/tiers", new[] { "patreon", "patron", "tiers", "perks", "support" }
+                    .Concat(PatreonTiers.All.Select(x => x.Name.ToLowerInvariant())).ToArray());
 
             yield return Make("How does the patron experience multiplier work?",
                 "The multiplier applies to your own characters, and you get the higher of your Patreon tier and your Twitch subscription tier rather than both added together. " +
