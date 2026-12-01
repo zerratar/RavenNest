@@ -1051,6 +1051,24 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(TowerPressure.MeanHitShare, sum / rolls, 2);
         }
 
+        [Theory]
+        [InlineData("Ashigaru Spearman", "Ashigaru Spearmen")]
+        [InlineData("Moonblade Samurai", "Moonblade Samurai")]
+        [InlineData("Night Kunoichi", "Night Kunoichi")]
+        [InlineData("Crow Tengu", "Crow Tengu")]
+        [InlineData("Weeping Yurei", "Weeping Yurei")]
+        [InlineData("Pampered Wagyu", "Pampered Wagyu")]
+        [InlineData("Runebound Armor", "Runebound Armor")]
+        [InlineData("Frozen Ronin", "Frozen Ronin")]
+        [InlineData("Storm Ninja", "Storm Ninjas")]
+        [InlineData("Dust Bunny", "Dust Bunnies")]
+        [InlineData("Citadel Guard", "Citadel Guards")]
+        [InlineData("Oni Brute", "Oni Brutes")]
+        public void MonstersAreNamedRightWhenThereAreMany(string one, string many)
+        {
+            Assert.Equal(many, Tower.Plural(one));
+        }
+
         private sealed class SeededRandom : ICombatRandom
         {
             private readonly Random random;

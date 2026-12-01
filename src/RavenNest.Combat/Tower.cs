@@ -1357,13 +1357,20 @@ namespace RavenNest.Combat
         public const double FindNearMeters = 9;
         public const double FindFarShare = 0.25;
 
-        private static string Plural(string name)
+        /// <summary>A monster's name for many of it, as the objectives say it ("Defeat 300 Ashigaru Spearmen").</summary>
+        public static string Plural(string name)
         {
             if (name.EndsWith("y") && !name.EndsWith("ey")) return name.Substring(0, name.Length - 1) + "ies";
-            // "Risen Dead", "Frozen Ronin": the same for one and many
-            if (name.EndsWith("s") || name.EndsWith("Ronin") || name.EndsWith("Dead")) return name;
+            // "Ashigaru Spearman": spearmen
+            if (name.EndsWith("man")) return name.Substring(0, name.Length - 2) + "en";
+            // "Risen Dead", "Frozen Ronin", "Moonblade Samurai", "Night Kunoichi", "Crow Tengu", "Weeping Yurei",
+            // "Pampered Wagyu", "Runebound Armor": the same for one and many
+            foreach (var same in SamePlural) if (name.EndsWith(same)) return name;
+            if (name.EndsWith("s")) return name;
             return name + "s";
         }
+
+        private static readonly string[] SamePlural = { "Ronin", "Dead", "Samurai", "Kunoichi", "Tengu", "Yurei", "Wagyu", "Armor" };
 
         /// <summary>
         ///     A part's objective progress in its text form: "defeat-hall-goblin:12;gather-timber:30;find-boots:1". Every
