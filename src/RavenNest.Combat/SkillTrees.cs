@@ -876,15 +876,19 @@ namespace RavenNest.Combat
             // Attack: Precision, accuracy and crits
             Passive(A, 0, "keen-eye", "Keen Eye", "More accuracy.", "ACCURACY_BONUS:4%");
             Passive(A, 0, "sharp-edge", "Sharp Edge", "More critical hits.", "CRIT_CHANCE:1%");
+            // the Attack tree had no area skill at all: in packs its fighters did half of Might's (balance review).
+            // In the first tier since the tree's own pass (section 11): every other damage tree opens with one.
+            Active(A, 0, "sweeping-strike", "Sweeping Strike", "A wide stroke that hits up to five enemies in front of you.",
+                new ActiveSkill { Cooldown = 8, Targeting = SkillTargeting.Cone, Radius = 4, MaxTargets = 5, Use = SkillUse.InFight, Needs = SkillGear.MeleeWeapon, Effects = new[] { E(SkillEffectKind.Damage, 1.0) } });
             Active(A, 1, "expose-weakness", "Expose Weakness", "The target takes 15% more damage from everyone for 6 seconds.",
                 new ActiveSkill { Cooldown = 20, Targeting = SkillTargeting.Target, Use = SkillUse.OnBoss, Effects = new[] { E(SkillEffectKind.DamageTaken, 0.15, 6) } });
             Passive(A, 1, "deadly", "Deadly", "Critical hits hit harder.", "CRIT_DAMAGE:5%");
-            // the Attack tree had no area skill at all: in packs its fighters did half of Might's (balance review)
-            Active(A, 1, "sweeping-strike", "Sweeping Strike", "A wide stroke that hits up to five enemies in front of you.",
-                new ActiveSkill { Cooldown = 8, Targeting = SkillTargeting.Cone, Radius = 4, MaxTargets = 5, Use = SkillUse.InFight, Needs = SkillGear.MeleeWeapon, Effects = new[] { E(SkillEffectKind.Damage, 1.0) } });
             Add(new SkillNode { Tree = A, Tier = 1, Id = "lunge", Name = "Lunge", Description = "When your target is out of your blade's reach (up to 12 m off), you lunge to it. Once every 8 seconds.", GapCloser = true, Cost = 4 });
             Active(A, 2, "flurry", "Flurry", "Three quick hits.",
-                new ActiveSkill { Cooldown = 12, Targeting = SkillTargeting.Target, Use = SkillUse.InFight, Needs = SkillGear.MeleeWeapon, Effects = new[] { new SkillEffect(SkillEffectKind.Damage, 0.6) { Hits = 3 } } });
+                new ActiveSkill { Cooldown = 12, Targeting = SkillTargeting.Target, Use = SkillUse.InFight, Needs = SkillGear.MeleeWeapon, Effects = new[] { new SkillEffect(SkillEffectKind.Damage, 0.8) { Hits = 3 } } });
+            // the tree's answer to Whirlwind (its own pass, section 11): fewer enemies and a lighter cut, but through armor
+            Active(A, 2, "thousand-cuts", "Thousand Cuts", "A cut for every enemy around you, up to eight, each through half its armor.",
+                new ActiveSkill { Cooldown = 12, Targeting = SkillTargeting.Around, Radius = 4, MaxTargets = 8, Use = SkillUse.EnemiesNear, Needs = SkillGear.MeleeWeapon, Effects = new[] { new SkillEffect(SkillEffectKind.Damage, 0.9) { ArmorIgnored = 0.5 } } });
             Passive(A, 2, "swift", "Swift", "Faster attacks.", "ATTACK_SPEED:2%");
             Active(A, 3, "disarm", "Disarm", "The target hits 30% softer for 5 seconds.",
                 new ActiveSkill { Cooldown = 25, Targeting = SkillTargeting.Target, Use = SkillUse.OnBoss, Effects = new[] { E(SkillEffectKind.DamageDealt, -0.3, 5) } });
@@ -1012,9 +1016,9 @@ namespace RavenNest.Combat
             Path("titan", "executioner");
             Path("expose-weakness", "keen-eye");
             Path("deadly", "sharp-edge", "keen-eye");
-            Path("sweeping-strike", "sharp-edge");
             Path("lunge", "keen-eye", "sharp-edge");
             Path("flurry", "expose-weakness", "deadly");
+            Path("thousand-cuts", "deadly", "lunge");
             Path("swift", "deadly");
             Path("disarm", "flurry");
             Path("precision-strikes", "swift", "flurry");

@@ -29,6 +29,8 @@ namespace RavenNest.CombatSimulator
         internal static int Level = 999;
         /// <summary>The level of the player's skills for its build (mastery at 999) when it is not <see cref="Level"/>: a veteran synced down to a tower part's level. 0: the same.</summary>
         internal static int SkillLevel;
+        /// <summary>Other dual wield numbers to try (the endings table's "twin.share=", "twin.speed=", "twin.strike="): the off-hand's share with all of Off-hand Mastery, the speed bonus, Twin Strike's chance. Null: the rules'.</summary>
+        internal static double? TryTwinShare, TryTwinSpeed, TryTwinStrike;
         private const double Seconds = 300;
         private const double Swing = 1.5;
         private const double EnemySwing = 2.0;
@@ -63,6 +65,12 @@ namespace RavenNest.CombatSimulator
             public double Arrival = PathScenarios.Arrival;
             /// <summary>The same for the first enemies of the fight (0: they are in reach at once).</summary>
             public double FirstArrival;
+            /// <summary>
+            ///     A dual wielder (the build has Twin Blades): a one-handed weapon in each hand and no shield. The
+            ///     off-hand's power and aim count at its share, swings are 15% faster, and Twin Strike's chance of an
+            ///     off-hand blow with a swing (RavenNest.Combat.DualWield, as the game does it).
+            /// </summary>
+            public bool TwinBlades;
         }
 
         public sealed class Outcome
@@ -338,9 +346,24 @@ namespace RavenNest.CombatSimulator
         {
             var o = new Outcome();
             var Seconds = setup.Seconds;
-            var kit = Kit(gear, setup.Style);
+            var twin = setup.TwinBlades && setup.Style == AttackStyle.Melee && setup.Build != null && setup.Build.DualWield;
+            var kit = twin ? gear.TwinBlades(Level) : Kit(gear, setup.Style);
             var build = setup.Build;
             var player = Player(kit, setup.Style, build);
+            double twinChance = 0, twinShare = 0;
+            if (twin)
+            {
+                var passives = build.Passives(false, _ => SkillLevel > 0 ? SkillLevel : Level);
+                var offHand = gear.OneHanded(Level);
+                twinShare = DualWield.Share(passives[GearStat.OffHandShare]);
+                // (another share to try counts for a fighter with all of Off-hand Mastery; below it, in proportion)
+                if (TryTwinShare.HasValue) twinShare = DualWield.BaseShare + (TryTwinShare.Value - DualWield.BaseShare) * (twinShare - DualWield.BaseShare) / (DualWield.MaxShare - DualWield.BaseShare);
+                twinChance = Math.Min(DualWield.MaxTwinStrike, passives[GearStat.TwinStrike]);
+                if (TryTwinStrike.HasValue) twinChance *= TryTwinStrike.Value / DualWield.MaxTwinStrike;
+                player.Melee.Power += (int)Math.Round(offHand.WeaponPower * twinShare);
+                player.Melee.Accuracy += (int)Math.Round(offHand.WeaponAim * twinShare);
+                player.AttackSpeed += TryTwinSpeed ?? DualWield.SpeedBonus;
+            }
             var melee = gear.Melee(Level);
             var baseTaken = player.DamageTakenMultiplier;
             var state = new PathState();
@@ -723,6 +746,12 @@ namespace RavenNest.CombatSimulator
                         var blow = PathRules.After(state, player, style, target, result, true, time);
                         var others = blow.Splash > 0 || blow.Second > 0 ? Others(target).ToList() : null;
                         Landed(target, result);
+                        // Twin Strike: a chance of an off-hand blow with the swing, at the off-hand's share of a blow
+                        if (twinChance > 0 && target.Alive && random.Next() < twinChance)
+                        {
+                            Prepare(target);
+                            Landed(target, CombatMath.Attack(player, style, target.Sheet, random, new AttackOptions { Multiplier = twinShare }));
+                        }
                         if (blow.Splash > 0) foreach (var foe in others) Hurt(foe, blow.Splash);
                         if (blow.Second > 0 && others.Count > 0) Hurt(others[0], blow.Second);
                         acted = true;

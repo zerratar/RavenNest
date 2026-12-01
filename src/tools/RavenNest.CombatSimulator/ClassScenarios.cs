@@ -32,13 +32,17 @@ namespace RavenNest.CombatSimulator
             /// <summary>A second tree whose open nodes are learned too (a melee fighter with Attack and Strength both trained).</summary>
             public SkillTree? Also;
             public string Loadout;
+            /// <summary>A dual wielder: a one-handed weapon in each hand (Twin Blades, a node of the Precision tree).</summary>
+            public bool Twin;
         }
 
         private static readonly Class[] Classes =
         {
             new Class { Name = "Melee (Might)", Style = AttackStyle.Melee, Tree = SkillTree.Might, Loadout = "crushing-blow,leap,cleave,whirlwind" },
-            new Class { Name = "Melee (Precision)", Style = AttackStyle.Melee, Tree = SkillTree.Precision, Loadout = "sweeping-strike,flurry,expose-weakness,disarm" },
+            new Class { Name = "Melee (Precision)", Style = AttackStyle.Melee, Tree = SkillTree.Precision, Loadout = "sweeping-strike,thousand-cuts,flurry,expose-weakness" },
+            new Class { Name = "Melee (Precision, twin)", Style = AttackStyle.Melee, Tree = SkillTree.Precision, Loadout = "sweeping-strike,thousand-cuts,flurry,expose-weakness", Twin = true },
             new Class { Name = "Melee (both trees)", Style = AttackStyle.Melee, Tree = SkillTree.Might, Also = SkillTree.Precision, Loadout = "cleave,whirlwind,flurry,crushing-blow" },
+            new Class { Name = "Melee (both, twin)", Style = AttackStyle.Melee, Tree = SkillTree.Might, Also = SkillTree.Precision, Loadout = "cleave,whirlwind,flurry,crushing-blow", Twin = true },
             new Class { Name = "Ranged (Marksman)", Style = AttackStyle.Ranged, Tree = SkillTree.Marksman, Loadout = "rapid-fire,piercing-shot,arrow-rain,multishot" },
             new Class { Name = "Magic (Elements)", Style = AttackStyle.Magic, Tree = SkillTree.Elements, Loadout = "meteor,chain-lightning,fireball,toxic-cloud" },
         };
@@ -57,7 +61,7 @@ namespace RavenNest.CombatSimulator
         /// </summary>
         private static double BossPool(GearPicker gear, Class c, string nodes, string loadout, double arrival, int runs)
         {
-            var probe = new PathScenarios.Setup { Name = "probe", Style = c.Style, Build = nodes.Length == 0 ? new SkillBuild() : PathScenarios.Build(nodes, loadout, null), Boss = true, BossPool = 1e12, Health = 0.9, Offence = 1, Arrival = arrival, FirstArrival = arrival };
+            var probe = new PathScenarios.Setup { Name = "probe", Style = c.Style, TwinBlades = c.Twin, Build = nodes.Length == 0 ? new SkillBuild() : PathScenarios.Build(nodes, loadout, null), Boss = true, BossPool = 1e12, Health = 0.9, Offence = 1, Arrival = arrival, FirstArrival = arrival };
             return PathScenarios.Fight(gear, probe, Math.Max(8, runs / 4), 7).Damage / probe.Seconds * 90;
         }
 
@@ -124,7 +128,7 @@ namespace RavenNest.CombatSimulator
                         double[] baseline = null;
                         foreach (var c in Classes)
                         {
-                            if (!withBuild && (c.Tree == SkillTree.Precision || c.Also.HasValue)) continue; // the same fighter as Might without points
+                            if (!withBuild && (c.Tree == SkillTree.Precision || c.Also.HasValue || c.Twin)) continue; // the same fighter as Might without points
                             var cells = new double[Levels.Length];
                             var marks = new string[Levels.Length];
                             for (var i = 0; i < Levels.Length; i++)
@@ -133,7 +137,7 @@ namespace RavenNest.CombatSimulator
                                 PathScenarios.Level = level;
                                 var (nodes, loadout) = withBuild ? Open(c, level) : ("", "");
                                 marks[i] = withBuild && CostOf(nodes) > SkillTrees.EarnedPoints(level * 8) ? "*" : " ";
-                                var endings = withBuild && level >= SkillTrees.TierLevels[4] && !c.Also.HasValue ? SkillTrees.Capstones(c.Tree).Select(n => n.Id).ToArray() : new string[] { null };
+                                var endings = withBuild && level >= SkillTrees.TierLevels[4] && !c.Also.HasValue && !c.Twin ? SkillTrees.Capstones(c.Tree).Select(n => n.Id).ToArray() : new string[] { null };
                                 var best = 0.0;
                                 var walk = reach && c.Style != AttackStyle.Melee ? RangedWalk : MeleeWalk;
                                 var pool = fightName == "boss" ? BossPool(gear, c, nodes, loadout, walk, runs) : 0;
@@ -141,7 +145,7 @@ namespace RavenNest.CombatSimulator
                                 {
                                     var setup = new PathScenarios.Setup
                                     {
-                                        Name = c.Name, Style = c.Style,
+                                        Name = c.Name, Style = c.Style, TwinBlades = c.Twin,
                                         Build = nodes.Length == 0 ? new SkillBuild() : PathScenarios.Build(nodes, loadout, ending),
                                     };
                                     shape(setup);
@@ -169,7 +173,8 @@ namespace RavenNest.CombatSimulator
         ///     to its own build ("+"), and where it stands against Might's best ending in the same fight ("vs").
         ///     "wildfire=BURN_BONUS:100%;BURN_SPREAD:100%" tries other numbers for an ending; "levels=500,999" other
         ///     levels; "sync=400": the fight at that level (kit, enemies, the tower's level sync) with the build of the
-        ///     real level; "only=magic" one class.
+        ///     real level; "only=magic" one class; "twin.share=0.65", "twin.speed=0.10", "twin.strike=0.10" other
+        ///     dual wield numbers (the off-hand's share with all of Off-hand Mastery, the speed, Twin Strike's chance).
         /// </summary>
         public static void Endings(GearPicker allGear, int runs, string[] options)
         {
@@ -187,6 +192,9 @@ namespace RavenNest.CombatSimulator
                 var text = o.Substring(eq + 1);
                 if (key == "pack") { pack = int.Parse(text); continue; }
                 if (key == "sync") { sync = int.Parse(text); continue; }
+                if (key == "twin.share") { PathScenarios.TryTwinShare = double.Parse(text, inv); Console.WriteLine("Trying " + o); continue; }
+                if (key == "twin.speed") { PathScenarios.TryTwinSpeed = double.Parse(text, inv); Console.WriteLine("Trying " + o); continue; }
+                if (key == "twin.strike") { PathScenarios.TryTwinStrike = double.Parse(text, inv); Console.WriteLine("Trying " + o); continue; }
                 if (key == "only") { only = text; continue; }
                 if (key == "levels") { levels = text.Split(',').Select(int.Parse).ToArray(); continue; }
                 var dot = key.IndexOf('.');
@@ -237,7 +245,7 @@ namespace RavenNest.CombatSimulator
                         var dps = new double[fights.Length];
                         for (var f = 0; f < fights.Length; f++)
                         {
-                            var setup = new PathScenarios.Setup { Name = c.Name, Style = c.Style, Build = PathScenarios.Build(nodes, loadout, id) };
+                            var setup = new PathScenarios.Setup { Name = c.Name, Style = c.Style, TwinBlades = c.Twin, Build = PathScenarios.Build(nodes, loadout, id) };
                             fights[f].shape(setup);
                             if (setup.Boss) setup.BossPool = pool;
                             setup.Arrival = walk;

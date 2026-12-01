@@ -150,6 +150,46 @@ namespace RavenNest.Combat.Tests
         }
 
         [Fact]
+        public void The_attack_tree_has_its_own_area_skills()
+        {
+            // (section 11) alone the tree did 0.6 of Might in packs: its one area skill came at tier 1, and it had
+            // nothing beside Whirlwind
+            var sweep = SkillTrees.Get("sweeping-strike");
+            Assert.Equal(0, sweep.Tier);
+            Assert.Empty(sweep.Requires);
+            Assert.Equal(1, sweep.RequiredLevel);
+            // every damage tree opens with an area skill
+            foreach (var tree in new[] { SkillTree.Might, SkillTree.Precision, SkillTree.Marksman, SkillTree.Elements })
+                Assert.Contains(SkillTrees.Of(tree), n => n.Tier == 0 && n.IsActive && n.Active.MaxTargets > 1);
+
+            var cuts = SkillTrees.Get("thousand-cuts");
+            Assert.Equal(SkillTree.Precision, cuts.Tree);
+            Assert.Equal(2, cuts.Tier);
+            Assert.Equal(8, cuts.Active.MaxTargets);
+            Assert.Equal(SkillTargeting.Around, cuts.Active.Targeting);
+            Assert.Equal(SkillGear.MeleeWeapon, cuts.Active.Needs);
+            Assert.Equal(0.5, cuts.Active.Effects[0].ArmorIgnored, 6);
+            // lighter than Whirlwind, and on fewer
+            var whirl = SkillTrees.Get("whirlwind").Active;
+            Assert.True(cuts.Active.Effects[0].Amount < whirl.Effects[0].Amount);
+            Assert.True(cuts.Active.MaxTargets < whirl.MaxTargets);
+            Assert.True(cuts.Active.Cooldown >= whirl.Cooldown);
+            // with Precision Strikes it stays within the most armor a blow can ignore
+            Assert.True(0.5 + 0.15 <= CombatMath.MaxArmorPenetration + 1e-9);
+            // learned from the tier below
+            var build = new SkillBuild();
+            Assert.NotNull(build.CanRaise("thousand-cuts", All(999), 100));
+            Assert.Null(build.Raise("sharp-edge", All(999), 100));
+            Assert.Null(build.Raise("deadly", All(999), 100));
+            Assert.Null(build.Raise("thousand-cuts", All(999), 100));
+
+            // Flurry: three hits at 0.8 (0.6 before: less over a plain swing than Crushing Blow gave by half)
+            var flurry = SkillTrees.Get("flurry").Active.Effects[0];
+            Assert.Equal(3, flurry.Hits);
+            Assert.Equal(0.8, flurry.Amount, 6);
+        }
+
+        [Fact]
         public void A_legendary_is_found_at_666_and_grows_with_its_wearer()
         {
             Assert.Equal(666, Legendary.RequiredLevel);

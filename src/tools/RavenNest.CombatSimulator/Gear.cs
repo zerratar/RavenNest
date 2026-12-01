@@ -114,6 +114,25 @@ namespace RavenNest.CombatSimulator
             return loadout;
         }
 
+        /// <summary>
+        ///     The melee kit of a dual wielder (the game's docs/dual-wield-design.md): the best one-handed weapon in the
+        ///     main hand, no shield; the same weapon again is the off-hand's (<see cref="OneHanded"/>), counted at its
+        ///     share by whoever builds the sheet.
+        /// </summary>
+        public Loadout TwinBlades(int level)
+        {
+            var loadout = new Loadout();
+            var weapon = OneHanded(level);
+            if (weapon != null) loadout.Items.Add(weapon);
+            foreach (var type in Armour)
+                Add(loadout, items.Where(x => x.Type == type && x.RequiredDefenseLevel <= level), x => x.ArmorPower * 2 + x.WeaponPower + x.WeaponAim);
+            return loadout;
+        }
+
+        /// <summary>The best one-handed melee weapon (a sword or an axe) at a level.</summary>
+        public ItemData OneHanded(int level) => items.Where(x => (x.Type == 2 || x.Type == 4) && x.RequiredAttackLevel <= level)
+            .OrderByDescending(x => x.WeaponPower * 2 + x.WeaponAim).ThenByDescending(x => x.Level).FirstOrDefault();
+
         public Loadout Ranged(int level)
         {
             var loadout = new Loadout();

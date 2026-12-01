@@ -181,7 +181,7 @@ namespace RavenNest.Combat.Tests
         {
             var nodes = SkillTrees.All.Where(n => !n.Capstone).Sum(n => n.Cost * n.MaxRank);
             Assert.Equal(nodes + 11 * SkillTrees.CapstoneCost, SkillTrees.TotalCost);
-            Assert.Equal(1002, SkillTrees.TotalCost); // 957 before dual wielding (2026-11-30): Twin Blades 8, Off-hand Mastery and Twin Strike 3 x 4 each; 989 before the balance review (2026-12-01): Charge 4, Lunge 4, Sweeping Strike 5
+            Assert.Equal(1008, SkillTrees.TotalCost); // 957 before dual wielding (2026-11-30): Twin Blades 8, Off-hand Mastery and Twin Strike 3 x 4 each; 989 before the balance review (2026-12-01): Charge 4, Lunge 4, Sweeping Strike 5; 1002 before the Attack tree's pass the same day: Thousand Cuts 8, Sweeping Strike 5 to 3 in the first tier
         }
 
         [Fact]
