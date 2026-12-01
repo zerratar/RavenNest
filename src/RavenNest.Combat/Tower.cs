@@ -121,6 +121,18 @@ namespace RavenNest.Combat
                     new TowerNpc { Key = "magda", Name = "Magda Kettleblack", Role = "Keeper of the Molten Mug inn" },
                 },
             },
+            new TowerTownDefinition
+            {
+                Key = "mistwillow", Name = "Mistwillow", Band = 6, Layout = "Tower_Mistwillow",
+                Description = "A hot spring village at the castle's foot. The steam is free, the tea is not, and nobody has paid the shogun's taxes in a hundred years.",
+                People = new[]
+                {
+                    new TowerNpc { Key = "daigo", Name = "Gatekeeper Daigo", Role = "Keeper of the castle gate for forty years, from the outside", Chain = "gatepass" },
+                    new TowerNpc { Key = "oolong", Name = "Tea Master Oolong", Role = "Master of the tea house, at peace with everything but rabbits", Chain = "teatime" },
+                    new TowerNpc { Key = "mochi", Name = "Mochi", Role = "A rice cake seller's granddaughter whose lucky cat has walked off", Chain = "luckycat" },
+                    new TowerNpc { Key = "sumire", Name = "Madam Sumire", Role = "Keeper of the Sleeping Carp bathhouse" },
+                },
+            },
         };
         public static IReadOnlyList<TowerFloorDefinition> Floors => floors;
 
@@ -572,6 +584,20 @@ namespace RavenNest.Combat
                 Sigil = "Ember Sigil", Sigils = "Ember Sigils", SigilAsker = "borin",
                 SigilStory = "Forgemaster Borin cannot light the great furnace without the forge's old seals, and nobody remembers where they went. The gates' rifts spit them out red hot as ember sigils.",
             },
+            new TowerBand
+            {
+                Number = 6, FirstFloor = 51, LastFloor = 60,
+                Name = "The Moonblossom Keep",
+                Biome = "castle",
+                Description = "Above the forge the tower opens onto a castle under a moon that never sets. The cherry trees bloom all year, the shogun has not been seen in a century, and every blade in the place is poisoned.",
+                // poison again, fifty parts after floor 1's: the shinobi's blades. Wood and paper: weak to fire, so the
+                // forge's fire gear goes on working one floor up.
+                Element = Element.Poison, ElementShare = 0.35,
+                Resistance = new ElementValues { Poison = 0.5, Fire = -0.25, Lightning = -0.1 },
+                Town = "Mistwillow",
+                Sigil = "Moon Sigil", Sigils = "Moon Sigils", SigilAsker = "daigo",
+                SigilStory = "Gatekeeper Daigo has the castle's gate and none of its seals: the shogun's court keeps them inside. The gates' rifts wash them up in the hot springs as moon sigils.",
+            },
         };
 
         private static readonly List<TowerFloorDefinition> floors = BuildFloors();
@@ -885,6 +911,63 @@ namespace RavenNest.Combat
                     new[] { emberWhelp, cinderWraith }, Defeat(emberWhelp, 395), Defeat(cinderWraith, 320),
                     new TowerBoss { Name = "Cinderax, the Forge Wyrm", Group = FloorBossGroup, Model = "ironhill-dragon-red", Scale = 1.8f, Family = EnemyFamily.Dragon, Edge = 0.7, Element = Element.Fire, ElementShare = 0.7, HealthPool = 1.25, PowerScale = 1.05, AttackInterval = 3, SpitEvery = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 3, EnrageSeconds = 420, Line = "A thousand years you warmed your hands on me. Now I am awake." }),
             });
+            // the sixth band, the Moonblossom Keep (2026-12-01, v0.9.8): a castle of the Samurai Empire pack under a
+            // moon that never sets. Poison (0.35), weak to fire. Four looks of its own (sam-ashigaru, sam-kunoichi,
+            // sam-tengu, sam-oni: the game makes their templates), Kyo's samurai, and the bunnies, cows and ducks that
+            // follow the climb up. Six layouts for ten parts, two of them rooms.
+            // Amounts and guardian edges from the simulator ("tower", "tower tune"); not measured with bots.
+            var ashigaru = new TowerEnemy { Id = "ashigaru", Name = "Ashigaru Spearman", Model = "sam-ashigaru", Family = EnemyFamily.Humanoid, AttackInterval = 1.1 };
+            var moonblade = new TowerEnemy { Id = "moonblade-samurai", Name = "Moonblade Samurai", Model = "kyojin-samurai", Family = EnemyFamily.Humanoid, LevelOffset = 3, AttackInterval = 1.2 };
+            var kunoichi = new TowerEnemy { Id = "night-kunoichi", Name = "Night Kunoichi", Model = "sam-kunoichi", Family = EnemyFamily.Humanoid, LevelOffset = 1 };
+            var tengu = new TowerEnemy { Id = "crow-tengu", Name = "Crow Tengu", Model = "sam-tengu", Family = EnemyFamily.Spirit, Style = AttackStyle.Magic, LevelOffset = 2, AttackInterval = 1.3 };
+            var oni = new TowerEnemy { Id = "oni-brute", Name = "Oni Brute", Model = "sam-oni", Family = EnemyFamily.Spirit, LevelOffset = 3, AttackInterval = 1.5 };
+            var moonRabbit = new TowerEnemy { Id = "moon-rabbit", Name = "Moon Rabbit", Model = "home-bunny", Family = EnemyFamily.Beast, LevelOffset = -2, AttackInterval = 1.1 };
+            var mandarinDuckling = new TowerEnemy { Id = "mandarin-duckling", Name = "Mandarin Duckling", Model = "ironhill-lord-quackers", Family = EnemyFamily.Beast, LevelOffset = -1, AttackInterval = 1.2, Scale = 0.4f };
+            var wagyu = new TowerEnemy { Id = "pampered-wagyu", Name = "Pampered Wagyu", Model = "home-cow", Family = EnemyFamily.Beast, LevelOffset = -1, AttackInterval = 1.5 };
+            var yurei = new TowerEnemy { Id = "weeping-yurei", Name = "Weeping Yurei", Model = "ravebridge-tormented-soul", Family = EnemyFamily.Spirit, Style = AttackStyle.Magic, LevelOffset = 1, AttackInterval = 1.4 };
+            var lanternGhost = new TowerEnemy { Id = "lantern-ghost", Name = "Lantern Ghost", Model = "df-wraith", Family = EnemyFamily.Spirit, Style = AttackStyle.Magic, AttackInterval = 1.3 };
+
+            list.AddRange(new[]
+            {
+                Part(51, "The Castle Town", "The streets under the keep are swept every morning, by soldiers nobody has paid in a century. The paper lanterns light themselves, and follow you.",
+                    new[] { ashigaru, lanternGhost }, Defeat(ashigaru, 310), Defeat(lanternGhost, 245),
+                    new TowerBoss { Name = "Tax Collector Goro", Model = "sam-ashigaru", Scale = 2.3f, Family = EnemyFamily.Humanoid, Edge = 0.85, PowerScale = 1.1, Line = "You owe a hundred years of rice. With interest." }),
+                Part(52, "The Moon Gardens", "Ponds, red bridges and little islands, all in bloom. The rabbits here pound rice cakes by moonlight. They have big mallets and no patience.",
+                    new[] { moonRabbit, mandarinDuckling }, Defeat(moonRabbit, 300), Defeat(mandarinDuckling, 235),
+                    new TowerBoss { Name = "Tsuki, the Rabbit in the Moon", Model = "home-bunny", Scale = 4.9f, Family = EnemyFamily.Beast, Edge = 0.85, PowerScale = 1.1, SlamEvery = 4, Line = "Hold still. The mochi must be pounded." },
+                    Find("mallets", "Mochi Mallet", "Mochi Mallets", 4, "mochi", "Mochi's grandmother pounds four hundred rice cakes a day, and the moon rabbits keep borrowing her mallets. They do not bring them back. They do not bring back the rice cakes either.")),
+                Part(53, "The Dojo", "A hundred students train here every night. None of them has gone home since the shogun fell asleep, and the lesson is always the same one.",
+                    new[] { kunoichi, moonblade }, Defeat(kunoichi, 275), Defeat(moonblade, 225),
+                    new TowerBoss { Name = "Sensei Iwao", Model = "kyojin-samurai", Scale = 2.3f, Family = EnemyFamily.Humanoid, Edge = 0.7, PowerScale = 1.1, AttackInterval = 2.2, SlamEvery = 4, Line = "Wax on. Wax off. Lights out." },
+                    Gather("rice", "rice", 620, "mochi", "Four hundred rice cakes a day is a lot of rice, and the climbers eat the other half. Mochi's grandmother will take all the rice the stream can grow. She will also take help pounding it.", "Farming")),
+                Part(54, "The Castle Walls", "White walls and blue roofs, one behind the other, and a gate yard between each. The crows on the tiles are too big, and they have hands.",
+                    new[] { tengu, ashigaru }, Defeat(tengu, 320), Defeat(ashigaru, 255),
+                    new TowerBoss { Name = "Karasu, King of the Roof Tiles", Model = "sam-tengu", Scale = 2.4f, Family = EnemyFamily.Spirit, Edge = 0.85, Style = AttackStyle.Magic, PowerScale = 0.9, HealthPool = 0.95, SpitEvery = 4, AddsAt = new[] { 0.66, 0.33 }, Line = "Caw. I mean: kneel." },
+                    Find("tiles", "Roof Tile", "Roof Tiles", 4, "daigo", "The tengu pull tiles off the gatehouse roof and drop them on Gatekeeper Daigo. He has kept count. He wants four back, as evidence.")),
+                Part(55, "The Pagoda", "Five floors, each a little colder than the one below. Somebody has been crying at the top for a very long time.",
+                    new[] { yurei, kunoichi }, Defeat(yurei, 280), Defeat(kunoichi, 225),
+                    new TowerBoss { Name = "The Lady of the Fifth Floor", Model = "ravebridge-tormented-soul", Scale = 2.6f, Family = EnemyFamily.Spirit, Edge = 0.85, SpitShare = 1.0, Style = AttackStyle.Magic, PowerScale = 0.9, HealthPool = 0.95, SpitEvery = 4, AddsAt = new[] { 0.66, 0.33 }, Line = "You climbed all this way. Stay." },
+                    Gather("tea", "tea leaves and herbs", 640, "oolong", "Tea Master Oolong serves the weeping lady a cup every evening, at the pagoda's door, from a safe distance. It is the only thing that quiets her. He is out of tea.", "Gathering", "Farming")),
+                Part(56, "The Pampered Paddock", "The shogun's cattle are brushed twice a day, sung to at night, and have never once been hurried. They do not like visitors.",
+                    new[] { wagyu, ashigaru }, Defeat(wagyu, 450), Defeat(ashigaru, 355),
+                    new TowerBoss { Name = "Grand Champion Marble", Model = "home-cow", Scale = 3.5f, Family = EnemyFamily.Beast, Edge = 1.0, Element = Element.Poison, ElementShare = 0.6, SpitEvery = 4, Line = "Mooo. Ptooey." },
+                    Find("brushes", "Grooming Brush", "Grooming Brushes", 4, "sumire", "Madam Sumire lent the paddock her four best bath brushes for the Grand Champion's coat. The Grand Champion sat on them. She would like them back, and she would like not to know where they have been.")),
+                Part(57, "The Lantern Bridge", "The long red bridge over the koi pond is lit by lanterns nobody hung there. Something small and very important rules the water under it.",
+                    new[] { lanternGhost, mandarinDuckling }, Defeat(lanternGhost, 365), Defeat(mandarinDuckling, 295),
+                    new TowerBoss { Name = "Lord Quackamoto of the Koi Pond", Model = "ironhill-lord-quackers", Scale = 1.5f, Family = EnemyFamily.Beast, Edge = 1.25, SpitShare = 0.9, SpitEvery = 4, Line = "Quack. Bow when you say that." },
+                    Gather("fish", "fish for the bathhouse", 820, "sumire", "A guest of the Sleeping Carp is promised a hot bath and a fish supper. Lord Quackamoto has declared every fish in the castle his subject. Sumire needs fish from anywhere else.", "Fishing")),
+                Part(58, "The Hall of a Thousand Mats", "The great training hall. You take your sandals off at the door. Something at the door takes them.",
+                    new[] { oni, kunoichi }, Defeat(oni, 375), Defeat(kunoichi, 305),
+                    new TowerBoss { Name = "Akaoni, the Doorman", Model = "sam-oni", Scale = 2.4f, Family = EnemyFamily.Spirit, Edge = 1.25, PowerScale = 1.2, AttackInterval = 3, SlamEvery = 3, Line = "NO SHOES ON THE MATS." },
+                    Find("sandals", "Lost Sandal", "Lost Sandals", 5, "daigo", "Everyone leaves their sandals at the dojo door, and the oni eats them. Gatekeeper Daigo has stood his watch barefoot since spring. Five would do. They need not match.")),
+                Part(59, "The Inner Gate", "The last gate before the keep, and the last of the shogun's guard. There were seven of them once.",
+                    new[] { moonblade, tengu }, Defeat(moonblade, 320), Defeat(tengu, 255),
+                    new TowerBoss { Name = "The Seventh Samurai", Model = "kyojin-samurai", Scale = 2.4f, Family = EnemyFamily.Humanoid, Edge = 1.0, PowerScale = 1.15, AttackInterval = 2.2, SlamEvery = 4, Line = "The other six retired. Nobody told me." },
+                    Gather("cedar", "cedar timber", 720, "oolong", "The tea house has leaned a little further every year since the oni sat on it. Tea Master Oolong wants cedar for a new one, somewhere the oni cannot find.", "Woodcutting")),
+                Part(60, "The Sleeping Shogun", "At the top of the keep the shogun sits in full armor with one hand on his sword. He has not moved in a hundred years. His guard changes every hour, on the hour.",
+                    new[] { moonblade, kunoichi }, Defeat(moonblade, 480), Defeat(kunoichi, 390),
+                    new TowerBoss { Name = "Shogun Kagemori, the Sleeping Blade", Group = FloorBossGroup, Model = "kyojin-samurai", Scale = 2.8f, Family = EnemyFamily.Humanoid, Edge = 0.8, Element = Element.Poison, ElementShare = 0.7, HealthPool = 1.25, PowerScale = 1.15, AttackInterval = 3, SpitEvery = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 4, EnrageSeconds = 420, Line = "A hundred years with one hand on the hilt. You are very loud." }),
+            });
             AddGateItems(list);
             return list;
         }
@@ -928,6 +1011,18 @@ namespace RavenNest.Combat
         public const string RuneVault = "Tower_RuneVault";
         public const string Crucible = "Tower_Crucible";
 
+        /// <summary>
+        ///     The sixth band's layouts (the Moonblossom Keep): the castle town, the moon gardens and the castle walls
+        ///     (long and narrow) are open places, the dojo and the pagoda are places of rooms, and the keep's hall is the
+        ///     floor boss's.
+        /// </summary>
+        public const string CastleTown = "Tower_CastleTown";
+        public const string Gardens = "Tower_Gardens";
+        public const string Dojo = "Tower_Dojo";
+        public const string CastleWalls = "Tower_CastleWalls";
+        public const string Pagoda = "Tower_Pagoda";
+        public const string Tenshu = "Tower_Tenshu";
+
         // ---- A floor's areas: the places round its town (docs/tower-worlds-proposal.md section 13) ------------------
         // A floor is a town with areas around it. An area is one layout (the courtyard, the marsh, the crypt) and the
         // parts fought there; the floor map in the game and on the website is drawn from this. Any number of layouts
@@ -957,6 +1052,12 @@ namespace RavenNest.Combat
                 case SlagPits: return "The Slag Pits";
                 case RuneVault: return "The Rune Vault";
                 case Crucible: return "The Crucible";
+                case CastleTown: return "The Castle Town";
+                case Gardens: return "The Moon Gardens";
+                case Dojo: return "The Dojo";
+                case CastleWalls: return "The Castle Walls";
+                case Pagoda: return "The Pagoda";
+                case Tenshu: return "The Keep's Hall";
             }
             if (string.IsNullOrEmpty(layout)) return "";
             return layout.StartsWith("Tower_") ? layout.Substring(6) : layout;
@@ -1027,6 +1128,12 @@ namespace RavenNest.Combat
                 case 44: case 49: return SlagPits;
                 case 45: return RuneVault;
                 case 50: return Crucible;
+                case 51: case 56: return CastleTown;
+                case 52: case 57: return Gardens;
+                case 53: case 58: return Dojo;
+                case 54: case 59: return CastleWalls;
+                case 55: return Pagoda;
+                case 60: return Tenshu;
                 default: return Overgrown;
             }
         }

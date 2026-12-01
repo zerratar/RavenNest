@@ -5721,6 +5721,11 @@ namespace RavenNest.BusinessLogic.Data
         public Item BorinsOnlyRing;
         public Item DagnysRegulator;
         public Item PebblesPebble;
+
+        // the tower's sixth town, Mistwillow (band 6, the Moonblossom Keep)
+        public Item DaigosThumbRing;
+        public Item OolongsJadeCharm;
+        public Item BeckoningCat;
         public Item FishingBoat;
         public Item Sloop;
         public Item Brigantine;

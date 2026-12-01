@@ -47,6 +47,9 @@ namespace RavenNest.BusinessLogic.Data
             // Bellowsend's chain rewards: for the Emberforge Deeps (fire, weak to ice); 4% of power on floor 5
             ["Borins Only Ring"] = "ICE_DAMAGE:3%;FIRE_RESISTANCE:8%;MELEE_POWER_BONUS:4%;RANGED_POWER_BONUS:4%;MAGIC_POWER_BONUS:4%",
             ["Dagnys Regulator"] = "FIRE_RESISTANCE:12%;MELEE_POWER_BONUS:4%;RANGED_POWER_BONUS:4%;MAGIC_POWER_BONUS:4%",
+            // Mistwillow's chain rewards: for the Moonblossom Keep (poison, weak to fire); 5% of power on floor 6
+            ["Daigos Thumb Ring"] = "FIRE_DAMAGE:3%;POISON_RESISTANCE:8%;MELEE_POWER_BONUS:5%;RANGED_POWER_BONUS:5%;MAGIC_POWER_BONUS:5%",
+            ["Oolongs Jade Charm"] = "POISON_RESISTANCE:12%;MELEE_POWER_BONUS:5%;RANGED_POWER_BONUS:5%;MAGIC_POWER_BONUS:5%",
             ["Frostbeard Amulet"] = "ICE_RESISTANCE:12%;MELEE_POWER_BONUS:1%;RANGED_POWER_BONUS:1%;MAGIC_POWER_BONUS:1%",
             ["Archmages Pendant"] = "CRIT_DAMAGE:15%",
             ["Knights Emblem"] = "MAX_HEALTH:150",

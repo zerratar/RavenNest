@@ -347,6 +347,13 @@ namespace RavenNest.BusinessLogic.Data
                         .SetStats(armor: 46, weaponAim: 68, weaponPower: 68, rangedAim: 68, rangedPower: 68, magicAim: 68, magicPower: 68),
                     PebblesPebble = GetOrCreateItem(i, "Pebbles Pebble", "Pebble the pet rock's own pet pebble, a gift from Nugget. It is very well behaved. Do not lose it. It will not come when called.", ItemCategory.QuestItem, ItemType.None),
 
+                    // Mistwillow, the tower's sixth town (the Moonblossom Keep): the ring and the amulet one step on (80)
+                    DaigosThumbRing = GetOrCreateItem(i, "Daigos Thumb Ring", "The archer's ring Gatekeeper Daigo wore for forty years at a gate nobody ever attacked. It is worn smooth by waiting.", ItemCategory.Ring, ItemType.Ring)
+                        .SetStats(armor: 50, weaponAim: 80, weaponPower: 80, rangedAim: 80, rangedPower: 80, magicAim: 80, magicPower: 80),
+                    OolongsJadeCharm = GetOrCreateItem(i, "Oolongs Jade Charm", "A tea leaf carved in jade on a silk cord, from Tea Master Oolong. Wear it and nothing can upset you. Rabbits excepted.", ItemCategory.Amulet, ItemType.Amulet)
+                        .SetStats(armor: 54, weaponAim: 80, weaponPower: 80, rangedAim: 80, rangedPower: 80, magicAim: 80, magicPower: 80),
+                    BeckoningCat = GetOrCreateItem(i, "Beckoning Cat", "A little cat with one paw raised, from Mochi's grandmother's shop. This one is porcelain. Almost certainly.", ItemCategory.QuestItem, ItemType.None),
+
                     LuckyWhisker = GetOrCreateItem(i, "Lucky Whisker", "One of Mittens' whiskers, shed at some point in the last two hundred years. Little Dot says it is lucky. Mittens says nothing.", ItemCategory.QuestItem, ItemType.None),
 
                     RaidScroll = GetOrCreateItem(i, "Raid Scroll", "A scroll that allows you to instantanously start and enter a raid.", ItemCategory.Scroll, ItemType.Scroll),

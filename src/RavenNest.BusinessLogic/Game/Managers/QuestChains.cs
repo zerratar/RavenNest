@@ -377,6 +377,50 @@ namespace RavenNest.BusinessLogic.Game
                 },
             },
 
+            // Mistwillow (the tower's sixth town, 2026-12-01): Gatekeeper Daigo has guarded the castle gate for forty
+            // years, from the outside. He has never once been through it.
+            new Chain
+            {
+                Key = "gatepass", Town = "mistwillow", RewardSkill = Skill.Defense, RewardItem = "Daigos Thumb Ring",
+                Steps = new[]
+                {
+                    TowerKill(null, 160),
+                    TowerKill("ashigaru", 60),
+                    Deliver("Salmon", 20),
+                    TowerClear(1),
+                    Talk("daigo"),
+                },
+            },
+
+            // Tea Master Oolong is at peace with everything. The moon rabbits pound his tea leaves into rice cakes.
+            new Chain
+            {
+                Key = "teatime", Town = "mistwillow", RewardSkill = Skill.Gathering, RewardItem = "Oolongs Jade Charm",
+                Steps = new[]
+                {
+                    Gather(Skill.Gathering, 90),
+                    Answer(3, 1),
+                    TowerKill("moon-rabbit", 45),
+                    Deliver("Chamomile", 20),
+                    Talk("oolong"),
+                },
+            },
+
+            // The beckoning cat in the window of Mochi's grandmother's shop is gone. It sat there for thirty years.
+            // Nobody ever checked that it was porcelain.
+            new Chain
+            {
+                Key = "luckycat", Town = "mistwillow", RewardSkill = Skill.Fishing, RewardItem = "Beckoning Cat",
+                Steps = new[]
+                {
+                    TowerKill("crow-tengu", 40),
+                    Answer(3, 2),
+                    Deliver("Raw Salmon", 25),
+                    TowerClear(1),
+                    Talk("mochi"),
+                },
+            },
+
             // The barkeep found a speckled egg in the pantry, warm as fresh bread. It is not a hen's. (2026-11-09)
             new Chain
             {

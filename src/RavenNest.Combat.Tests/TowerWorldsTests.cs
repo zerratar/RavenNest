@@ -311,6 +311,9 @@ namespace RavenNest.Combat.Tests
             // floor 5 goes on from there: thirteen a part, twelve at its end
             Assert.InRange(Tower.Level(41), 550, 560);
             Assert.InRange(Tower.Level(50), 660, 675);
+            // floor 6: eleven a part, ten at its end
+            Assert.InRange(Tower.Level(51), 672, 685);
+            Assert.InRange(Tower.Level(60), 765, 785);
             Assert.InRange(Tower.Level(91), 975, 990);
             Assert.Equal(999, Tower.Level(100));
             Assert.Equal(999, Tower.Level(250));
@@ -325,7 +328,7 @@ namespace RavenNest.Combat.Tests
             // every floor's parts are in its band
             foreach (var part in Tower.Floors)
             {
-                var (lo, hi) = part.Floor == 1 ? (1, 100) : part.Floor == 2 ? (100, 250) : part.Floor == 3 ? (250, 400) : part.Floor == 4 ? (400, 550) : (550, 675);
+                var (lo, hi) = part.Floor == 1 ? (1, 100) : part.Floor == 2 ? (100, 250) : part.Floor == 3 ? (250, 400) : part.Floor == 4 ? (400, 550) : part.Floor == 5 ? (550, 675) : (675, 785);
                 Assert.InRange(part.Level, lo, hi);
             }
         }
@@ -434,12 +437,15 @@ namespace RavenNest.Combat.Tests
             // floor the shortest and its last the longest. Five players make about 21 kills a minute (bots, 2026-11-27),
             // and players go for the kind the part needs most, so its kill objectives fill together
             // (from floor 4 the players wear the Elder sets: about 25 a minute in the simulator, not measured with bots yet)
+            // (from the sixth part of floor 6 the sync level reaches the sets of levels 800 to 850, and the simulator's
+            // five make 31 to 34 a minute on the parts whose monsters are at the part's level or under it: 30 here)
             double KillsAMinute(int floor) => floor >= 4 ? 25 : 21;
+            double KillsAMinuteOn(TowerFloorDefinition p) => p.Floor == 6 && Tower.PartOf(p.Number) >= 6 ? 30 : KillsAMinute(p.Floor);
             int Kills(TowerFloorDefinition p) => p.Objectives.Where(q => q.Kind == TowerObjectiveKind.Kill).Sum(q => q.Amount);
             bool Gathers(TowerFloorDefinition p) => p.Objectives.Any(q => q.Kind == TowerObjectiveKind.Gather);
             foreach (var part in Tower.Floors)
             {
-                var minutes = Kills(part) / KillsAMinute(part.Floor) / (Gathers(part) ? 0.8 : 1);
+                var minutes = Kills(part) / KillsAMinuteOn(part) / (Gathers(part) ? 0.8 : 1);
                 Assert.InRange(minutes, 14, 34);
             }
             for (var floor = 1; floor <= Tower.FloorCount; ++floor)
@@ -748,6 +754,66 @@ namespace RavenNest.Combat.Tests
                 Assert.Contains(gate.Layout, new[] { Tower.AshRoad, Tower.Mines, Tower.Foundry, Tower.SlagPits, Tower.RuneVault });
                 Assert.False(Tower.IsFloorBoss(gate.BossStep));
             }
+        }
+
+        /// <summary>
+        ///     Floor 6, the Moonblossom Keep (v0.9.8, 2026-12-01): a castle under a moon that never sets. Six layouts
+        ///     for its ten parts, four open places (one long and narrow) and two of rooms, none on two parts in a row;
+        ///     poison again, and weak to fire, so floor 5's fire gear goes on working.
+        /// </summary>
+        [Fact]
+        public void FloorSixIsTheMoonblossomKeep()
+        {
+            Assert.True(Tower.FloorCount >= 6);
+            var band = Tower.FloorInfo(6);
+            Assert.Equal("The Moonblossom Keep", band.Name);
+            Assert.Equal(51, band.FirstFloor);
+            Assert.Equal(60, band.LastFloor);
+            Assert.Equal(Element.Poison, band.Element);
+            Assert.True(band.Resistance.Poison > 0 && band.Resistance.Fire < 0);
+            Assert.Equal("Moon Sigil", band.Sigil);
+
+            var town = Tower.TownFor(51);
+            Assert.Equal("mistwillow", town.Key);
+            Assert.Equal("Tower_Mistwillow", town.Layout);
+            Assert.Same(town, Tower.Town("mistwillow"));
+            Assert.Equal(new[] { "daigo", "oolong", "mochi", "sumire" }, town.People.Select(p => p.Key));
+            Assert.Equal(3, town.People.Count(p => p.Chain != null));
+            Assert.Contains(town.People, p => p.Key == band.SigilAsker);
+            Assert.Equal("bellowsend", Tower.TownFor(50).Key);
+
+            var areas = Tower.AreasOf(6);
+            Assert.Equal(new[] { Tower.CastleTown, Tower.Gardens, Tower.Dojo, Tower.CastleWalls, Tower.Pagoda, Tower.Tenshu }, areas.Select(a => a.Layout));
+            Assert.All(areas, a => Assert.InRange(a.Steps.Length, 1, 2));
+            for (var step = 52; step <= 60; ++step) Assert.NotEqual(Tower.Get(step - 1).Layout, Tower.Get(step).Layout);
+            Assert.Equal(new[] { 60 }, Tower.AreaOf(60).Steps);
+            Assert.Equal("The Keep's Hall", Tower.AreaOf(60).Name);
+            Assert.True(Gates.HasRooms(Tower.Dojo) && Gates.HasRooms(Tower.Pagoda));
+            Assert.False(Gates.HasRooms(Tower.CastleTown) || Gates.HasRooms(Tower.Gardens) || Gates.HasRooms(Tower.CastleWalls) || Gates.HasRooms(Tower.Tenshu));
+
+            AssertOwnKinds(6, 675, 780);
+            Assert.True(Tower.Get(60).IsFloorBoss);
+            Assert.Equal(Tower.FloorBossGroup, Tower.BossGroup(Tower.Get(60)));
+            // the shogun's helpers are his samurai
+            Assert.Equal("moonblade-samurai", Tower.Get(60).Enemies[0].Id);
+
+            for (var seed = 0; seed < 40; ++seed)
+            {
+                var gate = Gates.Open(56, 760, new Random(seed), null, false);
+                Assert.Equal(6, gate.Floor);
+                Assert.Contains(gate.Layout, new[] { Tower.CastleTown, Tower.Gardens, Tower.Dojo, Tower.CastleWalls, Tower.Pagoda });
+                Assert.False(Tower.IsFloorBoss(gate.BossStep));
+            }
+
+            // every layout of the tower has its area name, and no two floors share a layout or a town
+            var layouts = Tower.Floors.GroupBy(p => p.Layout).ToList();
+            Assert.All(layouts, g => Assert.Single(g.Select(p => p.Floor).Distinct()));
+            Assert.All(layouts, g => Assert.False(Tower.AreaName(g.Key).StartsWith("Tower_") || Tower.AreaName(g.Key) == g.Key.Substring(6), g.Key));
+            var towns = Enumerable.Range(1, Tower.FloorCount).Select(f => Tower.TownFor(Tower.FirstStep(f)).Key).ToList();
+            Assert.Equal(towns.Count, towns.Distinct().Count());
+            // and no person's key is used in two towns (the game's talk lines are keyed by it)
+            var people = towns.SelectMany(k => Tower.Town(k).People).Select(p => p.Key).ToList();
+            Assert.Equal(people.Count, people.Distinct().Count());
         }
 
         // a floor's monsters are its own kinds (a kill of one never counts for a floor below), every kind an objective
