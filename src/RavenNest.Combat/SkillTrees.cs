@@ -1097,16 +1097,16 @@ namespace RavenNest.Combat
             Ending(SkillTree.Might, "blood-rage", "Blood Rage", "Berserker", "The closer to death, the harder the blows, and they feed you.", "LIFE_STEAL:3%;RAGE_POWER:25%", "brute-force", "rend");
             Ending(SkillTree.Might, "aftershock", "Aftershock", "Earthshaker", "The ground answers your blows.", "CROWD_CONTROL_DURATION:20%;AFTERSHOCK:70%", "cleave", "whirlwind");
 
-            Capstone(SkillTree.Precision, "perfect-form", "Perfect Form", "No wasted movement: more critical hits, and they hit much harder.", "CRIT_CHANCE:4%;CRIT_DAMAGE:20%", "disarm", "precision-strikes").Path = "Duelist";
+            Capstone(SkillTree.Precision, "perfect-form", "Perfect Form", "No wasted movement: more critical hits, and they hit much harder.", "CRIT_CHANCE:5%;CRIT_DAMAGE:25%", "disarm", "precision-strikes").Path = "Duelist";
             Ending(SkillTree.Precision, "first-blood", "First Blood", "Assassin", "The first cut is the deepest, and the blade is poisoned.", "FIRST_STRIKE:25%;POISON_ON_CRIT:4%", "sharp-edge", "precision-strikes");
             Ending(SkillTree.Precision, "flowing-steel", "Flowing Steel", "Blade Dancer", "One enemy, one rhythm: every hit comes sooner than the last.", "ATTACK_SPEED:5%;COMBO_SPEED:1%", "swift", "flurry");
 
-            Capstone(SkillTree.Marksman, "deadeye", "Deadeye", "You do not miss, and armor does not help them.", "RANGED_POWER_BONUS:12%;ARMOR_PENETRATION:15%", "snare", "rapid-fire");
-            Ending(SkillTree.Marksman, "clean-kill", "Clean Kill", "Sniper", "The first shot is the one that counts.", "CRIT_DAMAGE:30%;HEALTHY_DAMAGE:50%", "eagle-eye", "piercing-shot");
-            Ending(SkillTree.Marksman, "volley", "Volley", "Stormbow", "One arrow is never just one arrow.", "ATTACK_SPEED:10%;VOLLEY:100%", "multishot", "hunters-pace");
+            Capstone(SkillTree.Marksman, "deadeye", "Deadeye", "You do not miss, and armor does not help them.", "RANGED_POWER_BONUS:16%;ARMOR_PENETRATION:20%", "snare", "rapid-fire");
+            Ending(SkillTree.Marksman, "clean-kill", "Clean Kill", "Sniper", "The first shot is the one that counts.", "CRIT_DAMAGE:40%;HEALTHY_DAMAGE:60%", "eagle-eye", "piercing-shot");
+            Ending(SkillTree.Marksman, "volley", "Volley", "Stormbow", "One arrow is never just one arrow.", "ATTACK_SPEED:10%;VOLLEY:150%", "multishot", "hunters-pace");
 
             Capstone(SkillTree.Elements, "archmage", "Archmage", "The elements answer faster and harder.", "MAGIC_POWER_BONUS:12%;CAST_SPEED:8%", "meteor");
-            Ending(SkillTree.Elements, "wildfire", "Wildfire", "Pyromancer", "Your fires spread on their own.", "BURN_BONUS:150%;BURN_SPREAD:100%", "searing", "fireball");
+            Ending(SkillTree.Elements, "wildfire", "Wildfire", "Pyromancer", "Your fires spread on their own.", "BURN_BONUS:100%;BURN_SPREAD:100%", "searing", "fireball");
             Ending(SkillTree.Elements, "eye-of-the-storm", "Eye of the Storm", "Stormcaller", "Lightning jumps harder, and everything is ready sooner.", "LIGHTNING_JUMP_BONUS:30%;COOLDOWN_REDUCTION:10%", "chain-lightning", "unravel");
 
             Capstone(SkillTree.Vitality, "undying", "Undying", "Much more health, and it keeps coming back.", "MAX_HEALTH_BONUS:10%;COMBAT_REGEN:0.6%", "iron-skin");

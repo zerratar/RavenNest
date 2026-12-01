@@ -90,8 +90,8 @@ namespace RavenNest.Combat.Tests
                 ("unbreakable", "DAMAGE_REDUCTION:6%;THREAT:25%", new[] { "rally", "last-stand" }),
                 ("miracle-worker", "HEALING_POWER_BONUS:15%;HEAL_SHIELD:10%", new[] { "sanctuary", "smite" }),
                 ("colossus", "MELEE_POWER_BONUS:12%;EXECUTE_DAMAGE:10%", new[] { "leap", "titan" }),
-                ("perfect-form", "CRIT_CHANCE:4%;CRIT_DAMAGE:20%", new[] { "disarm", "precision-strikes" }),
-                ("deadeye", "RANGED_POWER_BONUS:12%;ARMOR_PENETRATION:15%", new[] { "snare", "rapid-fire" }),
+                ("perfect-form", "CRIT_CHANCE:5%;CRIT_DAMAGE:25%", new[] { "disarm", "precision-strikes" }),
+                ("deadeye", "RANGED_POWER_BONUS:16%;ARMOR_PENETRATION:20%", new[] { "snare", "rapid-fire" }),
                 ("archmage", "MAGIC_POWER_BONUS:12%;CAST_SPEED:8%", new[] { "meteor" }),
                 ("undying", "MAX_HEALTH_BONUS:10%;COMBAT_REGEN:0.6%", new[] { "iron-skin" }),
                 ("legend-of-the-hunt", "BOSS_DAMAGE:10%;LOOT_LUCK:5%", new[] { "apex-predator" }),
@@ -376,12 +376,12 @@ namespace RavenNest.Combat.Tests
         public void Volley_every_third_shot_hits_a_second_enemy_for_its_share()
         {
             var bow = Fighter(SkillTrees.Get("volley").Passive);
-            Assert.Equal(1.0, bow.Volley, 6);
+            Assert.Equal(1.5, bow.Volley, 6);
             Assert.Equal(1.10, bow.AttackSpeed, 6);
             var state = new PathState();
             var hit = new AttackResult { Hit = true, Total = 500 };
             var seconds = Enumerable.Range(1, 9).Select(_ => PathRules.After(state, bow, AttackStyle.Ranged, "a", hit, true).Second).ToList();
-            Assert.Equal(new[] { 0, 0, 500, 0, 0, 500, 0, 0, 500 }, seconds);
+            Assert.Equal(new[] { 0, 0, 750, 0, 0, 750, 0, 0, 750 }, seconds);
             Assert.Equal(0, PathRules.After(new PathState { Shots = 2 }, bow, AttackStyle.Melee, "a", hit, true).Second);
         }
 
@@ -477,8 +477,8 @@ namespace RavenNest.Combat.Tests
         public void Clean_Kill_hits_the_healthy_harder()
         {
             var sniper = Fighter(SkillTrees.Get("clean-kill").Passive);
-            Assert.Equal(0.50, sniper.HealthyDamage, 6);
-            Assert.Equal(CombatMath.BaseCritDamage + 0.30, sniper.CritDamage, 6);
+            Assert.Equal(0.60, sniper.HealthyDamage, 6);
+            Assert.Equal(CombatMath.BaseCritDamage + 0.40, sniper.CritDamage, 6);
             var roll = new Fixed(0.3);
             var enemy = Enemy();
             var healthy = CombatMath.Attack(sniper, AttackStyle.Ranged, enemy, roll).Total;
@@ -486,7 +486,7 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(healthy, CombatMath.Attack(sniper, AttackStyle.Ranged, enemy, roll).Total);
             enemy.CurrentHealthShare = 0.8;
             var hurt = CombatMath.Attack(sniper, AttackStyle.Ranged, enemy, roll).Total;
-            Assert.InRange(healthy / (double)hurt, 1.49, 1.51);
+            Assert.InRange(healthy / (double)hurt, 1.59, 1.61);
             Assert.Equal(hurt, CombatMath.Attack(Fighter(), AttackStyle.Ranged, Enemy(), roll).Total);
         }
 
@@ -494,7 +494,7 @@ namespace RavenNest.Combat.Tests
         public void Wildfire_burns_harder_and_a_dead_enemys_burn_moves_on()
         {
             var pyro = Fighter(SkillTrees.Get("wildfire").Passive);
-            Assert.Equal(1.50, pyro.BurnBonus, 6);
+            Assert.Equal(1.00, pyro.BurnBonus, 6);
             Assert.True(pyro.BurnSpread > 0);
             var dead = new StatusEffectSet();
             dead.Burn(50, ElementRules.BurnSeconds);

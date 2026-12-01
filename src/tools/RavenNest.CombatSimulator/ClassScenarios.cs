@@ -47,8 +47,19 @@ namespace RavenNest.CombatSimulator
         {
             ("one", s => { s.Health = 0.9; s.Offence = 0.25; }),
             ("pack of 4", s => { s.Pack = 4; s.Health = 0.9; s.Offence = 0.25; }),
-            ("boss", s => { s.Boss = true; s.BossPool = 1e12; s.Health = 0.9; s.Offence = 1; }),
+            ("boss", s => { s.Boss = true; s.Health = 0.9; s.Offence = 1; }),
         };
+
+        /// <summary>
+        ///     A boss's pool: what this class's build without an ending deals in 90 s, then the next boss. (Until the
+        ///     second pass on the endings the boss here was endless: it never fell under 80% of its health, so Clean
+        ///     Kill's bonus on the healthy counted for the whole fight and nobody's bonus on the low ever did.)
+        /// </summary>
+        private static double BossPool(GearPicker gear, Class c, string nodes, string loadout, double arrival, int runs)
+        {
+            var probe = new PathScenarios.Setup { Name = "probe", Style = c.Style, Build = nodes.Length == 0 ? new SkillBuild() : PathScenarios.Build(nodes, loadout, null), Boss = true, BossPool = 1e12, Health = 0.9, Offence = 1, Arrival = arrival, FirstArrival = arrival };
+            return PathScenarios.Fight(gear, probe, Math.Max(8, runs / 4), 7).Damage / probe.Seconds * 90;
+        }
 
         // the walk to the next enemy: a blade has to get there (the tables' 2 s), a bow or staff is in reach almost at once
         private const double MeleeWalk = 2.0;
@@ -124,6 +135,8 @@ namespace RavenNest.CombatSimulator
                                 marks[i] = withBuild && CostOf(nodes) > SkillTrees.EarnedPoints(level * 8) ? "*" : " ";
                                 var endings = withBuild && level >= SkillTrees.TierLevels[4] && !c.Also.HasValue ? SkillTrees.Capstones(c.Tree).Select(n => n.Id).ToArray() : new string[] { null };
                                 var best = 0.0;
+                                var walk = reach && c.Style != AttackStyle.Melee ? RangedWalk : MeleeWalk;
+                                var pool = fightName == "boss" ? BossPool(gear, c, nodes, loadout, walk, runs) : 0;
                                 foreach (var ending in endings)
                                 {
                                     var setup = new PathScenarios.Setup
@@ -132,7 +145,8 @@ namespace RavenNest.CombatSimulator
                                         Build = nodes.Length == 0 ? new SkillBuild() : PathScenarios.Build(nodes, loadout, ending),
                                     };
                                     shape(setup);
-                                    setup.Arrival = reach && c.Style != AttackStyle.Melee ? RangedWalk : MeleeWalk;
+                                    setup.BossPool = pool;
+                                    setup.Arrival = walk;
                                     setup.FirstArrival = reach ? setup.Arrival : 0;
                                     best = Math.Max(best, PathScenarios.Fight(gear, setup, runs, 11).Damage / setup.Seconds);
                                 }
@@ -145,6 +159,103 @@ namespace RavenNest.CombatSimulator
                 }
             }
             PathScenarios.Level = 999;
+        }
+
+        // ---- the endings, class against class ---------------------------------------------------------------------------
+
+        /// <summary>
+        ///     endings [runs] [pack=N] [id=STATS] [skill.Amount=...]: every ending of the four damage trees at 500, 750
+        ///     and 999 (mastered there), each class alone with reach counted: damage per second, what the ending adds
+        ///     to its own build ("+"), and where it stands against Might's best ending in the same fight ("vs").
+        ///     "wildfire=BURN_BONUS:100%;BURN_SPREAD:100%" tries other numbers for an ending; "levels=500,999" other
+        ///     levels; "sync=400": the fight at that level (kit, enemies, the tower's level sync) with the build of the
+        ///     real level; "only=magic" one class.
+        /// </summary>
+        public static void Endings(GearPicker allGear, int runs, string[] options)
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var pack = 6;
+            var sync = 0;
+            var levels = new[] { 500, 750, 999 };
+            string only = null;
+            foreach (var o in options)
+            {
+                var eq = o.IndexOf('=');
+                if (eq < 0) continue;
+                var key = o.Substring(0, eq);
+                var text = o.Substring(eq + 1);
+                if (key == "pack") { pack = int.Parse(text); continue; }
+                if (key == "sync") { sync = int.Parse(text); continue; }
+                if (key == "only") { only = text; continue; }
+                if (key == "levels") { levels = text.Split(',').Select(int.Parse).ToArray(); continue; }
+                var dot = key.IndexOf('.');
+                var node = SkillTrees.Get(dot > 0 ? key.Substring(0, dot) : key);
+                if (node == null) { Console.WriteLine("Unknown: " + o); continue; }
+                if (dot < 0) { node.Passive = text; Console.WriteLine("Trying " + node.Name + ": " + text); continue; }
+                var value = double.Parse(text, inv);
+                switch (key.Substring(dot + 1).ToLowerInvariant())
+                {
+                    case "maxtargets": node.Active.MaxTargets = (int)value; break;
+                    case "cooldown": node.Active.Cooldown = value; break;
+                    case "amount": node.Active.Effects[0].Amount = value; break;
+                    default: Console.WriteLine("Unknown: " + o); continue;
+                }
+                Console.WriteLine("Trying " + o);
+            }
+            var fights = new (string name, Action<PathScenarios.Setup> shape)[]
+            {
+                Fights[0],
+                ("pack of " + pack, s => { s.Pack = pack; s.Health = 0.9; s.Offence = 0.25; }),
+                Fights[2],
+            };
+            var gear = allGear.Standard();
+            // (Might always: it is what the others are measured against)
+            var classes = Classes.Where((c, i) => i == 0 || only == null || c.Name.IndexOf(only, StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
+            Console.WriteLine($"The endings, class against class: damage per second, {runs} runs, reach counted. '+': over the same build with no ending. 'vs': against Might's best ending in that fight.");
+            foreach (var level in levels)
+            {
+                PathScenarios.Level = sync > 0 ? Math.Min(sync, level) : level;
+                PathScenarios.SkillLevel = level;
+                Console.WriteLine();
+                Console.WriteLine($"LEVEL {level}" + (sync > 0 && sync < level ? " synced to " + sync : "") + (level >= SkillTrees.MasteryLevel ? " (mastered: the ending's numbers x" + (1 + SkillTrees.MasteryBonus).ToString("0.00") + ")" : ""));
+                Console.WriteLine($"  {"",-44}" + string.Join("", fights.Select(f => $"{f.name,26}")));
+                var rows = new List<(string name, double[] dps, double[] plus)>();
+                foreach (var c in classes)
+                {
+                    var (nodes, loadout) = Open(c, level);
+                    var walk = c.Style != AttackStyle.Melee ? RangedWalk : MeleeWalk;
+                    var pool = BossPool(gear, c, nodes, loadout, walk, runs);
+                    var none = new double[fights.Length];
+                    // a fighter with both melee trees has an ending of each: every pair
+                    var ids = new List<string> { null };
+                    if (c.Also.HasValue)
+                        foreach (var a in SkillTrees.Capstones(c.Tree)) foreach (var b in SkillTrees.Capstones(c.Also.Value)) ids.Add(a.Id + ":1;" + b.Id);
+                    else ids.AddRange(SkillTrees.Capstones(c.Tree).Select(n => n.Id));
+                    foreach (var id in ids)
+                    {
+                        var dps = new double[fights.Length];
+                        for (var f = 0; f < fights.Length; f++)
+                        {
+                            var setup = new PathScenarios.Setup { Name = c.Name, Style = c.Style, Build = PathScenarios.Build(nodes, loadout, id) };
+                            fights[f].shape(setup);
+                            if (setup.Boss) setup.BossPool = pool;
+                            setup.Arrival = walk;
+                            setup.FirstArrival = setup.Arrival;
+                            dps[f] = PathScenarios.Fight(gear, setup, runs, 11).Damage / setup.Seconds;
+                        }
+                        if (id == null) none = dps;
+                        var label = id == null ? c.Name + ", no ending (" + CostOf(nodes) + " points)" : "  " + string.Join(" + ", id.Replace(":1", "").Split(';').Select(x => SkillTrees.Get(x).Name));
+                        rows.Add((label, dps, dps.Select((d, f) => d / Math.Max(1, none[f])).ToArray()));
+                    }
+                }
+                // Might's best ending in each fight (rows 1 to 3)
+                var best = Enumerable.Range(0, fights.Length).Select(f => rows.Skip(1).Take(3).Max(r => r.dps[f])).ToArray();
+                foreach (var (name, dps, plus) in rows)
+                    Console.WriteLine($"  {name,-44}" + string.Join("", dps.Select((d, f) => $"{d,8:0} +{(plus[f] - 1) * 100,3:0}% vs {d / best[f],4:0.00}  ")));
+            }
+            PathScenarios.Level = 999;
+            PathScenarios.SkillLevel = 0;
         }
 
         // ---- reach in a crowd -----------------------------------------------------------------------------------------

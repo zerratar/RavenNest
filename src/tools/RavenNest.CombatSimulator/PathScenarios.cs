@@ -27,6 +27,8 @@ namespace RavenNest.CombatSimulator
     {
         // (not a constant: the class comparison runs the same fights at other levels, ClassScenarios)
         internal static int Level = 999;
+        /// <summary>The level of the player's skills for its build (mastery at 999) when it is not <see cref="Level"/>: a veteran synced down to a tower part's level. 0: the same.</summary>
+        internal static int SkillLevel;
         private const double Seconds = 300;
         private const double Swing = 1.5;
         private const double EnemySwing = 2.0;
@@ -96,7 +98,10 @@ namespace RavenNest.CombatSimulator
         {
             var text = nodes + (capstone != null ? ";" + capstone + ":1" : "") + "|" + loadout;
             var build = SkillBuild.Parse(text);
-            if (capstone != null && !build.Has(capstone)) throw new InvalidOperationException(capstone + " is not in the build");
+            // (an ending, or two of different trees as "a:1;b")
+            if (capstone != null)
+                foreach (var id in capstone.Split(';'))
+                    if (!build.Has(id.Split(':')[0])) throw new InvalidOperationException(id + " is not in the build");
             return build;
         }
 
@@ -325,7 +330,7 @@ namespace RavenNest.CombatSimulator
             s.Accuracy = style == AttackStyle.Ranged ? kit.RangedAim : style == AttackStyle.Magic ? kit.MagicAim : kit.WeaponAim;
             kit.ApplyExtras(sheet);
             // (with the levels: an ending is mastered when its tree's skill is at 999)
-            build?.Passives(false, _ => Level).ApplyExtras(sheet, null);
+            build?.Passives(false, _ => SkillLevel > 0 ? SkillLevel : Level).ApplyExtras(sheet, null);
             return sheet;
         }
 

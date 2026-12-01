@@ -130,6 +130,10 @@ namespace RavenNest.CombatSimulator
                     // the styles against each other, alone: damage per second by level, with and without their tree, with and without reach
                     ClassScenarios.Run(gear, args.Length > 1 && int.TryParse(args[1], out var cr) ? cr : 60, args.Skip(2).ToArray());
                     return 0;
+                case "endings":
+                    // every ending of the four damage trees, class against class, at 500, 750 and 999
+                    ClassScenarios.Endings(gear, args.Length > 1 && int.TryParse(args[1], out var er) ? er : 40, args.Skip(2).ToArray());
+                    return 0;
                 case "crowd":
                     // what reach alone does to each style's share of the damage in a crowd
                     ClassScenarios.Crowd(gear, args.Length > 1 && int.TryParse(args[1], out var cw) ? cw : 20);

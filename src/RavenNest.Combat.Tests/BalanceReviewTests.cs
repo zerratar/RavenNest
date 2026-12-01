@@ -120,6 +120,36 @@ namespace RavenNest.Combat.Tests
         }
 
         [Fact]
+        public void The_endings_second_pass()
+        {
+            // (the game's docs/balance-review-2026-12.md, section 10) the bow's three endings are stronger: an archer
+            // has one damage tree where a fighter has two, and with them stood a tenth under a mage everywhere
+            GearStats Of(string id) => GearStats.Parse(SkillTrees.Get(id).Passive);
+            Assert.Equal(0.16, Of("deadeye")[GearStat.RangedPowerBonus], 6);
+            Assert.Equal(0.20, Of("deadeye")[GearStat.ArmorPenetration], 6);
+            Assert.Equal(0.60, Of("clean-kill")[GearStat.HealthyDamage], 6);
+            Assert.Equal(0.40, Of("clean-kill")[GearStat.CritDamage], 6);
+            Assert.Equal(1.50, Of("volley")[GearStat.Volley], 6);
+            // a mastered Deadeye with Piercing Shot stays within the most armor a blow can ignore
+            Assert.True(0.20 * (1 + SkillTrees.MasteryBonus) + 0.5 <= CombatMath.MaxArmorPenetration + 1e-9);
+            // every third shot's second arrow is the shot and a half
+            var state = new PathState();
+            var archer = new CombatSheet { IsPlayer = true };
+            Of("volley").ApplyExtras(archer, null);
+            var target = new object();
+            PathBlow blow = default;
+            for (var i = 0; i < PathRules.VolleyEvery; i++)
+                blow = PathRules.After(state, archer, AttackStyle.Ranged, target, new AttackResult { Hit = true, Total = 100 }, true, i);
+            Assert.Equal(150, blow.Second);
+            // Wildfire's burns: twice as strong, not two and a half times (it ran away in packs at the top)
+            Assert.Equal(1.00, Of("wildfire")[GearStat.BurnBonus], 6);
+            Assert.Equal(1.00, Of("wildfire")[GearStat.BurnSpread], 6);
+            // Perfect Form a little up: it was the best of its three nowhere
+            Assert.Equal(0.05, Of("perfect-form")[GearStat.CritChance], 6);
+            Assert.Equal(0.25, Of("perfect-form")[GearStat.CritDamage], 6);
+        }
+
+        [Fact]
         public void A_legendary_is_found_at_666_and_grows_with_its_wearer()
         {
             Assert.Equal(666, Legendary.RequiredLevel);
