@@ -39,8 +39,9 @@
             with players made stronger by their skill trees and gems, its monsters and guardians have more health, a
             guardian calls more helpers and hits a little harder; a smaller group meets a smaller fight. The first floor
             follows the group only a little, every floor above it more.
-            A boss attempt lasts at most @(Tower.BossTimeLimitSeconds / 60) minutes. Whoever falls is out of the attempt;
-            if everyone falls, the stream regroups for @(Tower.BossRetrySeconds / 60) minutes before the next try.
+            A boss attempt lasts at most @(Tower.BossTimeLimitSeconds / 60) minutes. Whoever is knocked out
+            recovers by the entrance and comes back into the fight; if everyone is down at once, the stream regroups
+            for @(Tower.BossRetrySeconds / 60) minutes before the next try.
             Whoever lands the last blow on a floor boss earns a title.
             A floor, and each of its parts, stays a mystery until some stream reaches it.
             <b>Climbing pays:</b> on a part your combat skills and Healing never earn less than they would on your
@@ -49,11 +50,25 @@
             The towns pay what your island does.
         </p>
         <p class="rf-tower__rules">
-            <b>In chat:</b> <b>!tower</b> goes in, <b>!tower info</b> says where the stream is, <b>!tower boss</b> challenges
+            <b>In chat:</b> <b>!tower</b> goes in, <b>!tower info</b> says where the stream is (and what the floor's
+            monsters strike with, how much of that resistance you have, and what they are weak to), <b>!tower boss</b> challenges
             the guardian, <b>!tower climb</b> goes on up from the town, <b>!tower town</b> goes to the floor's town,
             <b>!tower part 3</b> takes you to a part already cleared to train there (<b>!tower 1-3</b> names the floor
             too, <b>!tower floor 1</b> goes to a floor's latest part), <b>!tower leave</b> takes only you out and
             <b>!tower close</b> ends the climb for now.
+        </p>
+        <p class="rf-tower__rules">
+            <b>Every floor has its element:</b> its monsters strike with it, so resistance to it helps there, and they
+            are weak to another. Each floor below says which, and the game tells chat when your stream reaches a new
+            floor. Every fifth part, and each floor boss's part, also asks for the floor's sigils, which the gates
+            your stream clears bring back (<b>!dungeon</b>).
+            <b>Beaten bosses come back:</b> every boss your stream has beaten returns after a while, 30 minutes for a
+            mini boss, an hour for the boss of every fifth part, two hours for a floor boss. Go to its part and use
+            <b>!tower boss</b> to fight it again; the climb stays where it is. A boss fought again pays less than the
+            first clear. A Tower Boss Scroll (<b>!tower scroll</b>) calls every beaten boss back at once.
+            Every won boss fight is timed: <b>!tower records</b> shows your stream's fastest kills beside the world's.
+            <b>!auto tower on</b> sends your character in by itself whenever someone in the stream climbs.
+            Beating a floor's boss also gives the streamer's village keepsakes from that floor to build with.
         </p>
         <p class="rf-tower__rules">
             <b>Cleared parts stay open:</b> once your stream has cleared a part, any player can go back there to train,
@@ -62,8 +77,7 @@
             climb. Up to three parts are open at once: the climb's, and two more that whoever asks first opens; a part
             nobody is on closes again after a while. The streamer or a vote can still take the climbing group along with
             <b>!tower all part 3</b>, and back with <b>!tower all</b> (players on a part of their own stay there).
-            <b>!tower boss now</b> lets the streamer or a moderator skip a boss countdown. In a boss fight a knocked
-            out player recovers by the entrance and comes back into the fight. <b>!tower map</b> shows the floor's map in the game.
+            <b>!tower boss now</b> lets the streamer or a moderator skip a boss countdown. <b>!tower map</b> shows the floor's map in the game.
             <b>A small stream is not a slow one:</b> a monster defeated counts for more toward a part's objectives when
             few players are on the part and for less when many are, so two players need well under twice the time of
             five, and thirty are fast without being done in minutes.
