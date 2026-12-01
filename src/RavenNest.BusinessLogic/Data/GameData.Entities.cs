@@ -340,7 +340,7 @@ namespace RavenNest.BusinessLogic.Data
                         .SetStats(armor: 34, weaponAim: 56, weaponPower: 56, rangedAim: 56, rangedPower: 56, magicAim: 56, magicPower: 56),
                     WicksGhostlight = GetOrCreateItem(i, "Wicks Ghostlight", "A drop of ghostfire in a glass bead on a cord, lit by Wick the lamplighter. It never goes out and it never warms.", ItemCategory.Amulet, ItemType.Amulet)
                         .SetStats(armor: 38, weaponAim: 56, weaponPower: 56, rangedAim: 56, rangedPower: 56, magicAim: 56, magicPower: 56),
-                    LuckyWhisker = GetOrCreateItem(i, "Lucky Whisker", "One of Whiskers' whiskers, shed at some point in the last two hundred years. Little Dot says it is lucky. Whiskers says nothing.", ItemCategory.QuestItem, ItemType.None),
+                    LuckyWhisker = GetOrCreateItem(i, "Lucky Whisker", "One of Mittens' whiskers, shed at some point in the last two hundred years. Little Dot says it is lucky. Mittens says nothing.", ItemCategory.QuestItem, ItemType.None),
 
                     RaidScroll = GetOrCreateItem(i, "Raid Scroll", "A scroll that allows you to instantanously start and enter a raid.", ItemCategory.Scroll, ItemType.Scroll),
 

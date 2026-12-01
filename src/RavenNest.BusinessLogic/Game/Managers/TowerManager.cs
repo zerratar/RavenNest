@@ -79,6 +79,28 @@ namespace RavenNest.BusinessLogic.Game
         }
 
         /// <summary>
+        ///     Development only (TowerController.DevStep, which answers on a Development server alone): the calling
+        ///     stream's climb put on a step with that part's progress cleared, so a floor can be played without
+        ///     climbing to it. Nothing is paid and no clear is recorded.
+        /// </summary>
+        public TowerState DevSetStep(SessionToken token, int step)
+        {
+            var session = gameData.GetSession(token.SessionId);
+            if (session == null) return null;
+            lock (mutex)
+            {
+                var tower = GetOrCreate(session.UserId);
+                tower.Floor = Math.Max(1, Math.Min(Tower.TopFloor, step));
+                tower.Progress = null;
+                tower.Attempts = 0;
+                gathered.Remove(tower.Id);
+                gatherers.Remove(tower.Id);
+                tower.Updated = DateTime.UtcNow;
+            }
+            return State(session.UserId);
+        }
+
+        /// <summary>
         ///     What happened on the stream's part since the game's last report, as counts ("defeat-hall-goblin:3;kills:5;
         ///     find-boots:1;heads:500"): kills per kill objective, every kill (gather objectives count them too), hidden
         ///     things found, and the heads that were on the part as the kills fell. Each kill is worth more with few

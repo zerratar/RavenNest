@@ -105,7 +105,7 @@ namespace RavenNest.Combat
                 {
                     new TowerNpc { Key = "morrow", Name = "Mayor Morrow", Role = "Mayor of the quarter, dead two hundred years and still in office", Chain = "mayor" },
                     new TowerNpc { Key = "wick", Name = "Wick", Role = "Lamplighter of the ghostfire lanterns", Chain = "lanterns" },
-                    new TowerNpc { Key = "dot", Name = "Little Dot", Role = "A ghost girl whose cat is still alive", Chain = "whiskers" },
+                    new TowerNpc { Key = "dot", Name = "Little Dot", Role = "A ghost girl whose cat is still alive", Chain = "mittens" },
                     new TowerNpc { Key = "barnaby", Name = "Barnaby Stillwater", Role = "Keeper of the Last Rest inn" },
                 },
             },
@@ -784,7 +784,7 @@ namespace RavenNest.Combat
                 Part(36, "The Siege Pasture", "Somebody kept cows inside the walls to last out the siege. The siege ended. The cows did not.",
                     new[] { spectralCow, dustBunny }, Defeat(spectralCow, 380), Defeat(dustBunny, 305),
                     new TowerBoss { Name = "The Boo-tant", Model = "home-cow", Scale = 3.5f, Family = EnemyFamily.Beast, Edge = 1.05, Element = Element.Fire, ElementShare = 0.6, SpitEvery = 4, Line = "BOOOOO. Moo." },
-                    Find("saucers", "Milk Saucer", "Milk Saucers", 4, "dot", "Little Dot puts out a saucer of milk for Whiskers every night. Ghost cows cannot drink, yet every saucer in the pasture is empty by morning. She wants them back to fill again.")),
+                    Find("saucers", "Milk Saucer", "Milk Saucers", 4, "dot", "Little Dot puts out a saucer of milk for Mittens every night. Ghost cows cannot drink, yet every saucer in the pasture is empty by morning. She wants them back to fill again.")),
                 Part(37, "The Question Rooms", "Below the cells the Inquisition kept its offices. It is still taking appointments.",
                     new[] { ashInquisitor, chainedCorpse }, Defeat(ashInquisitor, 320), Defeat(chainedCorpse, 260),
                     new TowerBoss { Name = "Grand Inquisitor Vane", Model = "df-inquisitor", Scale = 2.3f, Family = EnemyFamily.Humanoid, Edge = 1.3, Style = AttackStyle.Magic, PowerScale = 0.7, ElementShare = 0.5, Element = Element.Fire, SpitEvery = 4, AddsAt = new[] { 0.66, 0.33 }, Line = "Confess. It does not matter to what." },

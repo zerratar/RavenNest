@@ -43,6 +43,20 @@ namespace RavenNest.Controllers
             return tower.GetState(token);
         }
 
+        /// <summary>
+        ///     Development only: puts the calling stream's climb on a step (the game's tests of a floor nobody has
+        ///     climbed to). Any server that is not running as Development answers nothing and changes nothing.
+        /// </summary>
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [HttpPost("{floor}/dev-step")]
+        public TowerState DevStep(int floor)
+        {
+            if (!string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "Development", StringComparison.OrdinalIgnoreCase)) return null;
+            var token = GetSessionToken();
+            AssertSessionTokenValidity(token);
+            return tower.DevSetStep(token, floor);
+        }
+
         /// <summary>The stream's best climbers, for the stone and the statue at the tower's foot in the main world.</summary>
         [ApiExplorerSettings(IgnoreApi = true)]
         [HttpGet("climbers")]

@@ -320,10 +320,10 @@ namespace RavenNest.BusinessLogic.Game
                 },
             },
 
-            // Little Dot is a ghost. Her cat Whiskers is not. She is sure he is lost. He is asleep on her bed.
+            // Little Dot is a ghost. Her cat Mittens is not. She is sure he is lost. He is asleep on her bed.
             new Chain
             {
-                Key = "whiskers", Town = "lingerwick", RewardSkill = Skill.Taming, RewardItem = "Lucky Whisker",
+                Key = "mittens", Town = "lingerwick", RewardSkill = Skill.Taming, RewardItem = "Lucky Whisker",
                 Steps = new[]
                 {
                     TowerKill("dust-bunny", 30),
