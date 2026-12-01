@@ -60,10 +60,11 @@ namespace RavenNest.Combat
         public const double TrophyChance = 0.05;
 
         /// <summary>
-        ///     The chance each player who fought finds a Tower Boss Scroll, on any won boss fight: a stream that fights a
-        ///     lot sees one now and then, so the grind feeds itself a little.
+        ///     The chance a won boss fight leaves a Tower Boss Scroll, with one of those who fought: one roll for the
+        ///     fight, whatever the crowd (the owner, 2026-12-01; it was 3% for each player). A stream that fights a lot
+        ///     sees one about every ten fights, so the grind feeds itself a little.
         /// </summary>
-        public const double ScrollChance = 0.03;
+        public const double ScrollChance = 0.10;
 
         /// <summary>The scroll's name, as the server makes the item and the game looks for it.</summary>
         public const string ScrollName = "Tower Boss Scroll";

@@ -118,22 +118,23 @@ namespace RavenNest.BusinessLogic.Game
         }
 
         /// <summary>
-        ///     A Tower Boss Scroll found after a won tower boss fight (RavenNest.Combat.TowerRepeat.ScrollChance): each
-        ///     character who fought has the chance of one.
+        ///     A Tower Boss Scroll found after a won tower boss fight (RavenNest.Combat.TowerRepeat.ScrollChance): one
+        ///     roll for the fight, whatever the crowd, and one of those who fought finds it. It was a roll for each
+        ///     character; since a scroll calls back every beaten boss, a crowd of thirty then found about one a fight
+        ///     and the bosses' waits never applied to a big stream (the owner, 2026-12-01).
         /// </summary>
         public EventItemReward[] RollTowerScrolls(DataModels.GameSession gameSession, Guid[] characters, double chance)
         {
             var rewards = new List<EventItemReward>();
             var scroll = gameData.GetKnownItems().TowerBossScroll;
             if (gameSession == null || characters == null || scroll == null) return rewards.ToArray();
+            if (Random.Shared.NextDouble() >= chance) return rewards.ToArray();
             var sessionCharacters = gameData.GetActiveSessionCharacters(gameSession);
-            foreach (var id in characters.Distinct())
-            {
-                var character = sessionCharacters.FirstOrDefault(x => x.Id == id);
-                if (character == null || Random.Shared.NextDouble() >= chance) continue;
-                var stack = inventoryProvider.Get(character.Id).AddItem(scroll.Id, 1).FirstOrDefault();
-                if (stack != null) rewards.Add(new EventItemReward { Amount = 1, CharacterId = character.Id, ItemId = scroll.Id, InventoryItemId = stack.Id });
-            }
+            var fought = characters.Distinct().Select(id => sessionCharacters.FirstOrDefault(x => x.Id == id)).Where(x => x != null).ToList();
+            if (fought.Count == 0) return rewards.ToArray();
+            var finder = fought[Random.Shared.Next(fought.Count)];
+            var stack = inventoryProvider.Get(finder.Id).AddItem(scroll.Id, 1).FirstOrDefault();
+            if (stack != null) rewards.Add(new EventItemReward { Amount = 1, CharacterId = finder.Id, ItemId = scroll.Id, InventoryItemId = stack.Id });
             return rewards.ToArray();
         }
 
