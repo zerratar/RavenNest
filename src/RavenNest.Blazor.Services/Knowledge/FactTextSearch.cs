@@ -36,18 +36,25 @@ namespace RavenNest.Blazor.Services.Knowledge
         ///     knowledge base ends up confidently answering a question nobody asked, and how a real
         ///     gap stops being recorded as a miss. Every word here is one a player types in almost
         ///     every question, so matching on it says nothing about relevance.
+        ///
+        ///     <para>
+        ///     "get", "make", "work" and "need" are not here although they are in nearly every
+        ///     question too. They are what tells "how do I get a pet" from "what do pets do", the
+        ///     facts are titled the way people ask, and BM25 already counts a word for little when
+        ///     it is in many facts.
+        ///     </para>
         /// </remarks>
         private static readonly HashSet<string> Ignored = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "the", "a", "an", "and", "or", "to", "of", "in", "on", "for", "is", "it", "its", "my", "i", "im", "me", "you",
             "your", "yours", "with", "this", "that", "these", "those", "be", "been", "was", "were", "are", "at", "as", "but",
             "if", "when", "while", "after", "before", "then", "so", "do", "does", "did", "have", "has", "had", "having",
-            "not", "no", "can", "could", "would", "should", "will", "shall", "may", "just", "get", "got", "from", "by",
+            "not", "no", "can", "could", "would", "should", "will", "shall", "may", "just", "from", "by",
             "any", "some", "there", "here", "what", "how", "why", "where", "who", "which", "anyone", "someone", "know",
             "please", "help", "thanks", "thank", "hi", "hey", "hello", "also", "still", "again", "now", "all", "one",
-            "out", "up", "into", "about", "really", "actually", "hell", "tell", "explain", "mean", "means", "make", "made",
-            "work", "works", "working", "thing", "things", "stuff", "game", "ravenfall", "we", "they", "he", "she", "them",
-            "am", "dont", "doesnt", "cant", "isnt", "whats", "hows", "ive", "need", "want", "way", "much", "many",
+            "out", "up", "into", "about", "really", "actually", "hell", "tell", "explain", "mean", "means",
+            "thing", "things", "stuff", "game", "ravenfall", "we", "they", "he", "she", "them",
+            "am", "dont", "doesnt", "cant", "isnt", "whats", "hows", "ive", "want", "way", "much", "many",
         };
 
         /// <summary>The search words of a text, in order. Duplicates are kept: how often a word appears counts.</summary>
@@ -124,14 +131,22 @@ namespace RavenNest.Blazor.Services.Knowledge
     ///     Copied from Codsworth alongside <see cref="FactWords"/>. Scores are scaled to 0 to 1 by
     ///     how much of the question a document covers, so one threshold can say "this is not an
     ///     answer" whatever the question was.
+    ///
+    ///     <para>
+    ///     One addition: a document can name its title, and the more of the question's words are
+    ///     in the title, the higher it ranks among the documents that passed. Repeating the title
+    ///     in the text is not enough for that, because BM25 deliberately counts the fifth mention
+    ///     of a word for little, so a long text that says "pet" twenty times outranked the fact
+    ///     titled "How do I get a battle pet?". The score a caller sees is not changed by it.
+    ///     </para>
     /// </remarks>
     public sealed class Bm25Index<T>
     {
         private const double K1 = 1.2;
         private const double B = 0.75;
 
-        private readonly List<(T Item, Dictionary<string, int> Terms, int Length)> docs =
-            new List<(T, Dictionary<string, int>, int)>();
+        private readonly List<(T Item, Dictionary<string, int> Terms, int Length, HashSet<string> Title)> docs =
+            new List<(T, Dictionary<string, int>, int, HashSet<string>)>();
 
         private readonly Dictionary<string, int> documentFrequency = new Dictionary<string, int>(StringComparer.Ordinal);
         private readonly double averageLength;
@@ -141,7 +156,8 @@ namespace RavenNest.Blazor.Services.Knowledge
         ///     The searchable text of a document. Repeat a field to weigh it more (the title three
         ///     times, say).
         /// </param>
-        public Bm25Index(IEnumerable<T> items, Func<T, string> text)
+        /// <param name="title">The document's title, or null when documents have none.</param>
+        public Bm25Index(IEnumerable<T> items, Func<T, string> text, Func<T, string> title = null)
         {
             foreach (var item in items)
             {
@@ -155,7 +171,11 @@ namespace RavenNest.Blazor.Services.Knowledge
                     documentFrequency[term] = documentFrequency.GetValueOrDefault(term) + 1;
                 }
 
-                docs.Add((item, terms, tokens.Count));
+                var titleTerms = title == null
+                    ? new HashSet<string>(StringComparer.Ordinal)
+                    : new HashSet<string>(FactWords.Tokenize(title(item)), StringComparer.Ordinal);
+
+                docs.Add((item, terms, tokens.Count, titleTerms));
             }
 
             averageLength = docs.Count == 0 ? 1 : Math.Max(1, docs.Average(x => (double)x.Length));
@@ -179,16 +199,18 @@ namespace RavenNest.Blazor.Services.Knowledge
 
             var ranked = new List<(T Item, double Score, double Rank)>();
 
-            foreach (var (item, terms, length) in docs)
+            foreach (var (item, terms, length, titleTerms) in docs)
             {
                 double score = 0;
                 var matched = 0;
+                var inTitle = 0;
 
                 foreach (var term in queryTerms)
                 {
                     if (!terms.TryGetValue(term, out var frequency)) continue;
 
                     matched++;
+                    if (titleTerms.Contains(term)) inTitle++;
                     score += Idf(term) * frequency * (K1 + 1) /
                              (frequency + K1 * (1 - B + B * length / averageLength));
                 }
@@ -198,7 +220,7 @@ namespace RavenNest.Blazor.Services.Knowledge
                 // Scaled by the best possible score, and in favor of documents that cover more of
                 // the question. Ranking uses the unscaled score, so strong matches do not tie at 1.
                 var coverage = matched / (double)queryTerms.Count;
-                var rank = score * (0.5 + 0.5 * coverage);
+                var rank = score * (0.5 + 0.5 * coverage) * (1 + inTitle / (double)queryTerms.Count);
                 var normalized = Math.Min(1, score / maxScore) * (0.5 + 0.5 * coverage);
 
                 if (normalized >= minScore) ranked.Add((item, normalized, rank));

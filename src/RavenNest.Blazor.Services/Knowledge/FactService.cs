@@ -162,6 +162,13 @@ namespace RavenNest.Blazor.Services.Knowledge
         ///     Internal facts never come back from here, whoever asks: this is the search the
         ///     assistants use, and an assistant that answers players has no business holding what
         ///     was written for the people who run the game. Spoilers only when asked for.
+        ///
+        ///     <para>
+        ///     Wiki facts come after everything else that passed, however well they scored. The
+        ///     wiki is not ours, has one editor and describes the game as it was; anything the
+        ///     server itself published or generated is the better source when both have something
+        ///     to say. (The sort keeps the order of the scores within each of the two groups.)
+        ///     </para>
         /// </remarks>
         public FactSearchResult Search(string query, FactSearchOptions options)
         {
@@ -174,11 +181,12 @@ namespace RavenNest.Blazor.Services.Knowledge
             {
                 Load();
 
-                index ??= new Bm25Index<Fact>(facts.Where(x => x.IsRetrievable), SearchText);
+                index ??= new Bm25Index<Fact>(facts.Where(x => x.IsRetrievable), SearchText, x => x.Title);
 
                 var hits = index.Search(query, MinimumScore, int.MaxValue)
                     .Where(x => x.Item.Visibility != FactVisibility.Internal)
                     .Where(x => options.IncludeSpoilers || x.Item.Visibility != FactVisibility.Spoiler)
+                    .OrderBy(x => x.Item.Source == FactSource.Wiki ? 1 : 0)
                     .Take(limit)
                     .Select(x => new FactHit(x.Item, Math.Round(x.Score, 3)))
                     .ToList();
@@ -424,61 +432,140 @@ namespace RavenNest.Blazor.Services.Knowledge
         }
 
         /// <summary>
-        ///     Replaces every derived fact with a freshly generated set.
+        ///     Replaces every fact of one generated source with a freshly generated set, and
+        ///     returns how many the source has now.
         /// </summary>
         /// <remarks>
-        ///     Wholesale rather than merged, because a derived fact that no longer generates is one
-        ///     whose rule was removed, and it should disappear rather than linger describing
-        ///     something that is gone.
+        ///     Wholesale rather than merged, because a generated fact that no longer generates is
+        ///     one whose rule, page or post was removed, and it should disappear rather than linger
+        ///     describing something that is gone. The caller is responsible for not calling this
+        ///     with nothing when nothing means the source could not be read: a wiki that is down
+        ///     for an afternoon must not empty the knowledge base.
+        ///
+        ///     <para>
+        ///     Each fact's id comes from its source and title (<see cref="FactIds"/>), so the same
+        ///     fact has the same id after every refresh and every restart. Before, every restart
+        ///     gave every generated fact a new one. A stable id is what lets a use count survive,
+        ///     and what lets anything outside (the bot's log, a case file) point at a fact and
+        ///     still find it next week. Two facts of one source with the same title get their ids
+        ///     in the order they were generated.
+        ///     </para>
         /// </remarks>
-        public void ReplaceDerived(IEnumerable<Fact> generated)
+        public int ReplaceGenerated(FactSource source, IEnumerable<Fact> generated, string createdBy)
         {
             lock (mutex)
             {
                 Load();
 
-                facts.RemoveAll(x => x.Source == FactSource.Derived);
+                var previous = new Dictionary<Guid, Fact>();
+                foreach (var old in facts.Where(x => x.Source == source)) previous[old.Id] = old;
+
+                var now = DateTime.UtcNow;
+                var taken = new HashSet<Guid>();
+                var fresh = new List<Fact>();
 
                 foreach (var fact in generated)
                 {
-                    fact.Id = fact.Id == Guid.Empty ? Guid.NewGuid() : fact.Id;
-                    fact.Source = FactSource.Derived;
+                    if (fact == null || string.IsNullOrWhiteSpace(fact.Title) || string.IsNullOrWhiteSpace(fact.Body)) continue;
+
+                    fact.Title = fact.Title.Trim();
+                    fact.Body = fact.Body.Trim();
+                    fact.Source = source;
                     fact.Status = FactStatus.Published;
-                    fact.CreatedBy = "the code";
-                    fact.CreatedUtc = DateTime.UtcNow;
-                    facts.Add(fact);
+                    fact.Origin = FactOrigin.Site;
+                    fact.CreatedBy ??= createdBy;
+
+                    var occurrence = 1;
+                    var id = FactIds.For(source, fact.Title, occurrence);
+                    while (!taken.Add(id)) id = FactIds.For(source, fact.Title, ++occurrence);
+                    fact.Id = id;
+
+                    if (previous.TryGetValue(id, out var before))
+                    {
+                        fact.CreatedUtc = before.CreatedUtc;
+                        fact.TimesUsed = before.TimesUsed;
+                        fact.LastUsedUtc = before.LastUsedUtc;
+                        fact.UpdatedUtc = before.Body == fact.Body ? before.UpdatedUtc : now;
+                    }
+                    else
+                    {
+                        fact.CreatedUtc = now;
+                    }
+
+                    fresh.Add(fact);
                 }
 
+                // Most refreshes find nothing new. Then nothing is written and the search index
+                // stays as it is, so refreshing often costs nothing.
+                if (fresh.Count == previous.Count && fresh.All(x => previous.TryGetValue(x.Id, out var before) && SameFact(before, x)))
+                {
+                    return fresh.Count;
+                }
+
+                facts.RemoveAll(x => x.Source == source);
+                facts.AddRange(fresh);
+
                 Changed();
+                return fresh.Count;
             }
         }
 
+        /// <summary>Whether a regenerated fact says what the one before it said.</summary>
+        private static bool SameFact(Fact a, Fact b)
+        {
+            return a.Title == b.Title &&
+                   a.Body == b.Body &&
+                   a.SourceUrl == b.SourceUrl &&
+                   a.Version == b.Version &&
+                   a.Visibility == b.Visibility &&
+                   a.Status == b.Status &&
+                   (a.Tags ?? new List<string>()).SequenceEqual(b.Tags ?? new List<string>());
+        }
+
+        /// <summary>Replaces every fact generated from the code. See <see cref="ReplaceGenerated"/>.</summary>
+        public void ReplaceDerived(IEnumerable<Fact> generated)
+        {
+            ReplaceGenerated(FactSource.Derived, generated, "the code");
+        }
+
+        /// <summary>Replaces every imported wiki fact. See <see cref="ReplaceGenerated"/>.</summary>
+        public void ReplaceFromWiki(IEnumerable<Fact> imported)
+        {
+            ReplaceGenerated(FactSource.Wiki, imported, "the community wiki");
+        }
+
         /// <summary>
-        ///     Replaces every imported wiki fact with a freshly fetched set.
+        ///     Flags the known issues whose time has run out, and returns how many.
         /// </summary>
         /// <remarks>
-        ///     Wholesale, like the derived ones, so a page deleted from the wiki disappears here
-        ///     rather than lingering as the only remaining copy of something its own authors
-        ///     withdrew. The caller is responsible for not calling this with nothing: a wiki that is
-        ///     down for an afternoon must not empty the knowledge base.
+        ///     A known issue is written when something breaks and forgotten when it is fixed. Past
+        ///     its end it stops being presented as a current problem and lands in the out of date
+        ///     list, where somebody either gives it more time or retires it.
         /// </remarks>
-        public void ReplaceFromWiki(IEnumerable<Fact> imported)
+        public int ExpireKnownIssues()
         {
             lock (mutex)
             {
                 Load();
 
-                facts.RemoveAll(x => x.Source == FactSource.Wiki);
+                var now = DateTime.UtcNow;
+                var expired = 0;
 
-                foreach (var fact in imported)
+                foreach (var fact in facts)
                 {
-                    fact.Id = fact.Id == Guid.Empty ? Guid.NewGuid() : fact.Id;
-                    fact.Source = FactSource.Wiki;
-                    fact.Status = FactStatus.Published;
-                    facts.Add(fact);
+                    if (fact.Status != FactStatus.Published) continue;
+                    if (!fact.KnownIssue || fact.KnownIssueUntilUtc == null || fact.KnownIssueUntilUtc > now) continue;
+
+                    fact.Status = FactStatus.Stale;
+                    fact.Context = "A known issue that was expected to be fixed by " +
+                                   fact.KnownIssueUntilUtc.Value.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture) +
+                                   ". Check whether it still happens.";
+                    fact.UpdatedUtc = now;
+                    expired++;
                 }
 
-                Changed();
+                if (expired > 0) Changed();
+                return expired;
             }
         }
 
@@ -777,6 +864,27 @@ namespace RavenNest.Blazor.Services.Knowledge
 
         /// <summary>Whether this search was written to the gaps list.</summary>
         public bool GapRecorded { get; }
+    }
+
+    /// <summary>
+    ///     The id of a generated fact: the same for the same source and title, on every server and
+    ///     after every restart.
+    /// </summary>
+    public static class FactIds
+    {
+        /// <param name="occurrence">1 for the first fact with this title in its source, 2 for the next.</param>
+        public static Guid For(FactSource source, string title, int occurrence = 1)
+        {
+            var words = (title ?? "").Trim().ToLowerInvariant()
+                .Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+
+            var key = "ravenfall-fact|" + source + "|" + string.Join(" ", words) +
+                      (occurrence > 1 ? "|" + occurrence : "");
+
+            // A name based id. MD5 because its 16 bytes are exactly a Guid; nothing here is secret.
+            var hash = System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(key));
+            return new Guid(hash);
+        }
     }
 
     public sealed class FactCounts

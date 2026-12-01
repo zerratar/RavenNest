@@ -134,6 +134,17 @@ namespace RavenNest.UnitTests
         }
 
         [TestMethod]
+        public void TheFactTitledLikeTheQuestion_BeatsALongTextThatRepeatsTheWord()
+        {
+            var store = Store();
+            Add(store, "What are the battle pet commands?",
+                "!pets shows your pet. !pets stable shows all your pets. !pets use sends a pet out. !pets away rests your pet. " +
+                "!pets rename names your pet. !pets evolve evolves your pet. !pets release lets a pet go.", "pets", "commands");
+
+            Assert.AreEqual("How do I get a pet?", store.Search("how do I get a pet", Quiet).Hits[0].Fact.Title);
+        }
+
+        [TestMethod]
         public void Scores_AreBetweenZeroAndOne_BestFirst_AndNeverUnderTheMinimum()
         {
             var hits = Store().Search("join a clan or a raid", Quiet).Hits;
