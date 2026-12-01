@@ -894,9 +894,9 @@ namespace RavenNest.Combat
                 new ActiveSkill { Cooldown = 25, Targeting = SkillTargeting.Target, Use = SkillUse.OnBoss, Effects = new[] { E(SkillEffectKind.DamageDealt, -0.3, 5) } });
             Passive(A, 3, "precision-strikes", "Precision Strikes", "Your blows ignore part of the target's armor.", "ARMOR_PENETRATION:15%", ranks: 1, cost: 10);
             // dual wielding (the owner, 2026-11-30; the game's docs/dual-wield-design.md)
-            Add(new SkillNode { Tree = A, Tier = 2, Id = "twin-blades", Name = "Twin Blades", Description = "Hold a one-handed melee weapon in your off-hand instead of a shield: half its power counts, and you swing 15% faster.", DualWield = true, Cost = 8 });
-            Passive(A, 3, "off-hand-mastery", "Off-hand Mastery", "More of your off-hand weapon counts.", "OFF_HAND_SHARE:10%", ranks: 3);
-            Passive(A, 3, "twin-strike", "Twin Strike", "A chance that a swing also lands a blow of your off-hand weapon.", "TWIN_STRIKE:5%", ranks: 3);
+            Add(new SkillNode { Tree = A, Tier = 2, Id = "twin-blades", Name = "Twin Blades", Description = "Hold a one-handed melee weapon in your off-hand instead of a shield: you swing 25% faster, and a tenth of its power counts. Lighter blows than a two-handed weapon's, and more of them.", DualWield = true, Cost = 8 });
+            Passive(A, 3, "off-hand-mastery", "Off-hand Mastery", "More of your off-hand weapon counts.", "OFF_HAND_SHARE:5%", ranks: 3);
+            Passive(A, 3, "twin-strike", "Twin Strike", "A chance that a swing also lands a blow of your off-hand weapon, half as strong as the swing.", "TWIN_STRIKE:5%", ranks: 3);
 
             // Ranged: Marksman
             Passive(R, 0, "steady-aim", "Steady Aim", "More ranged power.", "RANGED_POWER_BONUS:4%");

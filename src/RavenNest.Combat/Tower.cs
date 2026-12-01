@@ -272,18 +272,30 @@ namespace RavenNest.Combat
             { 999, 927, 750, 854, 839, 854, 839, 2631 },
         };
 
+        /// <summary>What the rest of the kit (not the weapon) gives of the melee columns, the same in every row of <see cref="GearSteps"/>.</summary>
+        private const int OtherMeleePower = 73, OtherMeleeAim = 68;
+
         /// <summary>
         ///     Level sync for gear: on a floor, power, accuracy and armour count up to the best gear wearable at the floor's
         ///     sync level, so gear above it gives nothing more there; gear below it counts as it is, and every other gear stat
-        ///     (crits, elements, attack speed, enchantments) counts in full.
+        ///     (crits, elements, attack speed, enchantments) counts in full. The melee row is a two-hander's: a dual
+        ///     wielder (<see cref="CombatSheet.OffHandShare"/>) counts up to what two one-handed weapons of that level
+        ///     give (<see cref="DualWield.SyncedPower"/>), so its blows stay lighter than a two-hander's when synced too.
         /// </summary>
         public static void CapGear(CombatSheet sheet, int level)
         {
             if (sheet == null || level <= 0) return;
             var row = 0;
             for (var i = 0; i < GearSteps.GetLength(0); ++i) if (GearSteps[i, 0] <= level) row = i;
-            sheet.Melee.Power = Math.Min(sheet.Melee.Power, GearSteps[row, 1]);
-            sheet.Melee.Accuracy = Math.Min(sheet.Melee.Accuracy, GearSteps[row, 2]);
+            var meleePower = GearSteps[row, 1];
+            var meleeAim = GearSteps[row, 2];
+            if (sheet.OffHandShare > 0)
+            {
+                meleePower = OtherMeleePower + (int)Math.Round((meleePower - OtherMeleePower) * DualWield.SyncedPower(sheet.OffHandShare));
+                meleeAim = OtherMeleeAim + (int)Math.Round((meleeAim - OtherMeleeAim) * DualWield.SyncedAim(sheet.OffHandShare));
+            }
+            sheet.Melee.Power = Math.Min(sheet.Melee.Power, meleePower);
+            sheet.Melee.Accuracy = Math.Min(sheet.Melee.Accuracy, meleeAim);
             sheet.Ranged.Power = Math.Min(sheet.Ranged.Power, GearSteps[row, 3]);
             sheet.Ranged.Accuracy = Math.Min(sheet.Ranged.Accuracy, GearSteps[row, 4]);
             sheet.Magic.Power = Math.Min(sheet.Magic.Power, GearSteps[row, 5]);

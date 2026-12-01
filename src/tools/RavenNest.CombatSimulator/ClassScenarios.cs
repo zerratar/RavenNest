@@ -173,8 +173,8 @@ namespace RavenNest.CombatSimulator
         ///     to its own build ("+"), and where it stands against Might's best ending in the same fight ("vs").
         ///     "wildfire=BURN_BONUS:100%;BURN_SPREAD:100%" tries other numbers for an ending; "levels=500,999" other
         ///     levels; "sync=400": the fight at that level (kit, enemies, the tower's level sync) with the build of the
-        ///     real level; "only=magic" one class; "twin.share=0.65", "twin.speed=0.10", "twin.strike=0.10" other
-        ///     dual wield numbers (the off-hand's share with all of Off-hand Mastery, the speed, Twin Strike's chance).
+        ///     real level; "only=magic" one class; "twin.share=0.3", "twin.speed=0.2", "twin.strike=0.1", "twin.blow=0.4" other
+        ///     dual wield numbers (the off-hand's share with all of Off-hand Mastery, the speed, Twin Strike's chance, its blow's share of a swing).
         /// </summary>
         public static void Endings(GearPicker allGear, int runs, string[] options)
         {
@@ -195,6 +195,7 @@ namespace RavenNest.CombatSimulator
                 if (key == "twin.share") { PathScenarios.TryTwinShare = double.Parse(text, inv); Console.WriteLine("Trying " + o); continue; }
                 if (key == "twin.speed") { PathScenarios.TryTwinSpeed = double.Parse(text, inv); Console.WriteLine("Trying " + o); continue; }
                 if (key == "twin.strike") { PathScenarios.TryTwinStrike = double.Parse(text, inv); Console.WriteLine("Trying " + o); continue; }
+                if (key == "twin.blow") { PathScenarios.TryTwinBlow = double.Parse(text, inv); Console.WriteLine("Trying " + o); continue; }
                 if (key == "only") { only = text; continue; }
                 if (key == "levels") { levels = text.Split(',').Select(int.Parse).ToArray(); continue; }
                 var dot = key.IndexOf('.');

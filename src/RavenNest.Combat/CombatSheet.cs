@@ -85,6 +85,11 @@ namespace RavenNest.Combat
 
         /// <summary>Attacks per second times this (1.1 swings 10% more often); the game divides swing times by it.</summary>
         public double AttackSpeed = 1;
+        /// <summary>
+        ///     Dual wielding: the share of the off-hand weapon that counts (DualWield.Share), 0 when no weapon is held
+        ///     in the off-hand. Level sync caps a dual wielder's weapon numbers lower with it (Tower.CapGear).
+        /// </summary>
+        public double OffHandShare;
 
         /// <summary>The share of a melee blow taken that hurts the attacker back.</summary>
         public double Thorns;

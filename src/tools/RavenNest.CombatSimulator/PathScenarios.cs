@@ -29,8 +29,8 @@ namespace RavenNest.CombatSimulator
         internal static int Level = 999;
         /// <summary>The level of the player's skills for its build (mastery at 999) when it is not <see cref="Level"/>: a veteran synced down to a tower part's level. 0: the same.</summary>
         internal static int SkillLevel;
-        /// <summary>Other dual wield numbers to try (the endings table's "twin.share=", "twin.speed=", "twin.strike="): the off-hand's share with all of Off-hand Mastery, the speed bonus, Twin Strike's chance. Null: the rules'.</summary>
-        internal static double? TryTwinShare, TryTwinSpeed, TryTwinStrike;
+        /// <summary>Other dual wield numbers to try (the endings table's "twin.share=", "twin.speed=", "twin.strike=", "twin.blow="): the off-hand's share with all of Off-hand Mastery, the speed bonus, Twin Strike's chance and its blow's share of a swing. Null: the rules'.</summary>
+        internal static double? TryTwinShare, TryTwinSpeed, TryTwinStrike, TryTwinBlow;
         private const double Seconds = 300;
         private const double Swing = 1.5;
         private const double EnemySwing = 2.0;
@@ -67,7 +67,7 @@ namespace RavenNest.CombatSimulator
             public double FirstArrival;
             /// <summary>
             ///     A dual wielder (the build has Twin Blades): a one-handed weapon in each hand and no shield. The
-            ///     off-hand's power and aim count at its share, swings are 15% faster, and Twin Strike's chance of an
+            ///     off-hand's power and aim count at its share, swings are faster, and Twin Strike's chance of an
             ///     off-hand blow with a swing (RavenNest.Combat.DualWield, as the game does it).
             /// </summary>
             public bool TwinBlades;
@@ -746,11 +746,11 @@ namespace RavenNest.CombatSimulator
                         var blow = PathRules.After(state, player, style, target, result, true, time);
                         var others = blow.Splash > 0 || blow.Second > 0 ? Others(target).ToList() : null;
                         Landed(target, result);
-                        // Twin Strike: a chance of an off-hand blow with the swing, at the off-hand's share of a blow
+                        // Twin Strike: a chance of an off-hand blow with the swing, half as strong
                         if (twinChance > 0 && target.Alive && random.Next() < twinChance)
                         {
                             Prepare(target);
-                            Landed(target, CombatMath.Attack(player, style, target.Sheet, random, new AttackOptions { Multiplier = twinShare }));
+                            Landed(target, CombatMath.Attack(player, style, target.Sheet, random, new AttackOptions { Multiplier = TryTwinBlow ?? DualWield.TwinStrikeBlow }));
                         }
                         if (blow.Splash > 0) foreach (var foe in others) Hurt(foe, blow.Splash);
                         if (blow.Second > 0 && others.Count > 0) Hurt(others[0], blow.Second);
