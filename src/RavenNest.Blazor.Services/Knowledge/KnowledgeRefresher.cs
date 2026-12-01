@@ -1,23 +1,32 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using RavenNest.Blazor.Services.Announcements;
 using RavenNest.BusinessLogic.Data;
+using RavenNest.BusinessLogic.Game;
 
 namespace RavenNest.Blazor.Services.Knowledge
 {
     /// <summary>
-    ///     Regenerates the facts that come from the code, and checks the ones that describe it.
+    ///     Regenerates the facts that are generated, and checks the ones that are written by hand.
     /// </summary>
     /// <remarks>
-    ///     Runs once at startup, after the game data is loaded. Two jobs, and they are the two
-    ///     halves of keeping a knowledge base honest as the game changes underneath it.
+    ///     Runs a minute after startup, once the game data is loaded, then every
+    ///     <see cref="RefreshInterval"/>, and whenever an administrator presses the button on
+    ///     /admin/knowledge. It used to run once: a news post published in the afternoon, a tower
+    ///     part reached in the evening or a command the bot gained was not known until the next
+    ///     restart.
     ///
     ///     <para>
-    ///     Derived facts are replaced wholesale. They read their numbers from the code every time,
-    ///     so they cannot describe a rule that has changed, and one that no longer generates is one
-    ///     whose rule was removed and which should therefore disappear rather than linger.
+    ///     Generated facts (from the code, the guides' data, the news, the commands, the how to
+    ///     play page) are replaced wholesale, source by source. They read what they say from where
+    ///     it is decided every time, so they cannot describe a rule that has changed, and one that
+    ///     no longer generates is one whose rule or post was removed and which should therefore
+    ///     disappear rather than linger. Each source is tried by itself: one that fails leaves its
+    ///     old facts and does not stop the others.
     ///     </para>
     ///
     ///     <para>
@@ -26,10 +35,15 @@ namespace RavenNest.Blazor.Services.Knowledge
     ///     time. Those are read again here and compared. A mismatch marks the fact stale and says
     ///     what changed; it does not rewrite it, because no machine can do that safely, and it does
     ///     not hide it, because a slightly out of date answer still beats nothing while somebody
-    ///     gets round to it.
+    ///     gets round to it. Known issues whose time has run out are flagged the same way.
+    ///     </para>
+    ///
+    ///     <para>
+    ///     The wiki is somebody else's server, so it is asked once a day (and by the button), after
+    ///     the local work rather than before it. A wiki that is down does not stop anything else.
     ///     </para>
     /// </remarks>
-    public class KnowledgeRefresher : IHostedService
+    public class KnowledgeRefresher : IHostedService, IDisposable
     {
         /// <summary>
         ///     Long enough for the game data to have finished loading. The derived facts read from
@@ -37,24 +51,46 @@ namespace RavenNest.Blazor.Services.Knowledge
         /// </summary>
         private static readonly TimeSpan StartDelay = TimeSpan.FromMinutes(1);
 
+        /// <summary>How often everything that is generated on this machine is generated again.</summary>
+        public static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(15);
+
+        /// <summary>How often the wiki is fetched again.</summary>
+        public static readonly TimeSpan WikiInterval = TimeSpan.FromHours(24);
+
         private readonly FactService facts;
         private readonly WikiImporter wiki;
         private readonly GameData gameData;
+        private readonly AnnouncementService announcements;
+        private readonly TowerManager tower;
         private readonly ILogger<KnowledgeRefresher> logger;
 
-        private Timer timer;
+        private readonly SemaphoreSlim running = new SemaphoreSlim(1, 1);
 
-        public KnowledgeRefresher(FactService facts, WikiImporter wiki, GameData gameData, ILogger<KnowledgeRefresher> logger)
+        private Timer timer;
+        private DateTime lastWikiUtc = DateTime.MinValue;
+
+        public KnowledgeRefresher(
+            FactService facts,
+            WikiImporter wiki,
+            GameData gameData,
+            AnnouncementService announcements,
+            TowerManager tower,
+            ILogger<KnowledgeRefresher> logger)
         {
             this.facts = facts;
             this.wiki = wiki;
             this.gameData = gameData;
+            this.announcements = announcements;
+            this.tower = tower;
             this.logger = logger;
         }
 
+        /// <summary>What the last refresh did, for the admin panel. Null until one has run.</summary>
+        public KnowledgeRefreshReport LastReport { get; private set; }
+
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            timer = new Timer(_ => Refresh(), null, StartDelay, Timeout.InfiniteTimeSpan);
+            timer = new Timer(state => { var ignored = RefreshAsync(includeWiki: false); }, null, StartDelay, RefreshInterval);
             return Task.CompletedTask;
         }
 
@@ -64,51 +100,132 @@ namespace RavenNest.Blazor.Services.Knowledge
             return Task.CompletedTask;
         }
 
-        private void Refresh()
+        public void Dispose()
         {
+            timer?.Dispose();
+            running.Dispose();
+        }
+
+        /// <summary>
+        ///     Refreshes everything now, the wiki included, and says what happened. The button's.
+        /// </summary>
+        public Task<KnowledgeRefreshReport> RefreshNowAsync()
+        {
+            return RefreshAsync(includeWiki: true);
+        }
+
+        /// <param name="includeWiki">Fetch the wiki even when it is not due.</param>
+        private async Task<KnowledgeRefreshReport> RefreshAsync(bool includeWiki)
+        {
+            // One at a time. A second caller (the timer while the button's run is still waiting
+            // for the wiki) gets the last report rather than a second run on top of the first.
+            if (!await running.WaitAsync(0))
+            {
+                return LastReport ?? new KnowledgeRefreshReport { Problems = { "A refresh is already running." } };
+            }
+
+            var report = new KnowledgeRefreshReport { StartedUtc = DateTime.UtcNow };
+            var first = LastReport == null;
+
             try
             {
-                var generated = DerivedFacts.Generate(gameData);
-                facts.ReplaceDerived(generated);
-                logger.LogInformation("Regenerated " + generated.Count + " facts from the code.");
+                Step(report, "the code and the guides", () =>
+                    report.Derived = facts.ReplaceGenerated(FactSource.Derived,
+                        DerivedFacts.Generate(gameData, tower.Revealed()), "the code"));
 
-                CheckDependencies();
+                Step(report, "the news", () =>
+                    report.News = facts.ReplaceGenerated(FactSource.News,
+                        NewsFacts.Generate(announcements.GetPublished()), "the news"));
 
-                // The wiki is somebody else's server, so it is fetched after the local work rather
-                // than before it. A wiki that is down should not stop the derived facts refreshing.
-                _ = ImportWikiAsync();
+                Step(report, "the commands", () =>
+                {
+                    // An empty list means the file was missing or could not be read, not that the
+                    // bot has no commands, so what was there before stays.
+                    var commands = CommandFacts.Generate(CommandFacts.DefaultPath);
+                    if (commands.Count == 0)
+                    {
+                        report.Problems.Add("commands.json was missing, empty or unreadable. The command facts from before are kept.");
+                        return;
+                    }
+
+                    report.Commands = facts.ReplaceGenerated(FactSource.Command, commands, "the bot's command list");
+                });
+
+                Step(report, "the how to play page", () =>
+                    report.Guide = facts.ReplaceGenerated(FactSource.Guide,
+                        HowToPlayFacts.Generate(), "the how to play page"));
+
+                Step(report, "the known issues", () => report.KnownIssuesExpired = facts.ExpireKnownIssues());
+                Step(report, "the facts that depend on the code", () => report.MarkedStale = CheckDependencies());
+
+                if (includeWiki || DateTime.UtcNow - lastWikiUtc >= WikiInterval)
+                {
+                    try
+                    {
+                        lastWikiUtc = DateTime.UtcNow;
+                        report.Wiki = await wiki.ImportAsync();
+                        if (report.Wiki == 0) report.Problems.Add("The wiki returned nothing. The wiki facts from before are kept.");
+                    }
+                    catch (Exception exc)
+                    {
+                        report.Problems.Add("The wiki could not be imported: " + exc.Message);
+                        logger.LogError("Could not import the wiki: " + exc);
+                    }
+                }
+
+                facts.MarkRefreshed();
+                report.FinishedUtc = DateTime.UtcNow;
+                LastReport = report;
+
+                // The log goes to the database, and this runs all day: a line for the first run,
+                // for the button and for anything that went wrong, not one every quarter of an hour.
+                if (first || includeWiki || report.Problems.Count > 0)
+                {
+                    logger.LogInformation("Knowledge refreshed: " + report.Summary());
+                }
+
+                return report;
             }
             catch (Exception exc)
             {
                 // A knowledge base that failed to refresh is out of date. One that took the server
                 // down with it is worse.
                 logger.LogError("Could not refresh the knowledge base: " + exc);
+                report.Problems.Add("The refresh stopped: " + exc.Message);
+                report.FinishedUtc = DateTime.UtcNow;
+                LastReport = report;
+                return report;
+            }
+            finally
+            {
+                running.Release();
             }
         }
 
-        private async Task ImportWikiAsync()
+        private void Step(KnowledgeRefreshReport report, string what, Action action)
         {
             try
             {
-                await wiki.ImportAsync();
+                action();
             }
             catch (Exception exc)
             {
-                logger.LogError("Could not import the wiki: " + exc);
+                report.Problems.Add("Could not refresh " + what + ": " + exc.Message);
+                logger.LogError("Could not refresh " + what + ": " + exc);
             }
         }
 
         /// <summary>
         ///     Flags hand written facts whose wording describes a value the code no longer holds.
         /// </summary>
-        private void CheckDependencies()
+        private int CheckDependencies()
         {
             var stale = 0;
 
             foreach (var fact in facts.GetByStatus(FactStatus.Published))
             {
                 if (fact.DependsOn == null || fact.DependsOn.Count == 0) continue;
-                if (fact.Source == FactSource.Derived) continue;
+                if (fact.IsGenerated) continue;
 
                 foreach (var dependency in fact.DependsOn)
                 {
@@ -129,6 +246,41 @@ namespace RavenNest.Blazor.Services.Knowledge
                 logger.LogWarning(stale + " fact(s) describe something in the code that has since " +
                                   "changed, and are flagged for review.");
             }
+
+            return stale;
+        }
+    }
+
+    /// <summary>What one refresh did.</summary>
+    public class KnowledgeRefreshReport
+    {
+        public DateTime StartedUtc { get; set; }
+        public DateTime? FinishedUtc { get; set; }
+
+        public int Derived { get; set; }
+        public int News { get; set; }
+        public int Commands { get; set; }
+        public int Guide { get; set; }
+
+        /// <summary>Null when the wiki was not asked this time.</summary>
+        public int? Wiki { get; set; }
+
+        public int KnownIssuesExpired { get; set; }
+        public int MarkedStale { get; set; }
+
+        public List<string> Problems { get; } = new List<string>();
+
+        public string Summary()
+        {
+            var text = Derived + " from the code and the guides, " + News + " from the news, " + Commands +
+                       " commands, " + Guide + " from the how to play page" +
+                       (Wiki != null ? ", " + Wiki + " from the wiki" : "") + ".";
+
+            if (KnownIssuesExpired > 0) text += " " + KnownIssuesExpired + " known issue(s) ran out.";
+            if (MarkedStale > 0) text += " " + MarkedStale + " fact(s) flagged as out of date.";
+            if (Problems.Count > 0) text += " Problems: " + string.Join(" ", Problems);
+
+            return text;
         }
     }
 }

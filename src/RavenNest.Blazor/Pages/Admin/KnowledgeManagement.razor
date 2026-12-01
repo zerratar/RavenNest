@@ -3,6 +3,7 @@
 @using RavenNest.Blazor.Services.Knowledge
 @inject RavenNest.Blazor.Services.AuthService AuthService
 @inject FactService Facts
+@inject KnowledgeRefresher Refresher
 
 @*
     What the assistant knows, and the queue of things it has been told.
@@ -31,6 +32,31 @@
             <p>@message</p>
         </div>
     }
+
+    @*
+        The generated facts (the code, the guides, the news, the commands, how to play, the wiki)
+        are rebuilt on a timer. The button is for right after publishing a post or changing
+        something, when waiting a quarter of an hour is the wrong answer.
+    *@
+    <div class="rf-toolbar">
+        <button type="button" class="rf-btn rf-btn--small" disabled="@refreshing" @onclick="RefreshNow">
+            @(refreshing ? "Refreshing..." : "Refresh now")
+        </button>
+        <span class="rf-meta">
+            @if (counts?.LastRefreshUtc != null)
+            {
+                <text>Generated facts last refreshed @counts.LastRefreshUtc.Value.ToLocalTime().ToString("d MMM HH:mm"), and again every @((int)KnowledgeRefresher.RefreshInterval.TotalMinutes) minutes.</text>
+            }
+            else
+            {
+                <text>Generated facts are refreshed a minute after the server starts, then every @((int)KnowledgeRefresher.RefreshInterval.TotalMinutes) minutes.</text>
+            }
+            @if (counts != null && counts.PublishedBySource.Count > 0)
+            {
+                <text> In use: @string.Join(", ", counts.PublishedBySource.OrderByDescending(x => x.Value).Select(x => x.Value + " " + SourceLabel(x.Key))).</text>
+            }
+        </span>
+    </div>
 
     <div class="rf-tabs" role="tablist">
         <button type="button" role="tab" aria-selected="@(tab == Tab.Review)"
@@ -64,21 +90,36 @@
                 <div class="rf-panel rf-fact">
                     <div class="rf-fact__head">
                         <span class="rf-badge rf-badge--warn">Waiting</span>
+                        @if (fact.Origin == FactOrigin.Discord)
+                        {
+                            <span class="rf-badge">Discord</span>
+                        }
                         <span class="rf-meta">
-                            from <b>@fact.CreatedBy</b>, @fact.CreatedUtc.ToLocalTime().ToString("d MMM HH:mm")
+                            from <b>@fact.CreatedBy</b>@(string.IsNullOrWhiteSpace(fact.OriginLabel) ? "" : " (" + fact.OriginLabel + ")"), @fact.CreatedUtc.ToLocalTime().ToString("d MMM HH:mm")
                         </span>
                     </div>
 
                     <h3 class="rf-fact__title">@fact.Title</h3>
                     <p class="rf-fact__body">@fact.Body</p>
 
+                    @if (fact.Tags?.Count > 0)
+                    {
+                        <p class="rf-meta">@string.Join(", ", fact.Tags)</p>
+                    }
+
                     @if (!string.IsNullOrWhiteSpace(fact.Context))
                     {
                         @*
                             What was being discussed. Without it a reviewer is judging an assertion
-                            with no idea what prompted it.
+                            with no idea what prompted it. From Discord it is the bot's note on where
+                            the proposal came from.
                         *@
-                        <p class="rf-meta rf-fact__context">Asked about: @fact.Context</p>
+                        <p class="rf-meta rf-fact__context">@(fact.Origin == FactOrigin.Discord ? "The bot's note" : "Asked about"): @fact.Context</p>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(fact.SourceUrl))
+                    {
+                        <p class="rf-meta">Link: <a href="@fact.SourceUrl" target="_blank" rel="noopener">@fact.SourceUrl</a></p>
                     }
 
                     @if (fact.Supersedes != null)
@@ -112,13 +153,14 @@
     else if (tab == Tab.Stale)
     {
         <p class="rf-meta rf-fact__what">
-            These describe something in the code that has since changed. They are still being used,
-            because a slightly out of date answer beats none, but the wording wants checking.
+            These describe something in the code that has since changed, or a known issue whose
+            time has run out. They are still being used, marked as possibly out of date, because a
+            slightly out of date answer beats none, but the wording wants checking.
         </p>
 
         @if (stale.Count == 0)
         {
-            <p class="rf-meta">Nothing has drifted. Checked at every startup.</p>
+            <p class="rf-meta">Nothing has drifted. Checked at every refresh.</p>
         }
         else
         {
@@ -149,8 +191,9 @@
     else if (tab == Tab.Gaps)
     {
         <p class="rf-meta rf-fact__what">
-            Questions the assistant was asked and found nothing for. This is the honest list of what
-            is worth writing down, and it beats guessing at what people want to know.
+            Questions the assistants (the site's, and the community bot on Discord) were asked and
+            found nothing good for. This is the honest list of what is worth writing down, and it
+            beats guessing at what people want to know.
         </p>
 
         @if (misses.Count == 0)
@@ -173,7 +216,17 @@
                         @foreach (var miss in misses)
                         {
                             <tr>
-                                <td data-label="">@miss.Query</td>
+                                <td data-label="">
+                                    @miss.Query
+                                    @if (!string.IsNullOrWhiteSpace(miss.Origin))
+                                    {
+                                        <span class="rf-badge">@miss.Origin</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(miss.Note))
+                                    {
+                                        <span class="rf-meta">@miss.Note</span>
+                                    }
+                                </td>
                                 <td data-label="Asked">@miss.Times</td>
                                 <td data-label="Last">@miss.LastAskedUtc.ToLocalTime().ToString("d MMM HH:mm")</td>
                                 <td data-label="">
@@ -209,6 +262,22 @@
                 <div class="rf-fact__head">
                     <span class="rf-badge @StatusClass(fact)">@StatusLabel(fact)</span>
                     <span class="rf-badge">@fact.Source</span>
+                    @if (!string.IsNullOrWhiteSpace(fact.Version))
+                    {
+                        <span class="rf-badge">@fact.Version</span>
+                    }
+                    @if (fact.Visibility != FactVisibility.Public)
+                    {
+                        <span class="rf-badge rf-badge--warn">@(fact.Visibility == FactVisibility.Spoiler ? "Spoiler" : "Internal")</span>
+                    }
+                    @if (fact.IsKnownIssueAt(DateTime.UtcNow))
+                    {
+                        <span class="rf-badge rf-badge--warn">Known issue@(fact.KnownIssueUntilUtc != null ? " until " + fact.KnownIssueUntilUtc.Value.ToLocalTime().ToString("d MMM") : "")</span>
+                    }
+                    @if (fact.Source == FactSource.Wiki)
+                    {
+                        <span class="rf-badge rf-badge--warn">Possibly outdated</span>
+                    }
                     @if (fact.TimesUsed > 0)
                     {
                         <span class="rf-meta">used @fact.TimesUsed time@(fact.TimesUsed == 1 ? "" : "s")</span>
@@ -223,6 +292,11 @@
                     <p class="rf-meta">@string.Join(", ", fact.Tags)</p>
                 }
 
+                @if (!string.IsNullOrWhiteSpace(fact.SourceUrl))
+                {
+                    <p class="rf-meta"><a href="@fact.SourceUrl" target="_blank" rel="noopener">@fact.SourceUrl</a></p>
+                }
+
                 <div class="rf-actions">
                     @if (fact.IsEditable)
                     {
@@ -235,10 +309,10 @@
                     else
                     {
                         @*
-                            Derived facts are regenerated at every startup, so an edit would be
+                            Generated facts are replaced at every refresh, so an edit would be
                             silently undone. Saying so beats a field that discards what you typed.
                         *@
-                        <span class="rf-meta">Generated from the code. Change the code to change this.</span>
+                        <span class="rf-meta">@GeneratedNote(fact)</span>
                     }
                 </div>
             </div>
@@ -272,6 +346,41 @@
                     <span class="rf-meta">Comma separated. They count for more than the body when matching.</span>
                 </label>
 
+                <label class="rf-field">
+                    <span class="rf-label">Link</span>
+                    <input class="rf-input" @bind="editing.SourceUrl" @bind:event="oninput" placeholder="https://www.ravenfall.stream/..." />
+                    <span class="rf-meta">The page an answer can point to. Optional, and worth having.</span>
+                </label>
+
+                <label class="rf-field">
+                    <span class="rf-label">Game version</span>
+                    <input class="rf-input" @bind="editing.Version" @bind:event="oninput" placeholder="0.9.8" />
+                    <span class="rf-meta">Only when it is about one version. Leave empty otherwise.</span>
+                </label>
+
+                <label class="rf-field">
+                    <span class="rf-label">Who may be told</span>
+                    <select class="rf-input" @bind="editing.Visibility">
+                        <option value="@FactVisibility.Public">Anybody</option>
+                        <option value="@FactVisibility.Spoiler">A spoiler: only when somebody asks for spoilers</option>
+                        <option value="@FactVisibility.Internal">Internal: never handed to an assistant</option>
+                    </select>
+                </label>
+
+                <label class="rf-field">
+                    <span class="rf-label">
+                        <input type="checkbox" @bind="editing.KnownIssue" /> This is a known issue
+                    </span>
+                    @if (editing.KnownIssue)
+                    {
+                        <input class="rf-input" type="date" @bind="knownIssueUntil" />
+                        <span class="rf-meta">
+                            Until when it should be presented as a current problem. After that it moves to
+                            Out of date for you to extend or retire. Empty means until you say so.
+                        </span>
+                    }
+                </label>
+
                 <div class="rf-modal__foot">
                     <button type="button" class="rf-btn" @onclick="CancelEdit">Cancel</button>
                     <button type="button" class="rf-btn rf-btn--primary"
@@ -300,6 +409,12 @@
     private Fact editing;
     private string tagText = "";
     private string search = "";
+
+    /// <summary>The known issue's last day, as the date field holds it (local).</summary>
+    private DateTime? knownIssueUntil;
+
+    private FactCounts counts;
+    private bool refreshing;
 
     private string message;
     private bool messageIsBad;
@@ -331,7 +446,54 @@
         proposals = Facts.GetByStatus(FactStatus.Proposed);
         stale = Facts.GetByStatus(FactStatus.Stale);
         misses = Facts.GetMisses();
+        counts = Facts.GetCounts();
     }
+
+    private async Task RefreshNow()
+    {
+        if (refreshing) return;
+
+        refreshing = true;
+        message = null;
+
+        try
+        {
+            var report = await Refresher.RefreshNowAsync();
+            messageIsBad = report.Problems.Count > 0;
+            message = "Refreshed: " + report.Summary();
+        }
+        catch (Exception exc)
+        {
+            messageIsBad = true;
+            message = "The refresh failed: " + exc.Message;
+        }
+        finally
+        {
+            refreshing = false;
+            Reload();
+        }
+    }
+
+    private static string SourceLabel(string source) => source switch
+    {
+        "Derived" => "from the code and the guides",
+        "News" => "from the news",
+        "Command" => "commands",
+        "Guide" => "from how to play",
+        "Wiki" => "from the wiki",
+        "Admin" => "written here",
+        "Learned" => "learned",
+        _ => source
+    };
+
+    private static string GeneratedNote(Fact fact) => fact.Source switch
+    {
+        FactSource.Wiki => "Imported from the community wiki. Change the wiki page, or write a fact of your own, which ranks above it.",
+        FactSource.News => "A section of a news post. Edit the post to change this.",
+        FactSource.Command => "From the bot's commands.json.",
+        FactSource.Guide => "From the how to play page (HowToPlayFacts.cs).",
+        _ => "Generated from the code. Change the code to change this."
+    };
 
     private void Show(Tab which)
     {
@@ -407,6 +569,7 @@
     {
         editing = new Fact { Source = FactSource.Admin, Status = FactStatus.Published, CreatedBy = userName };
         tagText = "";
+        knownIssueUntil = null;
     }
 
     private void WriteFor(KnowledgeMiss miss)
@@ -419,12 +582,14 @@
             CreatedBy = userName
         };
         tagText = "";
+        knownIssueUntil = null;
     }
 
     private void Edit(Fact fact)
     {
         editing = fact;
         tagText = string.Join(", ", fact.Tags ?? new List<string>());
+        knownIssueUntil = fact.KnownIssueUntilUtc?.ToLocalTime().Date;
     }
 
     private void CancelEdit()
@@ -441,6 +606,14 @@
             .Select(x => x.Trim())
             .Where(x => x.Length > 0)
             .ToList();
+
+        editing.SourceUrl = string.IsNullOrWhiteSpace(editing.SourceUrl) ? null : editing.SourceUrl.Trim();
+        editing.Version = string.IsNullOrWhiteSpace(editing.Version) ? null : editing.Version.Trim();
+
+        // The date field holds a day; the issue counts through the end of it.
+        editing.KnownIssueUntilUtc = editing.KnownIssue && knownIssueUntil != null
+            ? knownIssueUntil.Value.Date.AddDays(1).ToUniversalTime()
+            : (DateTime?)null;
 
         // Editing a proposal is also accepting it: somebody with authority has read it and decided
         // what it should say.
