@@ -152,6 +152,8 @@ namespace RavenNest.Models
         /// <summary>Coins each player who took part got.</summary>
         public long Coins { get; set; }
         public EventItemReward[] Rewards { get; set; }
+        /// <summary>Village decor the stream's village got for beating the floor's boss (the pieces' names), or none.</summary>
+        public string[] Decor { get; set; }
         /// <summary>The characters who got the floor boss's last hit title (nobody for a mini boss): usually one, more when blows landed together.</summary>
         public System.Guid[] LastHitBy { get; set; }
         /// <summary>The pressure the server worked out for the clear (the group against the suggested one, times its strength).</summary>

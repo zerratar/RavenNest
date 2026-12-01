@@ -65,17 +65,41 @@ namespace RavenNest.BusinessLogic.Game
         private readonly Dictionary<Guid, Dictionary<Guid, DateTime>> gatherers = new Dictionary<Guid, Dictionary<Guid, DateTime>>();
         private static readonly string[] SkillNames = Enum.GetNames(typeof(Skill));
 
-        public TowerManager(GameData gameData, GameManager gameManager)
+        private readonly VillageDecorManager decorManager;
+
+        public TowerManager(GameData gameData, GameManager gameManager, VillageDecorManager decorManager)
         {
             this.gameData = gameData;
             this.gameManager = gameManager;
+            this.decorManager = decorManager;
             QuestTracker.Tower = this;
         }
 
         public TowerState GetState(SessionToken token)
         {
             var session = gameData.GetSession(token.SessionId);
-            return session != null ? State(session.UserId) : null;
+            if (session == null) return null;
+            // the tower's keepsakes for the village, for a stream that beat a floor before they came: looked at once
+            // for each count of floors (the state is asked for often)
+            var beaten = FloorsBeaten(session.UserId);
+            if (beaten > 0 && (!keepsakes.TryGetValue(session.UserId, out var seen) || seen < beaten))
+            {
+                keepsakes[session.UserId] = beaten;
+                decorManager.UnlockForTower(session.Id, beaten);
+            }
+            return State(session.UserId);
+        }
+
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, int> keepsakes = new System.Collections.Concurrent.ConcurrentDictionary<Guid, int>();
+
+        /// <summary>How many floors' bosses a stream has beaten (the steps below its climb's that are a floor's last).</summary>
+        private int FloorsBeaten(Guid userId)
+        {
+            int climb;
+            lock (mutex) climb = GetOrCreate(userId).Floor;
+            var beaten = 0;
+            for (var step = 1; step < climb; step++) if (Tower.IsFloorBoss(step)) beaten++;
+            return beaten;
         }
 
         /// <summary>
@@ -400,6 +424,14 @@ namespace RavenNest.BusinessLogic.Game
             // and now and then a Tower Boss Scroll, to call a beaten boss back at once
             var scrolls = gameManager.RollTowerScrolls(session, ids, TowerRepeat.ScrollChance);
             if (scrolls.Length > 0) rewards = rewards.Concat(scrolls).ToArray();
+            // and the floor's keepsakes for the village when its boss fell (VillageDecorManager.UnlockForTower)
+            var decor = Array.Empty<string>();
+            if (floorBoss)
+            {
+                var beaten = FloorsBeaten(session.UserId);
+                decor = decorManager.UnlockForTower(session.Id, beaten);
+                keepsakes[session.UserId] = beaten;
+            }
             gameData.Touch();
 
             return new TowerClearResult
@@ -411,6 +443,7 @@ namespace RavenNest.BusinessLogic.Game
                 PartFirst = partFirst,
                 Coins = coins,
                 Rewards = rewards,
+                Decor = decor,
                 LastHitBy = lastHits,
                 Pressure = pressure,
                 Repeat = repeat,

@@ -139,6 +139,25 @@ namespace RavenNest.BusinessLogic.Game
             Piece("pirate_cannon_01", "Captured cannon", "Quest", ore: 120, wood: 30, quest: "pirates"),
             Piece("ravebridge_lion_01", "The duke's lion", "Quest", ore: 200, coins: 30, quest: "ravebridge"),
 
+            // the tower's keepsakes (the owner, 2026-12-01: more decor for the village): two or three pieces from each
+            // floor, the village's for good once its stream has beaten that floor's boss (UnlockForTower). The quest
+            // key is "tower" and the floor, with a letter for the floor's further pieces.
+            Piece("tower_pillar_01", "Overgrown pillar", "Tower", ore: 80, quest: "tower1"),
+            Piece("tower_brazier_01", "Ruin brazier", "Tower", ore: 60, wood: 10, quest: "tower1b"),
+            Piece("tower_runestone_01", "Frost rune stone", "Tower", ore: 100, quest: "tower2"),
+            Piece("tower_brazier_02", "Rimeholt brazier", "Tower", ore: 60, wood: 10, quest: "tower2b"),
+            Piece("tower_anchor_01", "Sky ship's anchor", "Tower", ore: 100, quest: "tower3"),
+            Piece("tower_anchor_02", "Great anchor", "Tower", ore: 160, quest: "tower3b"),
+            Piece("tower_banner_04", "Citadel banner", "Tower", wood: 30, wheat: 20, quest: "tower4"),
+            Piece("tower_brazier_04", "Ghostfire brazier", "Tower", ore: 80, coins: 20, quest: "tower4b"),
+            Piece("tower_statue_04", "Hooded statue", "Tower", ore: 250, coins: 40, quest: "tower4c"),
+            Piece("tower_anvil_05", "Dwarven anvil", "Tower", ore: 120, quest: "tower5"),
+            Piece("tower_brazier_05", "Forge brazier", "Tower", ore: 100, coins: 20, quest: "tower5b"),
+            Piece("tower_statue_05", "Dwarven statue", "Tower", ore: 300, coins: 50, quest: "tower5c"),
+            Piece("tower_cherry_06", "Cherry blossom tree", "Tower", wood: 120, wheat: 40, quest: "tower6"),
+            Piece("tower_torii_06", "Torii gate", "Tower", wood: 150, coins: 40, quest: "tower6b"),
+            Piece("tower_lantern_06", "Stone lantern", "Tower", ore: 90, coins: 20, quest: "tower6c"),
+
             // patron pieces: the village's streamer supports Ravenfall on Patreon (Mithril, Rune, Dragon and up)
             Piece("raven_01", "Ravenfall raven", "Patron", ore: 60, patron: 1),
             Piece("raven_gold_01", "Golden raven", "Patron", ore: 120, coins: 40, patron: 2),
@@ -415,6 +434,41 @@ namespace RavenNest.BusinessLogic.Game
                 gameData.Add(new VillageDecorUnlock { Id = Guid.NewGuid(), VillageId = village.Id, Key = piece.Key, Source = "quest", Created = DateTime.UtcNow });
                 return piece.Key;
             }
+        }
+
+        /// <summary>
+        /// The tower's keepsakes: every piece of the floors whose boss the session's stream has beaten becomes the
+        /// village's for good. Called after a won floor boss fight and when the game asks for the tower's state, so a
+        /// stream that beat a floor before the pieces came has them at its next start. Returns the new ones' names.
+        /// </summary>
+        public string[] UnlockForTower(Guid sessionId, int floorsBeaten)
+        {
+            if (floorsBeaten <= 0) return Array.Empty<string>();
+            var village = VillageOf(sessionId);
+            if (village == null) return Array.Empty<string>();
+            var names = new List<string>();
+            lock (mutex)
+            {
+                HashSet<string> unlocks = null;
+                foreach (var piece in Pieces)
+                {
+                    var floor = TowerFloorOf(piece.Quest);
+                    if (floor <= 0 || floor > floorsBeaten) continue;
+                    unlocks ??= UnlocksOf(village);
+                    if (unlocks.Contains(piece.Key)) continue;
+                    gameData.Add(new VillageDecorUnlock { Id = Guid.NewGuid(), VillageId = village.Id, Key = piece.Key, Source = "tower", Created = DateTime.UtcNow });
+                    names.Add(piece.Name);
+                }
+            }
+            return names.ToArray();
+        }
+
+        /// <summary>The floor a tower keepsake's quest key names ("tower4b" is 4), or 0 for any other key.</summary>
+        public static int TowerFloorOf(string quest)
+        {
+            if (string.IsNullOrEmpty(quest) || !quest.StartsWith("tower", StringComparison.Ordinal)) return 0;
+            var digits = new string(quest.Skip(5).TakeWhile(char.IsDigit).ToArray());
+            return digits.Length > 0 && int.TryParse(digits, out var floor) ? floor : 0;
         }
 
         /// <summary>A Special piece unlocked for good with the village treasury's coins.</summary>
