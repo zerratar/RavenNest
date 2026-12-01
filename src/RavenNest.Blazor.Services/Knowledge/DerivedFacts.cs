@@ -29,9 +29,13 @@ namespace RavenNest.Blazor.Services.Knowledge
     ///     in the knowledge base has that property.
     ///     </para>
     /// </remarks>
-    public static class DerivedFacts
+    public static partial class DerivedFacts
     {
-        public static IReadOnlyList<Fact> Generate(GameData gameData)
+        /// <param name="towerRevealed">
+        ///     The highest tower step the website shows (TowerManager.Revealed): nothing above it
+        ///     becomes a fact, the same way nothing above it is on the tower page.
+        /// </param>
+        public static IReadOnlyList<Fact> Generate(GameData gameData, int towerRevealed = 1)
         {
             var facts = new List<Fact>
             {
@@ -39,23 +43,23 @@ namespace RavenNest.Blazor.Services.Knowledge
                      "Each account can have up to " + PlayerManager.MaxCharacterCount +
                      " characters. They share the account's coins and resources, but each has its own " +
                      "skills, inventory and clan rank.",
-                     "characters", "account"),
+                     "/characters", "characters", "account"),
 
                 Make("What is the highest level?",
                      "Every skill goes up to level " + GameMath.MaxLevel + ".",
-                     "skills", "levels"),
+                     "/highscore", "skills", "levels"),
 
                 Make("How long does a marketplace listing last?",
                      "A listing expires after " + (int)MarketplaceManager.ListingLifetime.TotalDays +
                      " days. When it expires the items go back to the seller; they are not lost.",
-                     "marketplace", "trading"),
+                     "/marketplace", "marketplace", "trading"),
 
                 Make("What does the vendor charge, and what does it pay?",
                      "The vendor pays a fixed price for an item. Buying one back costs at least " +
                      GameMath.VendorBuyMultiplier + " times what it pays, and never less than " +
                      GameMath.MinimumVendorBuyPrice + " coins, so selling something to the vendor and " +
                      "buying it straight back always loses money.",
-                     "vendor", "trading", "coins"),
+                     "/vendor", "vendor", "trading", "coins"),
 
                 Make("What does auto join cost?",
                      "Joining dungeons automatically costs " + PlayerManager.AutoJoinDungeonCost +
@@ -66,23 +70,23 @@ namespace RavenNest.Blazor.Services.Knowledge
                      AutoJoinSpending.PerkFor(5).FreeRaids + " raids and " + AutoJoinSpending.PerkFor(5).FreeDungeons +
                      " dungeons free and " + AutoJoinSpending.PerkFor(5).DiscountPercent + "% off). Players can set a daily " +
                      "limit on what auto join may spend with !auto limit (for example !auto limit 50k) or on the website's dashboard.",
-                     "coins", "dungeons", "raids"),
+                     "/tiers", "coins", "dungeons", "raids"),
 
                 Make("What does auto rest cost?",
                      "Resting automatically costs " + PlayerManager.AutoRestCostPerSecond +
                      " coins per second.",
-                     "coins", "resting"),
+                     "/how-to-play", "coins", "resting"),
 
                 Make("Can I skip the enchanting cooldown?",
                      "Yes, for coins: " + PlayerManager.Enchanting_CooldownCoinsPerSecond +
                      " per second of cooldown remaining.",
-                     "enchanting", "coins", "clan"),
+                     "/clans", "enchanting", "coins", "clan"),
 
                 Make("How do experience multipliers work?",
                      "A multiplier goes up to " + SessionManager.MaxPlayerExpMultiplier + "x. Each scroll " +
                      "adds " + SessionManager.ExpMultiplierMinutesPerScroll + " minutes, and an event runs " +
                      "for up to " + SessionManager.ExpMultiplierLastTimeMinutes + " minutes.",
-                     "experience", "multiplier", "scrolls"),
+                     "/tiers", "experience", "multiplier", "scrolls"),
             };
 
             facts.AddRange(SkillList());
@@ -90,6 +94,12 @@ namespace RavenNest.Blazor.Services.Knowledge
 
             var items = ItemCounts(gameData);
             if (items != null) facts.Add(items);
+
+            // What the website's guides show, from the same lists they read.
+            facts.AddRange(SkillTreeFacts());
+            facts.AddRange(TowerFacts(towerRevealed));
+            facts.AddRange(PetFacts(gameData));
+            facts.AddRange(PatronFacts());
 
             return facts;
         }
@@ -113,7 +123,7 @@ namespace RavenNest.Blazor.Services.Knowledge
 
             yield return Make("What skills are there?",
                 "There are " + names.Count + " skills: " + string.Join(", ", names) + ".",
-                "skills");
+                "/highscore", "skills");
         }
 
         /// <summary>
@@ -131,7 +141,7 @@ namespace RavenNest.Blazor.Services.Knowledge
                 "Member can take " + ClanBankDefaults.ForRoleLevel(2) + " items a day, and Officer and above " +
                 ClanBankDefaults.ForRoleLevel(3) + ". Anyone in the clan can deposit. The clan's owner is " +
                 "never limited, and can change any of these. Soulbound items cannot go in at all.",
-                "clan", "bank", "stash");
+                "/clan/stash", "clan", "bank", "stash");
         }
 
         private static Fact ItemCounts(GameData gameData)
@@ -142,10 +152,11 @@ namespace RavenNest.Blazor.Services.Knowledge
             return Make("How many items are there in the game?",
                 "There are " + items.Count + " items. You can search them on the items page, and the " +
                 "assistant can look one up for you.",
-                "items");
+                "/items", "items");
         }
 
-        private static Fact Make(string title, string body, params string[] tags)
+        /// <param name="page">The page of the site an answer can link to, such as "/tower".</param>
+        private static Fact Make(string title, string body, string page, params string[] tags)
         {
             return new Fact
             {
@@ -153,8 +164,12 @@ namespace RavenNest.Blazor.Services.Knowledge
                 Body = body,
                 Tags = tags.ToList(),
                 Source = FactSource.Derived,
-                Status = FactStatus.Published
+                Status = FactStatus.Published,
+                SourceUrl = FactLinks.Page(page)
             };
         }
+
+        private static string Percent(double share) =>
+            (share * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
     }
 }
