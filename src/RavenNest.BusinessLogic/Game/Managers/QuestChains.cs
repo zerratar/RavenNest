@@ -652,6 +652,21 @@ namespace RavenNest.BusinessLogic.Game
                     Visit("Ironhill"),
                 },
             },
+
+            // What is new in v0.9.8 (the owner, 2026-12-01: a few more quests): the barkeep sends a regular to close a
+            // gate, put a break back and see a tower guardian fall, and asks about the fellow with a sword in each hand
+            // (dual wielding has no step of its own). It gives a Tower Boss Scroll, which calls every beaten boss back.
+            new Chain
+            {
+                Key = "whatsnew", RewardSkill = Skill.Slayer, RewardItem = RavenNest.Combat.TowerRepeat.ScrollName,
+                Steps = new[]
+                {
+                    Dungeon(1),
+                    Raid(1),
+                    TowerClear(1),
+                    Answer(3, 3),
+                },
+            },
         };
 
         public static Chain Get(string key) => All.FirstOrDefault(c => c.Key == key);

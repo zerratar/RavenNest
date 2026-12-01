@@ -362,11 +362,16 @@ namespace RavenNest.BusinessLogic.Game
             if (villageResources != null) villageResources.Coins += (long)Math.Round(VillageCoinsPerFloor * floor * (repeat ? TowerRepeat.VillageShare : 1));
 
             // the characters' own quests count the clear (the towns' chains), the climber keeps the highest step
+            var fought = new List<DataModels.Character>();
             foreach (var id in ids)
             {
                 var character = sessionCharacters.FirstOrDefault(c => c.Id == id);
-                if (character != null) QuestTracker.TowerCleared(character, floor);
+                if (character == null) continue;
+                QuestTracker.TowerCleared(character, floor);
+                fought.Add(character);
             }
+            // and the stream's own quest, once for the fight
+            QuestTracker.TowerBossBeaten(fought);
 
             // the last blow on a floor boss: a title, nothing else (cosmetic, so nobody fights over it)
             foreach (var id in lastHits)

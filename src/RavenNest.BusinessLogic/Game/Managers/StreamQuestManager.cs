@@ -68,6 +68,8 @@ namespace RavenNest.BusinessLogic.Game
             new Template { Key = "stream_levels", Objective = Levels, PerPlayer = 1, Min = 10, Minutes = 120, VillageCoins = 2000, VillageCoinsPerPlayer = 60, HelperCoinsPerPlayer = 500 },
             new Template { Key = "stream_raid", Objective = Raid, PerPlayer = 0, Min = 3, Minutes = 120, VillageCoins = 2500, VillageCoinsPerPlayer = 60, HelperCoinsPerPlayer = 500 },
             new Template { Key = "stream_dungeon", Objective = Dungeon, PerPlayer = 0, Min = 2, Minutes = 120, VillageCoins = 2500, VillageCoinsPerPlayer = 60, HelperCoinsPerPlayer = 500 },
+            // a stream that climbs: two tower bosses beaten, first clears or beaten again (QuestTracker.TowerBossBeaten)
+            new Template { Key = "stream_tower", Objective = QuestManager.TowerClear, PerPlayer = 0, Min = 2, Minutes = 120, VillageCoins = 2500, VillageCoinsPerPlayer = 60, HelperCoinsPerPlayer = 500 },
             new Template { Key = "stream_hero", Objective = HeroWave, PerPlayer = 0, Min = 10, Minutes = 120, VillageCoins = 2500, VillageCoinsPerPlayer = 60, HelperCoinsPerPlayer = 500, Requires = "island_ravebridge" },
         };
 

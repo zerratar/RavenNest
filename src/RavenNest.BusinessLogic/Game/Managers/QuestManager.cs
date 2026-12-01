@@ -119,6 +119,17 @@ namespace RavenNest.BusinessLogic.Game
             Achievements?.Set(character, "climber", floor);
         }
 
+        /// <summary>
+        ///     A stream beat a tower boss (those of it who fought): the stream's quest counts the fight once, as it
+        ///     counts a raid or a dungeon. The characters' own quests count it by <see cref="TowerCleared"/>.
+        /// </summary>
+        public static void TowerBossBeaten(IReadOnlyList<Character> characters)
+        {
+            if (characters == null || characters.Count == 0) return;
+            foreach (var group in characters.Where(c => c?.UserIdLock != null).GroupBy(c => c.UserIdLock.Value))
+                StreamListener?.GroupProgress(group.ToList(), QuestManager.TowerClear);
+        }
+
         /// <summary>A character landed the last blow on a floor boss (TowerManager decides who): the title "the Finisher" and on.</summary>
         public static void TowerLastHit(Character character) => Achievements?.Add(character, TowerManager.LastHitAchievement, 1);
 
