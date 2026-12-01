@@ -1365,12 +1365,13 @@ namespace RavenNest.Combat
             if (name.EndsWith("man")) return name.Substring(0, name.Length - 2) + "en";
             // "Risen Dead", "Frozen Ronin", "Moonblade Samurai", "Night Kunoichi", "Crow Tengu", "Weeping Yurei",
             // "Pampered Wagyu", "Runebound Armor": the same for one and many
-            foreach (var same in SamePlural) if (name.EndsWith(same)) return name;
+            // (the endings are named here, not in a static list: the floors are built while this type starts, before
+            // a list declared below them would exist)
+            if (name.EndsWith("Ronin") || name.EndsWith("Dead") || name.EndsWith("Samurai") || name.EndsWith("Kunoichi")
+                || name.EndsWith("Tengu") || name.EndsWith("Yurei") || name.EndsWith("Wagyu") || name.EndsWith("Armor")) return name;
             if (name.EndsWith("s")) return name;
             return name + "s";
         }
-
-        private static readonly string[] SamePlural = { "Ronin", "Dead", "Samurai", "Kunoichi", "Tengu", "Yurei", "Wagyu", "Armor" };
 
         /// <summary>
         ///     A part's objective progress in its text form: "defeat-hall-goblin:12;gather-timber:30;find-boots:1". Every
