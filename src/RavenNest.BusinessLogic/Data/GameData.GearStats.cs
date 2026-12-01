@@ -36,11 +36,12 @@ namespace RavenNest.BusinessLogic.Data
             ["Windcallers Amulet"] = "LIGHTNING_DAMAGE:5%;EVASION:20",
             ["Owls Eye Ring"] = "CRIT_CHANCE:5%",
             // Rimeholt's chain rewards: for the Frozen Vault
-            ["Embersmith Band"] = "FIRE_DAMAGE:3%;ICE_RESISTANCE:8%",
+            // (from floor 2 a share of power too, for every style: 1%, then 2% on floor 3)
+            ["Embersmith Band"] = "FIRE_DAMAGE:3%;ICE_RESISTANCE:8%;MELEE_POWER_BONUS:1%;RANGED_POWER_BONUS:1%;MAGIC_POWER_BONUS:1%",
             // Galewharf's chain rewards: for the Storm Spire (lightning, weak to poison)
-            ["Windlass Band"] = "POISON_DAMAGE:3%;LIGHTNING_RESISTANCE:8%",
-            ["Bottled Lightning"] = "LIGHTNING_RESISTANCE:12%",
-            ["Frostbeard Amulet"] = "ICE_RESISTANCE:12%",
+            ["Windlass Band"] = "POISON_DAMAGE:3%;LIGHTNING_RESISTANCE:8%;MELEE_POWER_BONUS:2%;RANGED_POWER_BONUS:2%;MAGIC_POWER_BONUS:2%",
+            ["Bottled Lightning"] = "LIGHTNING_RESISTANCE:12%;MELEE_POWER_BONUS:2%;RANGED_POWER_BONUS:2%;MAGIC_POWER_BONUS:2%",
+            ["Frostbeard Amulet"] = "ICE_RESISTANCE:12%;MELEE_POWER_BONUS:1%;RANGED_POWER_BONUS:1%;MAGIC_POWER_BONUS:1%",
             ["Archmages Pendant"] = "CRIT_DAMAGE:15%",
             ["Knights Emblem"] = "MAX_HEALTH:150",
             ["Warriors Might Ring"] = "CRIT_DAMAGE:10%",

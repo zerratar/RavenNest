@@ -324,7 +324,8 @@ namespace RavenNest.CombatSimulator
             s.Power = style == AttackStyle.Ranged ? kit.RangedPower : style == AttackStyle.Magic || style == AttackStyle.Healing ? kit.MagicPower : kit.WeaponPower;
             s.Accuracy = style == AttackStyle.Ranged ? kit.RangedAim : style == AttackStyle.Magic ? kit.MagicAim : kit.WeaponAim;
             kit.ApplyExtras(sheet);
-            build?.Passives().ApplyExtras(sheet, null);
+            // (with the levels: an ending is mastered when its tree's skill is at 999)
+            build?.Passives(false, _ => Level).ApplyExtras(sheet, null);
             return sheet;
         }
 
@@ -372,7 +373,7 @@ namespace RavenNest.CombatSimulator
             var lastStandUsed = false;
             var readyAt = new Dictionary<string, double>();
             double pauseUntil = 0, speedUntil = 0, speedAmount = 0, takenUntil = 0, takenAmount = 0, rushUntil = 0;
-            double nextSwing = 0, nextTick = 1, time = 0;
+            double nextSwing = 0, nextTick = 1, time = 0, gapCloserReady = 0;
 
             bool Here(Foe f) => f.Alive && f.ArrivesAt <= time;
             Foe Target() => foes.FirstOrDefault(Here);
@@ -396,7 +397,14 @@ namespace RavenNest.CombatSimulator
                     var next = burn != null ? Others(foe).FirstOrDefault() : null;
                     if (next != null) next.Fx.Burn(PathRules.BurnJump(burn.DamagePerSecond, player.BurnSpread), ElementRules.BurnSeconds);
                 }
-                foes[foes.IndexOf(foe)] = Spawn(time + setup.Arrival);
+                // the next enemy: the walk to it, or with Charge or Lunge a dash when it is ready (a blade only)
+                var arrival = setup.Arrival;
+                if (setup.Style == AttackStyle.Melee && build != null && build.GapCloser && time >= gapCloserReady && arrival > 0.5)
+                {
+                    arrival = 0.5;
+                    gapCloserReady = time + SkillTrees.GapCloserCooldown;
+                }
+                foes[foes.IndexOf(foe)] = Spawn(time + arrival);
             }
 
             void HealSelf(double amount, bool lifeSteal)

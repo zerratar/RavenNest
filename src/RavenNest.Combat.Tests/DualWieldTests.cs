@@ -15,7 +15,7 @@ namespace RavenNest.Combat.Tests
             Assert.True(build.DualWield);
             var node = SkillTrees.Get("twin-blades");
             Assert.Equal(SkillTree.Precision, node.Tree);
-            Assert.Equal(300, node.RequiredLevel);
+            Assert.Equal(180, node.RequiredLevel);
         }
 
         [Fact]

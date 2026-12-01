@@ -93,19 +93,36 @@ namespace RavenNest.Blazor.Components
 
         private static readonly System.Reflection.MethodInfo cloneItem = typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
 
-        /// <summary>A Legendary's numbers at its rank: the item row holds rank 1 (RavenNest.Combat.Legendary.AtRank).</summary>
-        private static Item AtRank(Item item, int rank)
+        /// <summary>
+        ///     A Legendary's numbers at its rank and for its wearer's level in its skill: the item row holds rank 1 for
+        ///     a wearer at 950 or more (RavenNest.Combat.Legendary.AtRank, LevelScale).
+        /// </summary>
+        private static Item AtRank(Item item, int rank, int skillLevel)
         {
-            if (rank <= 1) return item;
+            if (rank <= 1 && skillLevel >= RavenNest.Combat.Legendary.FullLevel) return item;
             var c = (Item)cloneItem.Invoke(item, null);
-            c.WeaponAim = RavenNest.Combat.Legendary.AtRank(item.WeaponAim, rank);
-            c.WeaponPower = RavenNest.Combat.Legendary.AtRank(item.WeaponPower, rank);
-            c.MagicAim = RavenNest.Combat.Legendary.AtRank(item.MagicAim, rank);
-            c.MagicPower = RavenNest.Combat.Legendary.AtRank(item.MagicPower, rank);
-            c.RangedAim = RavenNest.Combat.Legendary.AtRank(item.RangedAim, rank);
-            c.RangedPower = RavenNest.Combat.Legendary.AtRank(item.RangedPower, rank);
-            c.ArmorPower = RavenNest.Combat.Legendary.AtRank(item.ArmorPower, rank);
+            c.WeaponAim = RavenNest.Combat.Legendary.AtRank(item.WeaponAim, rank, skillLevel);
+            c.WeaponPower = RavenNest.Combat.Legendary.AtRank(item.WeaponPower, rank, skillLevel);
+            c.MagicAim = RavenNest.Combat.Legendary.AtRank(item.MagicAim, rank, skillLevel);
+            c.MagicPower = RavenNest.Combat.Legendary.AtRank(item.MagicPower, rank, skillLevel);
+            c.RangedAim = RavenNest.Combat.Legendary.AtRank(item.RangedAim, rank, skillLevel);
+            c.RangedPower = RavenNest.Combat.Legendary.AtRank(item.RangedPower, rank, skillLevel);
+            c.ArmorPower = RavenNest.Combat.Legendary.AtRank(item.ArmorPower, rank, skillLevel);
             return c;
+        }
+
+        /// <summary>The wearer's level in a Legendary's skill (what its numbers grow with).</summary>
+        private int LegendLevel(RavenNest.Combat.LegendaryInfo legend)
+        {
+            var skills = player?.Skills;
+            if (skills == null || legend == null) return RavenNest.Combat.Legendary.FullLevel;
+            switch (legend.Skill)
+            {
+                case RavenNest.Combat.LegendarySkill.Defense: return skills.DefenseLevel;
+                case RavenNest.Combat.LegendarySkill.Magic: return skills.MagicLevel;
+                case RavenNest.Combat.LegendarySkill.Ranged: return skills.RangedLevel;
+                default: return skills.AttackLevel;
+            }
         }
 
         private enum Dialog { None, Sell, SellSeveral, StashSeveral, Skin, AddItem, Coins }
@@ -367,7 +384,7 @@ namespace RavenNest.Blazor.Components
                 var token = item.Category == ItemCategory.StreamerToken;
                 var legend = RavenNest.Combat.Legendary.Get(item.Id);
                 var legendKills = legend != null ? RavenNest.Combat.Legendary.KillsOf(stack.Tag) : 0;
-                if (legend != null) item = AtRank(item, RavenNest.Combat.Legendary.RankOf(legendKills));
+                if (legend != null) item = AtRank(item, RavenNest.Combat.Legendary.RankOf(legendKills), LegendLevel(legend));
                 var e = new Entry
                 {
                     Stack = stack,

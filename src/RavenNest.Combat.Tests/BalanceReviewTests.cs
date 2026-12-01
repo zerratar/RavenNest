@@ -1,0 +1,147 @@
+using System;
+using System.Linq;
+using Xunit;
+
+namespace RavenNest.Combat.Tests
+{
+    /// <summary>
+    ///     The balance review of 2026-12-01 (the game's docs/balance-review-2026-12.md, after Luan's feedback): the trees
+    ///     open sooner, the late levels earn more points, a maxed skill masters its ending, melee closes gaps, the area
+    ///     skills are nearer each other, and a Legendary is found at 666 and grows with its wearer.
+    /// </summary>
+    public class BalanceReviewTests
+    {
+        private static Func<CombatSkill, int> All(int level) => _ => level;
+
+        [Fact]
+        public void The_tiers_open_at_1_60_180_350_and_the_endings_at_500()
+        {
+            Assert.Equal(new[] { 1, 60, 180, 350, 500 }, SkillTrees.TierLevels);
+            var build = new SkillBuild();
+            foreach (var id in new[] { "sharp-edge", "keen-eye", "deadly", "swift", "flurry", "expose-weakness", "precision-strikes" })
+            {
+                var node = SkillTrees.Get(id);
+                for (var r = 0; r < node.MaxRank; r++) Assert.Null(build.Raise(id, All(499), 400));
+            }
+            // an ending at 500, not before
+            Assert.Contains("needs Attack 500", build.CanRaise("first-blood", All(499), 400));
+            Assert.Null(build.CanRaise("first-blood", All(500), 400));
+        }
+
+        [Fact]
+        public void The_late_levels_earn_a_point_every_25()
+        {
+            Assert.Equal(100, SkillTrees.EarnedPoints(1000));
+            Assert.Equal(101, SkillTrees.EarnedPoints(1025));
+            // four skills trained and four at a third: a first tree by 250, about two thirds of one more every 250 levels
+            int Typical(int level) => SkillTrees.EarnedPoints(level * 4 + level / 3 * 4);
+            Assert.Equal(113, Typical(250));
+            Assert.Equal(166, Typical(500));
+            Assert.Equal(220, Typical(750));
+            Assert.Equal(273, Typical(999));
+            Assert.Equal(379, SkillTrees.EarnedPoints(8 * 999));
+            // still nobody fills every tree
+            Assert.True(SkillTrees.TotalCost > SkillTrees.EarnedPoints(8 * 999) * 2);
+        }
+
+        [Fact]
+        public void A_maxed_skill_masters_its_ending()
+        {
+            var build = SkillBuild.Parse("colossus:1");
+            var colossus = GearStats.Parse(SkillTrees.Get("colossus").Passive);
+            var bonus = colossus[GearStat.MeleePowerBonus];
+            Assert.True(bonus > 0);
+
+            // without levels, and below 999 in the tree's skill: the ending as it is
+            Assert.Equal(bonus, build.Passives()[GearStat.MeleePowerBonus], 6);
+            Assert.Equal(bonus, build.Passives(false, All(998))[GearStat.MeleePowerBonus], 6);
+            Assert.False(build.Mastered(SkillTree.Might, All(998)));
+            // at 999: a quarter more of every number of it
+            Assert.True(build.Mastered(SkillTree.Might, All(999)));
+            Assert.Equal(bonus * 1.25, build.Passives(false, All(999))[GearStat.MeleePowerBonus], 6);
+            // the skill that counts is the tree's own (Might: Strength)
+            Func<CombatSkill, int> attackOnly = s => s == CombatSkill.Attack ? 999 : 500;
+            Assert.Equal(bonus, build.Passives(false, attackOnly)[GearStat.MeleePowerBonus], 6);
+            // and only the ending: a passive below it is not raised
+            var plain = SkillBuild.Parse("brute-force:5");
+            Assert.Equal(plain.Passives()[GearStat.MeleePowerBonus], plain.Passives(false, All(999))[GearStat.MeleePowerBonus], 6);
+            Assert.False(plain.Mastered(SkillTree.Might, All(999)));
+        }
+
+        [Fact]
+        public void Charge_and_lunge_close_the_gap()
+        {
+            foreach (var id in new[] { "charge", "lunge" })
+            {
+                var node = SkillTrees.Get(id);
+                Assert.NotNull(node);
+                Assert.True(node.GapCloser);
+                Assert.Equal(1, node.Tier);
+                Assert.Equal(60, node.RequiredLevel);
+                Assert.False(node.IsActive); // it takes no loadout slot
+                Assert.False(string.IsNullOrEmpty(node.Description));
+            }
+            Assert.Equal(SkillTree.Might, SkillTrees.Get("charge").Tree);
+            Assert.Equal(SkillTree.Precision, SkillTrees.Get("lunge").Tree);
+            Assert.False(new SkillBuild().GapCloser);
+            Assert.True(SkillBuild.Parse("lunge:1").GapCloser);
+            Assert.True(SkillBuild.Parse("charge:1").GapCloser);
+            Assert.True(SkillTrees.GapCloserRange > SkillTrees.GapCloserMinimum);
+            // learned from the tree's first nodes
+            var build = new SkillBuild();
+            Assert.Contains("first", build.CanRaise("lunge", All(999), 100));
+            Assert.Null(build.Raise("keen-eye", All(999), 100));
+            Assert.Null(build.Raise("lunge", All(999), 100));
+        }
+
+        [Fact]
+        public void The_area_skills_are_nearer_each_other()
+        {
+            ActiveSkill A(string id) => SkillTrees.Get(id).Active;
+            // a fighter and an archer reach as many with their first area skill as a mage, at a whole blow
+            Assert.Equal(5, A("cleave").MaxTargets);
+            Assert.Equal(1.0, A("cleave").Effects[0].Amount, 6);
+            Assert.Equal(5, A("multishot").MaxTargets);
+            Assert.Equal(1.0, A("multishot").Effects[0].Amount, 6);
+            Assert.Equal(4, A("fireball").MaxTargets);
+            Assert.Equal(4, A("chain-lightning").MaxTargets);
+            Assert.Equal(1.0, A("toxic-cloud").Effects[0].Amount, 6);
+            Assert.Equal(10, A("whirlwind").Cooldown, 6);
+            Assert.Equal(1.3, A("whirlwind").Effects[0].Amount, 6);
+            Assert.Equal(18, A("arrow-rain").Cooldown, 6);
+            // the Attack tree has an area skill of its own now
+            var sweep = SkillTrees.Get("sweeping-strike");
+            Assert.Equal(SkillTree.Precision, sweep.Tree);
+            Assert.True(sweep.IsActive);
+            Assert.Equal(5, sweep.Active.MaxTargets);
+            Assert.Equal(SkillGear.MeleeWeapon, sweep.Active.Needs);
+            // the trees changed: everyone who had spent points gets a free respec
+            Assert.Equal(2, SkillTrees.Version);
+        }
+
+        [Fact]
+        public void A_legendary_is_found_at_666_and_grows_with_its_wearer()
+        {
+            Assert.Equal(666, Legendary.RequiredLevel);
+            Assert.True(Legendary.Qualifies(666, Legendary.TowerStep, true, false));
+            Assert.False(Legendary.Qualifies(665, Legendary.TowerStep, true, false));
+
+            Assert.Equal(0.70, Legendary.LevelScale(666), 6);
+            Assert.Equal(0.70, Legendary.LevelScale(1), 6);
+            Assert.Equal(1.0, Legendary.LevelScale(950), 6);
+            Assert.Equal(1.0, Legendary.LevelScale(999), 6);
+            Assert.InRange(Legendary.LevelScale(808), 0.84, 0.86);
+            for (var level = 667; level <= 950; level++) Assert.True(Legendary.LevelScale(level) >= Legendary.LevelScale(level - 1));
+
+            // nobody who wore one at 950 or more loses anything, at any rank
+            for (var rank = 1; rank <= Legendary.MaxRank; rank++)
+            {
+                Assert.Equal(Legendary.AtRank(880, rank), Legendary.AtRank(880, rank, 950));
+                Assert.Equal(Legendary.AtRank(880, rank), Legendary.AtRank(880, rank, 999));
+                Assert.True(Legendary.AtRank(880, rank, 666) < Legendary.AtRank(880, rank, 800));
+            }
+            Assert.Equal(616, Legendary.AtRank(880, 1, 666));
+            Assert.Equal(0, Legendary.AtRank(0, 3, 700)); // a number the item does not have stays none
+        }
+    }
+}

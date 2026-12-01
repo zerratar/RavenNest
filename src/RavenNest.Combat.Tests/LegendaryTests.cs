@@ -39,9 +39,9 @@ namespace RavenNest.Combat.Tests
         [Fact]
         public void A_character_qualifies_only_with_all_four_rules()
         {
-            Assert.True(Legendary.Qualifies(950, 21, true, false));
+            Assert.True(Legendary.Qualifies(666, 21, true, false));
             Assert.True(Legendary.Qualifies(999, 30, true, false));
-            Assert.False(Legendary.Qualifies(949, 30, true, false)); // the skill
+            Assert.False(Legendary.Qualifies(665, 30, true, false)); // the skill (950 until the balance review of 2026-12-01)
             Assert.False(Legendary.Qualifies(999, 20, true, false)); // the top band
             Assert.False(Legendary.Qualifies(999, 30, false, false)); // the ending
             Assert.False(Legendary.Qualifies(999, 30, true, true)); // owns it

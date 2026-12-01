@@ -381,6 +381,9 @@ namespace RavenNest.Combat
         /// <summary>Last Stand: once per fight, survive a killing blow with 1 health.</summary>
         public bool LastStand;
 
+        /// <summary>Charge, Lunge: the fighter dashes to a target that is out of its blade's reach (SkillTrees.GapCloserRange).</summary>
+        public bool GapCloser;
+
         // ---- Beastmaster (the battle pet) ----
 
         /// <summary>Kinship: the passive's stats count only while a battle pet is out and on its feet.</summary>
@@ -463,7 +466,31 @@ namespace RavenNest.Combat
     /// </summary>
     public static class SkillTrees
     {
-        public static readonly int[] TierLevels = { 1, 100, 300, 600, 999 };
+        /// <summary>
+        ///     The skill level each tier opens at; the last is the endings'. 1, 100, 300, 600 and 999 until 2026-12-01:
+        ///     the endings were for a maxed skill, which fewer than 11% of the active characters have, and tier 3 was open
+        ///     to 23% (the game's docs/balance-review-2026-12.md, after Luan's feedback). Now an ending is a goal a
+        ///     player can see, and 999 has its own (<see cref="MasteryLevel"/>).
+        /// </summary>
+        public static readonly int[] TierLevels = { 1, 60, 180, 350, 500 };
+
+        /// <summary>
+        ///     Mastery: with the tree's skill at this level, the chosen ending is <see cref="MasteryBonus"/> stronger
+        ///     (every number of it). What a maxed skill still gives its tree, now that the endings open at 500.
+        /// </summary>
+        public const int MasteryLevel = 999;
+        public const double MasteryBonus = 0.25;
+
+        /// <summary>
+        ///     The melee gap closers (Charge in Might, Lunge in Precision; a node's <see cref="SkillNode.GapCloser"/>):
+        ///     a fighter whose target is out of its blade's reach, but no further than <see cref="GapCloserRange"/>
+        ///     and at least <see cref="GapCloserMinimum"/> off, dashes to it, once every
+        ///     <see cref="GapCloserCooldown"/> seconds. The owner's idea (2026-11-30) against bows and staffs felling
+        ///     enemies before a blade gets there.
+        /// </summary>
+        public const double GapCloserRange = 12;
+        public const double GapCloserMinimum = 4;
+        public const double GapCloserCooldown = 8;
 
         /// <summary>What a capstone costs: more than anything else in a tree.</summary>
         public const int CapstoneCost = 15;
@@ -472,7 +499,7 @@ namespace RavenNest.Combat
         ///     Raised whenever a balance update changes the trees (a node's numbers, its cost, one removed): everyone who
         ///     had spent points then gets a free respec, so nobody is stuck with a build the update broke.
         /// </summary>
-        public const int Version = 1;
+        public const int Version = 2; // 2026-12-01: the balance review (tiers, area skills, new nodes)
         public const int BaseLoadoutSlots = 4;
         public const int RespecCostPerPoint = 1000;
 
@@ -599,15 +626,16 @@ namespace RavenNest.Combat
         }
 
         /// <summary>
-        ///     Points from the eight combat skills' levels added up: one per 10 levels up to 1,000, then one per 35 (one
-        ///     per 40 until 2026-11-30: the owner wanted slightly more points with dual wielding). Every combat skill at
-        ///     999 gives 299 (274 before); the trees cost far more, so nobody fills them all.
+        ///     Points from the eight combat skills' levels added up: one per 10 levels up to 1,000, then one per 25 (one
+        ///     per 40 until 2026-11-30, one per 35 until 2026-12-01: the balance review found the late levels earned
+        ///     little over one tree between 250 and 999). Every combat skill at 999 gives 379; a player with four
+        ///     skills trained has a first tree by 250, a second around 500 to 600 and a third by 999.
         /// </summary>
         public static int EarnedPoints(int totalCombatLevels)
         {
             if (totalCombatLevels <= 0) return 0;
             var early = Math.Min(totalCombatLevels, 1000) / 10;
-            var late = Math.Max(0, totalCombatLevels - 1000) / 35;
+            var late = Math.Max(0, totalCombatLevels - 1000) / 25;
             return early + late;
         }
 
@@ -832,13 +860,14 @@ namespace RavenNest.Combat
 
             // Strength: Might, big melee hits
             Passive(S, 0, "brute-force", "Brute Force", "More melee power.", "MELEE_POWER_BONUS:4%");
-            Active(S, 0, "cleave", "Cleave", "Hits up to three enemies in front of you.",
-                new ActiveSkill { Cooldown = 8, Targeting = SkillTargeting.Cone, Radius = 4, MaxTargets = 3, Use = SkillUse.InFight, Needs = SkillGear.MeleeWeapon, Effects = new[] { E(SkillEffectKind.Damage, 0.8) } });
+            Active(S, 0, "cleave", "Cleave", "Hits up to five enemies in front of you.",
+                new ActiveSkill { Cooldown = 8, Targeting = SkillTargeting.Cone, Radius = 4, MaxTargets = 5, Use = SkillUse.InFight, Needs = SkillGear.MeleeWeapon, Effects = new[] { E(SkillEffectKind.Damage, 1.0) } });
             Active(S, 1, "crushing-blow", "Crushing Blow", "A slow, huge hit.",
                 new ActiveSkill { Cooldown = 18, Targeting = SkillTargeting.Target, Use = SkillUse.InFight, Needs = SkillGear.MeleeWeapon, Effects = new[] { E(SkillEffectKind.Damage, 3.0) } });
             Passive(S, 1, "rend", "Rend", "Critical hits make the target bleed.", "BLEED_ON_CRIT:6%");
+            Add(new SkillNode { Tree = S, Tier = 1, Id = "charge", Name = "Charge", Description = "When your target is out of your blade's reach (up to 12 m off), you charge to it. Once every 8 seconds.", GapCloser = true, Cost = 4 });
             Active(S, 2, "whirlwind", "Whirlwind", "Hits every enemy around you.",
-                new ActiveSkill { Cooldown = 14, Targeting = SkillTargeting.Around, Radius = 4, MaxTargets = 12, Use = SkillUse.EnemiesNear, Needs = SkillGear.MeleeWeapon, Effects = new[] { E(SkillEffectKind.Damage, 1.0) } });
+                new ActiveSkill { Cooldown = 10, Targeting = SkillTargeting.Around, Radius = 4, MaxTargets = 12, Use = SkillUse.EnemiesNear, Needs = SkillGear.MeleeWeapon, Effects = new[] { E(SkillEffectKind.Damage, 1.3) } });
             Passive(S, 2, "executioner", "Executioner", "More damage to enemies below 30% health.", "EXECUTE_DAMAGE:6%");
             Active(S, 3, "leap", "Leap", "Leaps at an enemy further off and stuns it briefly.",
                 new ActiveSkill { Cooldown = 20, Targeting = SkillTargeting.FarthestEnemy, Radius = 15, Use = SkillUse.InFight, Needs = SkillGear.MeleeWeapon, Effects = new[] { E(SkillEffectKind.Damage, 1.5), E(SkillEffectKind.Stun, 0, 0.75) } });
@@ -850,6 +879,10 @@ namespace RavenNest.Combat
             Active(A, 1, "expose-weakness", "Expose Weakness", "The target takes 15% more damage from everyone for 6 seconds.",
                 new ActiveSkill { Cooldown = 20, Targeting = SkillTargeting.Target, Use = SkillUse.OnBoss, Effects = new[] { E(SkillEffectKind.DamageTaken, 0.15, 6) } });
             Passive(A, 1, "deadly", "Deadly", "Critical hits hit harder.", "CRIT_DAMAGE:5%");
+            // the Attack tree had no area skill at all: in packs its fighters did half of Might's (balance review)
+            Active(A, 1, "sweeping-strike", "Sweeping Strike", "A wide stroke that hits up to five enemies in front of you.",
+                new ActiveSkill { Cooldown = 8, Targeting = SkillTargeting.Cone, Radius = 4, MaxTargets = 5, Use = SkillUse.InFight, Needs = SkillGear.MeleeWeapon, Effects = new[] { E(SkillEffectKind.Damage, 1.0) } });
+            Add(new SkillNode { Tree = A, Tier = 1, Id = "lunge", Name = "Lunge", Description = "When your target is out of your blade's reach (up to 12 m off), you lunge to it. Once every 8 seconds.", GapCloser = true, Cost = 4 });
             Active(A, 2, "flurry", "Flurry", "Three quick hits.",
                 new ActiveSkill { Cooldown = 12, Targeting = SkillTargeting.Target, Use = SkillUse.InFight, Needs = SkillGear.MeleeWeapon, Effects = new[] { new SkillEffect(SkillEffectKind.Damage, 0.6) { Hits = 3 } } });
             Passive(A, 2, "swift", "Swift", "Faster attacks.", "ATTACK_SPEED:2%");
@@ -863,13 +896,13 @@ namespace RavenNest.Combat
 
             // Ranged: Marksman
             Passive(R, 0, "steady-aim", "Steady Aim", "More ranged power.", "RANGED_POWER_BONUS:4%");
-            Active(R, 0, "multishot", "Multishot", "Shoots up to three enemies.",
-                new ActiveSkill { Cooldown = 10, Targeting = SkillTargeting.AroundTarget, Radius = 8, MaxTargets = 3, Use = SkillUse.InFight, Needs = SkillGear.Bow, Style = AttackStyle.Ranged, Effects = new[] { E(SkillEffectKind.Damage, 0.7) } });
+            Active(R, 0, "multishot", "Multishot", "Shoots up to five enemies.",
+                new ActiveSkill { Cooldown = 10, Targeting = SkillTargeting.AroundTarget, Radius = 8, MaxTargets = 5, Use = SkillUse.InFight, Needs = SkillGear.Bow, Style = AttackStyle.Ranged, Effects = new[] { E(SkillEffectKind.Damage, 1.0) } });
             Active(R, 1, "piercing-shot", "Piercing Shot", "A shot that ignores half the target's armor.",
                 new ActiveSkill { Cooldown = 12, Targeting = SkillTargeting.Target, Use = SkillUse.InFight, Needs = SkillGear.Bow, Style = AttackStyle.Ranged, Effects = new[] { new SkillEffect(SkillEffectKind.Damage, 1.5) { ArmorIgnored = 0.5 } } });
             Passive(R, 1, "eagle-eye", "Eagle Eye", "More critical hits.", "CRIT_CHANCE:1%");
             Active(R, 2, "arrow-rain", "Arrow Rain", "Arrows fall on the enemies around the target for 4 seconds.",
-                new ActiveSkill { Cooldown = 25, Targeting = SkillTargeting.AroundTarget, Radius = 5, MaxTargets = 12, Use = SkillUse.EnemiesNear, Needs = SkillGear.Bow, Style = AttackStyle.Ranged, Effects = new[] { E(SkillEffectKind.DamageOverTime, 2.0, 4) } });
+                new ActiveSkill { Cooldown = 18, Targeting = SkillTargeting.AroundTarget, Radius = 5, MaxTargets = 12, Use = SkillUse.EnemiesNear, Needs = SkillGear.Bow, Style = AttackStyle.Ranged, Effects = new[] { E(SkillEffectKind.DamageOverTime, 4.0, 4) } });
             Passive(R, 2, "hunters-pace", "Hunter's Pace", "Faster attacks.", "ATTACK_SPEED:2%");
             Active(R, 3, "snare", "Snare", "Roots the enemies around the target for 3 seconds.",
                 new ActiveSkill { Cooldown = 30, Targeting = SkillTargeting.AroundTarget, Radius = 5, MaxTargets = 8, Use = SkillUse.EnemiesNear, Needs = SkillGear.Bow, Style = AttackStyle.Ranged, Effects = new[] { E(SkillEffectKind.Root, 0, 3) } });
@@ -879,15 +912,15 @@ namespace RavenNest.Combat
             // Magic: Elements, the caster
             Passive(M, 0, "arcane-power", "Arcane Power", "More magic power.", "MAGIC_POWER_BONUS:4%");
             Active(M, 0, "fireball", "Fireball", "Fire on the target and the enemies around it.",
-                new ActiveSkill { Cooldown = 8, Targeting = SkillTargeting.AroundTarget, Radius = 3, MaxTargets = 5, Use = SkillUse.InFight, Needs = SkillGear.Staff, Style = AttackStyle.Magic, Effects = new[] { new SkillEffect(SkillEffectKind.Damage, 1.0) { Element = Combat.Element.Fire } } });
+                new ActiveSkill { Cooldown = 8, Targeting = SkillTargeting.AroundTarget, Radius = 3, MaxTargets = 4, Use = SkillUse.InFight, Needs = SkillGear.Staff, Style = AttackStyle.Magic, Effects = new[] { new SkillEffect(SkillEffectKind.Damage, 1.0) { Element = Combat.Element.Fire } } });
             Active(M, 1, "frost-nova", "Frost Nova", "Freezes the enemies around you for 2 seconds.",
                 new ActiveSkill { Cooldown = 20, Targeting = SkillTargeting.Around, Radius = 5, MaxTargets = 10, Use = SkillUse.EnemiesNear, Needs = SkillGear.Staff, Style = AttackStyle.Magic, Effects = new[] { new SkillEffect(SkillEffectKind.Damage, 0.5) { Element = Combat.Element.Ice }, E(SkillEffectKind.Freeze, 0, 2) } });
             Passive(M, 1, "quickened-casting", "Quickened Casting", "Faster spells and heals.", "CAST_SPEED:3%");
             Passive(M, 1, "searing", "Searing", "Your burns hurt more.", "BURN_BONUS:10%");
-            Active(M, 2, "chain-lightning", "Chain Lightning", "Lightning that jumps to four enemies.",
-                new ActiveSkill { Cooldown = 14, Targeting = SkillTargeting.Chain, Radius = 8, MaxTargets = 5, Use = SkillUse.InFight, Needs = SkillGear.Staff, Style = AttackStyle.Magic, Effects = new[] { new SkillEffect(SkillEffectKind.Damage, 0.8) { Element = Combat.Element.Lightning } } });
+            Active(M, 2, "chain-lightning", "Chain Lightning", "Lightning that jumps to three enemies.",
+                new ActiveSkill { Cooldown = 14, Targeting = SkillTargeting.Chain, Radius = 8, MaxTargets = 4, Use = SkillUse.InFight, Needs = SkillGear.Staff, Style = AttackStyle.Magic, Effects = new[] { new SkillEffect(SkillEffectKind.Damage, 0.8) { Element = Combat.Element.Lightning } } });
             Active(M, 2, "toxic-cloud", "Toxic Cloud", "Poison on the enemies around the target for 6 seconds.",
-                new ActiveSkill { Cooldown = 20, Targeting = SkillTargeting.AroundTarget, Radius = 4, MaxTargets = 10, Use = SkillUse.EnemiesNear, Needs = SkillGear.Staff, Style = AttackStyle.Magic, Effects = new[] { new SkillEffect(SkillEffectKind.DamageOverTime, 2.0, 6) { Element = Combat.Element.Poison } } });
+                new ActiveSkill { Cooldown = 20, Targeting = SkillTargeting.AroundTarget, Radius = 4, MaxTargets = 10, Use = SkillUse.EnemiesNear, Needs = SkillGear.Staff, Style = AttackStyle.Magic, Effects = new[] { new SkillEffect(SkillEffectKind.DamageOverTime, 1.0, 6) { Element = Combat.Element.Poison } } });
             Passive(M, 2, "unravel", "Unravel", "The enemies you hit resist elements less.", "RESISTANCE_SHRED:3%");
             Active(M, 3, "meteor", "Meteor", "A huge fireball on the target and everything around it.",
                 new ActiveSkill { Cooldown = 60, Targeting = SkillTargeting.AroundTarget, Radius = 5, MaxTargets = 12, Use = SkillUse.OnBoss, Needs = SkillGear.Staff, Style = AttackStyle.Magic, Effects = new[] { new SkillEffect(SkillEffectKind.Damage, 2.8) { Element = Combat.Element.Fire } } });
@@ -972,12 +1005,15 @@ namespace RavenNest.Combat
             Path("smite", "warding-light");
             Path("crushing-blow", "cleave", "brute-force");
             Path("rend", "brute-force");
+            Path("charge", "cleave", "brute-force");
             Path("whirlwind", "crushing-blow");
             Path("executioner", "rend", "crushing-blow");
             Path("leap", "whirlwind");
             Path("titan", "executioner");
             Path("expose-weakness", "keen-eye");
             Path("deadly", "sharp-edge", "keen-eye");
+            Path("sweeping-strike", "sharp-edge");
+            Path("lunge", "keen-eye", "sharp-edge");
             Path("flurry", "expose-weakness", "deadly");
             Path("swift", "deadly");
             Path("disarm", "flurry");
@@ -1179,6 +1215,9 @@ namespace RavenNest.Combat
         /// <summary>Twin Blades is learned: a one-handed melee weapon may go in the off-hand.</summary>
         public bool DualWield => Ranks.Any(r => r.Value > 0 && (SkillTrees.Get(r.Key)?.DualWield ?? false));
 
+        /// <summary>Charge or Lunge is learned: the fighter dashes to a target out of its blade's reach.</summary>
+        public bool GapCloser => Ranks.Any(r => r.Value > 0 && (SkillTrees.Get(r.Key)?.GapCloser ?? false));
+
         public bool HasLastStand => Ranks.Any(r => r.Value > 0 && (SkillTrees.Get(r.Key)?.LastStand ?? false));
 
         /// <summary>The ending chosen for a tree (the one of its capstones that is learned), or null while none is.</summary>
@@ -1227,7 +1266,13 @@ namespace RavenNest.Combat
         }
 
         /// <summary>The passives' stats, ranks counted; those that need a battle pet out (Kinship) only with one.</summary>
-        public GearStats Passives(bool petOut = false)
+        public GearStats Passives(bool petOut = false) => Passives(petOut, null);
+
+        /// <summary>
+        ///     The same for a character of these levels: an ending whose tree's skill is at
+        ///     <see cref="SkillTrees.MasteryLevel"/> counts <see cref="SkillTrees.MasteryBonus"/> more (Mastery).
+        /// </summary>
+        public GearStats Passives(bool petOut, Func<CombatSkill, int> levelOf)
         {
             var total = new GearStats();
             foreach (var r in Ranks)
@@ -1235,10 +1280,16 @@ namespace RavenNest.Combat
                 var node = SkillTrees.Get(r.Key);
                 if (node?.Passive == null || r.Value <= 0) continue;
                 if (node.WhilePetOut && !petOut) continue;
-                total.Add(GearStats.Parse(node.Passive), Math.Min(r.Value, node.MaxRank));
+                var scale = (double)Math.Min(r.Value, node.MaxRank);
+                if (node.Capstone && Mastered(node.Tree, levelOf)) scale *= 1 + SkillTrees.MasteryBonus;
+                total.Add(GearStats.Parse(node.Passive), scale);
             }
             return total;
         }
+
+        /// <summary>Is a tree mastered: its ending chosen and its skill at <see cref="SkillTrees.MasteryLevel"/>.</summary>
+        public bool Mastered(SkillTree tree, Func<CombatSkill, int> levelOf) =>
+            levelOf != null && CapstoneOf(tree) != null && levelOf(SkillTrees.SkillOf(tree)) >= SkillTrees.MasteryLevel;
 
         /// <summary>The loadout's actives, in order (the priority).</summary>
         public IEnumerable<SkillNode> Actives() => Loadout.Select(SkillTrees.Get).Where(n => n != null && n.IsActive && Has(n.Id));

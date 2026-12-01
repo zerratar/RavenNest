@@ -900,7 +900,22 @@ namespace RavenNest.Blazor.Services
             }
 
             // the skill trees' passives count like gear (those that need a battle pet out are left out)
-            if (build != null) extras.Add(build.Passives(false));
+            // (an ending whose skill is at 999 is mastered: SkillBuild.Passives with the levels)
+            if (build != null) extras.Add(build.Passives(false, skill =>
+            {
+                switch (skill)
+                {
+                    case CombatSkill.Attack: return skills.AttackLevel;
+                    case CombatSkill.Defense: return skills.DefenseLevel;
+                    case CombatSkill.Strength: return skills.StrengthLevel;
+                    case CombatSkill.Health: return skills.HealthLevel;
+                    case CombatSkill.Ranged: return skills.RangedLevel;
+                    case CombatSkill.Magic: return skills.MagicLevel;
+                    case CombatSkill.Healing: return skills.HealingLevel;
+                    case CombatSkill.Slayer: return skills.SlayerLevel;
+                    default: return 0;
+                }
+            }));
             // dual wielding swings faster
             if (dualWielding) extras[GearStat.AttackSpeed] += DualWield.SpeedBonus;
 

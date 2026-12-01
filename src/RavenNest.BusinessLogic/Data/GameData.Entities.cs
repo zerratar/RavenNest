@@ -306,25 +306,30 @@ namespace RavenNest.BusinessLogic.Data
                     Brigantine = GetOrCreateItem(i, "Brigantine", "A two-masted ship with room for six. Fast on the open sea.", ItemCategory.Vehicle, ItemType.Boat),
                     Galleon = GetOrCreateItem(i, "Galleon", "Three masts, ten aboard and a captain's cabin. The fastest thing at sea after the ferry.", ItemCategory.Vehicle, ItemType.Boat),
 
-                    // Mossgate, the tower's first town: one item from each of its people's quest chains, found nowhere else
+                    // Mossgate, the tower's first town: one item from each of its people's quest chains, found nowhere else.
+                    // Every tower ring and amulet is for all three styles alike since the balance review (2026-12-01): the
+                    // rings were melee with a little ranged and the amulets magic, so every class had one slot the tower
+                    // gave nothing for, and floor 3's ring was under the old Warriors Might Ring. 20, 32 and 44 by floor
+                    // (floor 2's level with the old rings, floor 3's the best), with a share of power from floor 2
+                    // (GameData.GearStats) so jewelry still counts at high levels.
                     WardensThornband = GetOrCreateItem(i, "Wardens Thornband", "A ring of braided thornwood from Warden Elm of Mossgate. It still smells of the forest.", ItemCategory.Ring, ItemType.Ring)
-                        .SetStats(armor: 10, weaponAim: 12, weaponPower: 12, rangedAim: 6, rangedPower: 6),
+                        .SetStats(armor: 10, weaponAim: 20, weaponPower: 20, rangedAim: 20, rangedPower: 20, magicAim: 20, magicPower: 20),
                     BrambleCharm = GetOrCreateItem(i, "Bramble Charm", "Dried herbs, a snail shell and a lot of string. Bramble swears it keeps the poison off.", ItemCategory.Amulet, ItemType.Amulet)
-                        .SetStats(armor: 14, magicAim: 10, magicPower: 10),
+                        .SetStats(armor: 14, weaponAim: 20, weaponPower: 20, rangedAim: 20, rangedPower: 20, magicAim: 20, magicPower: 20),
                     HolyHandGrenade = GetOrCreateItem(i, "Holy Hand Grenade", "Pip's thank you. Count to three, no more, no less. Five is right out.", ItemCategory.QuestItem, ItemType.None),
 
                     // Rimeholt, the tower's second town (the Frozen Vault): one item from each of its people's chains
                     EmbersmithBand = GetOrCreateItem(i, "Embersmith Band", "A ring Hilda Embersmith quenched in the snow of Rimeholt. It stays warm when nothing else does.", ItemCategory.Ring, ItemType.Ring)
-                        .SetStats(armor: 18, weaponAim: 22, weaponPower: 22, rangedAim: 10, rangedPower: 10),
+                        .SetStats(armor: 18, weaponAim: 32, weaponPower: 32, rangedAim: 32, rangedPower: 32, magicAim: 32, magicPower: 32),
                     FrostbeardAmulet = GetOrCreateItem(i, "Frostbeard Amulet", "An icicle from Old Tove's beard on a string. It keeps the cold out. Do not lick it.", ItemCategory.Amulet, ItemType.Amulet)
-                        .SetStats(armor: 22, magicAim: 18, magicPower: 18),
+                        .SetStats(armor: 22, weaponAim: 32, weaponPower: 32, rangedAim: 32, rangedPower: 32, magicAim: 32, magicPower: 32),
                     RubberDuck = GetOrCreateItem(i, "Rubber Duck", "Ylva's spare duck, for luck. It squeaks. It is braver than it looks.", ItemCategory.QuestItem, ItemType.None),
 
                     // Galewharf, the tower's third town (the Storm Spire): one item from each of its people's chains
                     WindlassBand = GetOrCreateItem(i, "Windlass Band", "A ring of braided sail rope and brass from Captain Brisa's own windlass. It hums when a storm is near.", ItemCategory.Ring, ItemType.Ring)
-                        .SetStats(armor: 26, weaponAim: 30, weaponPower: 30, rangedAim: 14, rangedPower: 14),
+                        .SetStats(armor: 26, weaponAim: 44, weaponPower: 44, rangedAim: 44, rangedPower: 44, magicAim: 44, magicPower: 44),
                     BottledLightning = GetOrCreateItem(i, "Bottled Lightning", "A little storm in a glass jar on a chain, sealed by Tinker Volt. Do not shake it.", ItemCategory.Amulet, ItemType.Amulet)
-                        .SetStats(armor: 30, magicAim: 26, magicPower: 26),
+                        .SetStats(armor: 30, weaponAim: 44, weaponPower: 44, rangedAim: 44, rangedPower: 44, magicAim: 44, magicPower: 44),
                     // no apostrophe in the name, like every item (EnsureItemNamesWithoutApostrophes): asked for with one,
                     // the lookup missed the renamed item and every start made one more bell (GameData.ItemDuplicates.cs)
                     WoollysBell = GetOrCreateItem(i, "Woollys Bell", "The little brass bell from Woolly's collar. Ring it and somewhere above the clouds a sheep goes baa.", ItemCategory.QuestItem, ItemType.None),

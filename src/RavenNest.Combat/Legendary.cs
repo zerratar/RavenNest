@@ -90,8 +90,29 @@ namespace RavenNest.Combat
     /// </summary>
     public static class Legendary
     {
-        /// <summary>The level a Legendary asks for in its skill, and the level a character needs to find one.</summary>
-        public const int RequiredLevel = 950;
+        /// <summary>
+        ///     The level a Legendary asks for in its skill, and the level a character needs to find one. 950 until
+        ///     2026-12-01, and 999 in fact (an ending had to be chosen, and endings were for a maxed skill): out of reach
+        ///     for nine in ten characters (the game's docs/balance-review-2026-12.md). 666 is the Dark Fortress's number.
+        /// </summary>
+        public const int RequiredLevel = 666;
+
+        /// <summary>
+        ///     A Legendary grows with its wearer: its numbers are <see cref="LevelScaleAtRequired"/> of the item row's at
+        ///     <see cref="RequiredLevel"/> and whole from <see cref="FullLevel"/> (where it was worn before), evenly in
+        ///     between. So one found at 666 is about a tenth over the normal gear of that level, as it is at the top, and
+        ///     never a jump over 300 levels of gear; nobody who wore one at 950 or more loses anything.
+        /// </summary>
+        public const int FullLevel = 950;
+        public const double LevelScaleAtRequired = 0.70;
+
+        /// <summary>The share of a Legendary's numbers its wearer gets at a level in the Legendary's skill.</summary>
+        public static double LevelScale(int skillLevel)
+        {
+            if (skillLevel >= FullLevel) return 1;
+            if (skillLevel <= RequiredLevel) return LevelScaleAtRequired;
+            return LevelScaleAtRequired + (1 - LevelScaleAtRequired) * (skillLevel - RequiredLevel) / (double)(FullLevel - RequiredLevel);
+        }
 
         /// <summary>
         ///     The tower floor a character must have fought on: a clear of any of its parts, or of a floor above it
@@ -274,8 +295,12 @@ namespace RavenNest.Combat
         /// <summary>A rank's numbers as a multiple of the item row's (which holds rank 1).</summary>
         public static double Scale(int rank) => (1 + Margin(rank)) / (1 + Margin(1));
 
-        /// <summary>A stat at a rank from the item row's rank 1 value.</summary>
+        /// <summary>A stat at a rank from the item row's rank 1 value (for a wearer at <see cref="FullLevel"/> or more).</summary>
         public static int AtRank(int rankOneValue, int rank) => rankOneValue <= 0 ? rankOneValue : (int)Math.Floor(rankOneValue * Scale(rank) + 0.5);
+
+        /// <summary>A stat at a rank for a wearer of a level in the Legendary's skill (<see cref="LevelScale"/>).</summary>
+        public static int AtRank(int rankOneValue, int rank, int skillLevel) =>
+            rankOneValue <= 0 ? rankOneValue : Math.Max(1, (int)Math.Floor(rankOneValue * Scale(rank) * LevelScale(skillLevel) + 0.5));
 
         /// <summary>The item row's value (rank 1) from the best normal item's.</summary>
         public static int Derive(int best) => best <= 0 ? 0 : (int)Math.Ceiling(best * (1 + Margin(1)) - 1e-9);

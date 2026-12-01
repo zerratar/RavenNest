@@ -56,7 +56,7 @@ namespace RavenNest.Combat.Tests
                 Assert.All(three, c =>
                 {
                     Assert.True(c.Capstone);
-                    Assert.Equal(999, c.RequiredLevel);
+                    Assert.Equal(500, c.RequiredLevel);
                     Assert.Equal(SkillTrees.CapstoneCost, c.Cost);
                     Assert.Equal(1, c.MaxRank);
                     Assert.False(string.IsNullOrEmpty(c.Path));
@@ -158,7 +158,7 @@ namespace RavenNest.Combat.Tests
             Assert.Contains("First Blood needs Sharp Edge for its path", build.CanLower("sharp-edge"));
             Assert.Contains("First Blood needs Precision Strikes for its path", build.CanLower("precision-strikes"));
             // the level still gates it
-            Assert.Contains("needs Attack 999", With("sharp-edge", "precision-strikes").CanRaise("first-blood", s => 998, 300));
+            Assert.Contains("needs Attack 500", With("sharp-edge", "precision-strikes").CanRaise("first-blood", s => 499, 300));
             Assert.Contains("costs 15 points", With("sharp-edge", "precision-strikes").CanRaise("first-blood", All, 14));
         }
 
@@ -181,7 +181,7 @@ namespace RavenNest.Combat.Tests
         {
             var nodes = SkillTrees.All.Where(n => !n.Capstone).Sum(n => n.Cost * n.MaxRank);
             Assert.Equal(nodes + 11 * SkillTrees.CapstoneCost, SkillTrees.TotalCost);
-            Assert.Equal(989, SkillTrees.TotalCost); // 957 before dual wielding (2026-11-30): Twin Blades 8, Off-hand Mastery and Twin Strike 3 x 4 each
+            Assert.Equal(1002, SkillTrees.TotalCost); // 957 before dual wielding (2026-11-30): Twin Blades 8, Off-hand Mastery and Twin Strike 3 x 4 each; 989 before the balance review (2026-12-01): Charge 4, Lunge 4, Sweeping Strike 5
         }
 
         [Fact]

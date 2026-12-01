@@ -16,7 +16,7 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(0, SkillTrees.EarnedPoints(8));
             Assert.Equal(10, SkillTrees.EarnedPoints(100));
             Assert.Equal(100, SkillTrees.EarnedPoints(1000));
-            Assert.Equal(299, SkillTrees.EarnedPoints(8 * 999));
+            Assert.Equal(379, SkillTrees.EarnedPoints(8 * 999));
             Assert.True(SkillTrees.TotalCost > SkillTrees.EarnedPoints(8 * 999) * 1.4, "the trees cost " + SkillTrees.TotalCost);
         }
 
@@ -65,7 +65,7 @@ namespace RavenNest.Combat.Tests
                 Assert.Equal(SkillTrees.IsTrade(tree) ? 1 : 3, capstones.Count);
                 var c = capstones[0];
                 Assert.False(c.NeedsAll);
-                Assert.Equal(999, c.RequiredLevel);
+                Assert.Equal(500, c.RequiredLevel); // 999 until the balance review of 2026-12-01
                 Assert.Equal(1, c.MaxRank);
                 Assert.Equal(SkillTrees.CapstoneCost, c.Cost);
                 Assert.False(c.IsActive);
@@ -84,7 +84,7 @@ namespace RavenNest.Combat.Tests
             var build = new SkillBuild();
             Assert.Null(build.Raise("brute-force", Low, 10));
             Assert.Equal(1, build.Rank("brute-force"));
-            Assert.Contains("needs Strength 300", build.CanRaise("whirlwind", Low, 10));
+            Assert.Contains("needs Strength 180", build.CanRaise("whirlwind", Low, 10));
             Assert.Contains("costs 3 points", build.CanRaise("cleave", Low, 2));
             Assert.Null(build.Raise("cleave", Low, 10));
             Assert.Equal(4, build.Spent);
@@ -200,11 +200,11 @@ namespace RavenNest.Combat.Tests
         {
             Assert.Equal("1% less damage taken a rank", SkillTrees.Get("steadfast").EffectText());
             Assert.Equal("2% now, 5% at 5/5", SkillTrees.Get("steadfast").TotalText(2));
-            Assert.Equal("80% of a hit (up to 3 enemies in front)", SkillTrees.Get("cleave").EffectText());
+            Assert.Equal("100% of a hit (up to 5 enemies in front)", SkillTrees.Get("cleave").EffectText());
             Assert.Equal("taunted for 4 s (up to 8 enemies within 6 m)", SkillTrees.Get("taunt").EffectText());
             foreach (var node in SkillTrees.All)
             {
-                if (node.ExtraLoadoutSlot || node.LastStand || node.ExtraPetSkillSlot || node.HealsReachPet || node.PetTwin || node.DualWield) continue;
+                if (node.ExtraLoadoutSlot || node.LastStand || node.ExtraPetSkillSlot || node.HealsReachPet || node.PetTwin || node.DualWield || node.GapCloser) continue;
                 Assert.False(string.IsNullOrEmpty(node.EffectText()), node.Id);
             }
         }
@@ -222,10 +222,10 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(16, SkillTrees.TamingPoints(300));
             Assert.Equal(34, SkillTrees.TamingPoints(999));
             // on top of the combat levels' points, which stay what they were
-            Assert.Equal(299, SkillTrees.EarnedPoints(8 * 999));
-            Assert.Equal(299, SkillTrees.EarnedPoints(8 * 999, 1));
-            Assert.Equal(306, SkillTrees.EarnedPoints(8 * 999, 76));
-            Assert.Equal(333, SkillTrees.EarnedPoints(8 * 999, 999));
+            Assert.Equal(379, SkillTrees.EarnedPoints(8 * 999));
+            Assert.Equal(379, SkillTrees.EarnedPoints(8 * 999, 1));
+            Assert.Equal(386, SkillTrees.EarnedPoints(8 * 999, 76));
+            Assert.Equal(413, SkillTrees.EarnedPoints(8 * 999, 999));
             // never fewer points for a higher level
             for (var level = 1; level < 999; ++level) Assert.True(SkillTrees.TamingPoints(level + 1) >= SkillTrees.TamingPoints(level));
             // and still nobody fills every tree
@@ -248,14 +248,14 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(3, nodes.Count(n => n.IsActive));
             Assert.Contains(nodes, n => n.IsActive && n.Tier == 0);
             // gated by Taming, whatever the combat levels
-            Func<CombatSkill, int> fighter = skill => skill == CombatSkill.Taming ? 76 : 999;
+            Func<CombatSkill, int> fighter = skill => skill == CombatSkill.Taming ? 50 : 999;
             var build = new SkillBuild();
             Assert.Null(build.Raise("fang-and-claw", fighter, 300));
             Assert.Null(build.Raise("sic-em", fighter, 300));
-            Assert.Contains("needs Taming 100", build.CanRaise("mend-pet", fighter, 300));
-            Assert.Contains("needs Taming 999", build.CanRaise("pack-leader", fighter, 300));
+            Assert.Contains("needs Taming 60", build.CanRaise("mend-pet", fighter, 300));
+            Assert.Contains("needs Taming 500", build.CanRaise("pack-leader", fighter, 300));
             Func<CombatSkill, int> tamer = skill => skill == CombatSkill.Taming ? 999 : 1;
-            Assert.Contains("needs Strength 100", build.CanRaise("crushing-blow", tamer, 300));
+            Assert.Contains("needs Strength 60", build.CanRaise("crushing-blow", tamer, 300));
             Assert.Null(build.Raise("mend-pet", tamer, 300));
             // found from chat by its names
             Assert.Equal("sic-em", SkillTrees.Find("sic 'em").Id);
@@ -373,13 +373,13 @@ namespace RavenNest.Combat.Tests
         public void There_is_one_pool_and_nobodys_points_from_fighting_change()
         {
             // the combat levels' and Taming's points are what they were
-            Assert.Equal(299, SkillTrees.EarnedPoints(8 * 999));
-            Assert.Equal(333, SkillTrees.EarnedPoints(8 * 999, 999));
-            Assert.Equal(333, SkillTrees.EarnedPoints(8 * 999, 999, 9));
-            // and the trade skills' come on top, into the same pool: 430 with everything at 999
-            Assert.Equal(430, SkillTrees.EarnedPoints(8 * 999, 999, 9 * 999));
-            Assert.Equal(430, SkillTrees.EarnedPoints(skill => 999));
-            Assert.Equal(299, SkillPoints.FromCombat(skill => 999));
+            Assert.Equal(379, SkillTrees.EarnedPoints(8 * 999));
+            Assert.Equal(413, SkillTrees.EarnedPoints(8 * 999, 999));
+            Assert.Equal(413, SkillTrees.EarnedPoints(8 * 999, 999, 9));
+            // and the trade skills' come on top, into the same pool: 510 with everything at 999
+            Assert.Equal(510, SkillTrees.EarnedPoints(8 * 999, 999, 9 * 999));
+            Assert.Equal(510, SkillTrees.EarnedPoints(skill => 999));
+            Assert.Equal(379, SkillPoints.FromCombat(skill => 999));
             Assert.Equal(34, SkillPoints.FromTaming(skill => 999));
             Assert.Equal(97, SkillPoints.FromTrade(skill => 999));
             // a new character: nothing
@@ -390,7 +390,7 @@ namespace RavenNest.Combat.Tests
             // a fighter may spend fighting's points in a trade tree once a trade skill opens it
             var fighter = Levels(999, (CombatSkill.Taming, 1), (CombatSkill.Woodcutting, 1), (CombatSkill.Mining, 1), (CombatSkill.Fishing, 120), (CombatSkill.Farming, 1),
                 (CombatSkill.Gathering, 1), (CombatSkill.Crafting, 1), (CombatSkill.Cooking, 1), (CombatSkill.Alchemy, 1), (CombatSkill.Sailing, 1));
-            Assert.Equal(299 + 12, SkillTrees.EarnedPoints(fighter));
+            Assert.Equal(379 + 12, SkillTrees.EarnedPoints(fighter));
             var build = new SkillBuild();
             Assert.Null(build.Raise("sure-hands", fighter));
             Assert.Null(build.Raise("bountiful", fighter));
@@ -428,7 +428,7 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(80, SkillTrees.EarnedPoints(Enumerable.Repeat(100, 8).ToArray()));
             Assert.Equal(90, SkillTrees.EarnedPoints(Enumerable.Repeat(100, 9).ToArray()));
             Assert.Equal(90 + 40 + 3, SkillTrees.EarnedPoints(Enumerable.Repeat(100, 18).ToArray()));
-            Assert.Equal(430, SkillTrees.EarnedPoints(Enumerable.Repeat(999, 18).ToArray()));
+            Assert.Equal(510, SkillTrees.EarnedPoints(Enumerable.Repeat(999, 18).ToArray()));
             Assert.Equal(0, SkillTrees.EarnedPoints((int[])null));
             // the missing levels are nothing: no trade node opens from an old link
             var old = SkillTrees.LevelsFrom(Enumerable.Repeat(999, 9).ToArray());
@@ -502,8 +502,8 @@ namespace RavenNest.Combat.Tests
             Assert.Equal("Vitality", SkillTrees.GateName(SkillTree.Vitality));
 
             // Farming 700, Mining 120, the rest 20: the level 100 nodes open, the level 300 one through Farming alone
-            var farmer = Levels(20, (CombatSkill.Farming, 700), (CombatSkill.Mining, 120));
-            Assert.Equal(700, SkillTrees.GateLevel(SkillTree.Gathering, farmer));
+            var farmer = Levels(20, (CombatSkill.Farming, 400), (CombatSkill.Mining, 120));
+            Assert.Equal(400, SkillTrees.GateLevel(SkillTree.Gathering, farmer));
             Assert.Equal(CombatSkill.Farming, SkillTrees.BestSkill(SkillTree.Gathering, farmer));
             Assert.Equal(CombatSkill.Crafting, SkillTrees.BestSkill(SkillTree.Artisan, farmer)); // level: the first
             var build = new SkillBuild();
@@ -511,14 +511,14 @@ namespace RavenNest.Combat.Tests
             Assert.Null(build.Raise("bountiful", farmer, 100));
             Assert.Null(build.Raise("quick-return", farmer, 100));
             Assert.Null(build.Raise("nest-finder", farmer, 100));
-            Assert.Contains("needs Woodcutting, Mining, Fishing, Farming or Gathering 999.", build.CanRaise("master-of-the-trade", farmer, 100));
+            Assert.Contains("needs Woodcutting, Mining, Fishing, Farming or Gathering 500.", build.CanRaise("master-of-the-trade", farmer, 100));
             // combat levels open nothing here, and trade levels nothing there
-            Assert.Contains("needs Woodcutting, Mining, Fishing, Farming or Gathering 100.", new SkillBuild().CanRaise("bountiful", Levels(999, (CombatSkill.Woodcutting, 99), (CombatSkill.Mining, 99), (CombatSkill.Fishing, 99), (CombatSkill.Farming, 99), (CombatSkill.Gathering, 99)), 100));
-            Assert.Contains("needs Strength 100", build.CanRaise("crushing-blow", farmer, 100));
+            Assert.Contains("needs Woodcutting, Mining, Fishing, Farming or Gathering 60.", new SkillBuild().CanRaise("bountiful", Levels(999, (CombatSkill.Woodcutting, 59), (CombatSkill.Mining, 59), (CombatSkill.Fishing, 59), (CombatSkill.Farming, 59), (CombatSkill.Gathering, 59)), 100));
+            Assert.Contains("needs Strength 60", build.CanRaise("crushing-blow", farmer, 100));
             // the path counts as in every tree
             Assert.Contains("needs Village's Share or Sure Hands first", new SkillBuild().CanRaise("tireless", farmer, 100));
 
-            // what works where: Bountiful (100) while farming and mining, not while fishing at 20; Quick Return (300) while farming only
+            // what works where: Bountiful (60) while farming and mining, not while fishing at 20; Quick Return (180) while farming only
             var farming = TradeSkills.Gathering(build, 700);
             var mining = TradeSkills.Gathering(build, 120);
             var fishing = TradeSkills.Gathering(build, 20);
@@ -533,16 +533,16 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(0.02, fishing.FindChance, 6); // Sure Hands is a level 1 node
             Assert.Equal(0, fishing.DoubleFind, 6);
             Assert.Equal(1, build.RankIn(SkillTrees.Get("bountiful"), 100));
-            Assert.Equal(0, build.RankIn(SkillTrees.Get("bountiful"), 99));
+            Assert.Equal(0, build.RankIn(SkillTrees.Get("bountiful"), 59));
 
             // the gem and enchanting nodes are Crafting's alone: Cooking 999 does not open them, but it opens the capstone
             var cook = Levels(1, (CombatSkill.Cooking, 999));
             var meals = new SkillBuild();
             Assert.Null(meals.Raise("steady-hands", cook, 100));
             Assert.Null(meals.Raise("thrifty", cook, 100));
-            Assert.Contains("Gem Cutter needs Crafting 300.", meals.CanRaise("gem-cutter", cook, 100));
-            Assert.Contains("Gem Salvager needs Crafting 300.", meals.CanRaise("gem-salvager", cook, 100));
-            Assert.Contains("Enchanter's Patience needs Crafting 600.", meals.CanRaise("enchanters-patience", cook, 100));
+            Assert.Contains("Gem Cutter needs Crafting 180.", meals.CanRaise("gem-cutter", cook, 100));
+            Assert.Contains("Gem Salvager needs Crafting 180.", meals.CanRaise("gem-salvager", cook, 100));
+            Assert.Contains("Enchanter's Patience needs Crafting 350.", meals.CanRaise("enchanters-patience", cook, 100));
             Assert.Null(meals.Raise("master-artisan", cook, 100)); // from Thrifty, past the Crafting nodes
             Assert.Equal("Crafting", SkillTrees.GateName(SkillTrees.Get("gem-cutter")));
             Assert.Null(SkillTrees.Get("thrifty").Skill);
@@ -570,8 +570,8 @@ namespace RavenNest.Combat.Tests
             // the capstone, in a skill at 999 only: two for the village a round, Tireless twice as often
             Assert.Null(build.Raise("master-of-the-trade", all, 400));
             Assert.Equal(70, build.Spent);
-            Assert.False(TradeSkills.Gathering(build, 998).VillageTwice);
-            Assert.Equal(0.10, TradeSkills.Gathering(build, 998).DoubleRound, 6);
+            Assert.False(TradeSkills.Gathering(build, 499).VillageTwice);
+            Assert.Equal(0.10, TradeSkills.Gathering(build, 499).DoubleRound, 6);
             var master = TradeSkills.Gathering(build, 999);
             Assert.True(master.VillageTwice);
             Assert.Equal(2, master.VillagePerRound);
@@ -626,9 +626,9 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(0.10, TradeSkills.Making(build, CombatSkill.Alchemy, 500).ExtraPortion, 6);
             Assert.Equal(0, TradeSkills.Making(build, CombatSkill.Crafting, 500).ExtraPortion, 6);
             Assert.Equal(0.10, TradeSkills.Making(build, CombatSkill.Crafting, 500).KeepIngredients, 6);
-            // below a node's level in the skill used, it does not count: Thrifty (100) at Cooking 99
-            Assert.Equal(0, TradeSkills.Making(build, CombatSkill.Cooking, 99).KeepIngredients, 6);
-            Assert.Equal(0.15, TradeSkills.Making(build, CombatSkill.Cooking, 99).Success, 6);
+            // below a node's level in the skill used, it does not count: Thrifty (60) at Cooking 59
+            Assert.Equal(0, TradeSkills.Making(build, CombatSkill.Cooking, 59).KeepIngredients, 6);
+            Assert.Equal(0.15, TradeSkills.Making(build, CombatSkill.Cooking, 59).Success, 6);
             // a recipe that starts at 20% starts at 35%, and nothing goes past certain
             Assert.Equal(0.35, TradeSkills.SuccessChance(0.20, cooking), 6);
             Assert.Equal(1.0, TradeSkills.SuccessChance(0.95, cooking), 6);
@@ -636,7 +636,7 @@ namespace RavenNest.Combat.Tests
 
             // the capstone: 5% more for each of the two, in a skill at 999, and only where they are learned
             Assert.Null(build.Raise("master-artisan", all, 400));
-            Assert.Equal(0.10, TradeSkills.Making(build, CombatSkill.Cooking, 998).KeepIngredients, 6);
+            Assert.Equal(0.10, TradeSkills.Making(build, CombatSkill.Cooking, 499).KeepIngredients, 6);
             var master = TradeSkills.Making(build, CombatSkill.Cooking, 999);
             Assert.Equal(0.15, master.KeepIngredients, 6);
             Assert.Equal(0.15, master.ExtraPortion, 6);
@@ -672,7 +672,7 @@ namespace RavenNest.Combat.Tests
             var node = SkillTrees.Get("gem-salvager");
             Assert.Equal(SkillTree.Artisan, node.Tree);
             Assert.Equal(CombatSkill.Crafting, node.Skill);
-            Assert.Equal(300, node.RequiredLevel);
+            Assert.Equal(180, node.RequiredLevel);
             Assert.Equal(3, node.MaxRank);
             Assert.Equal(3, node.Cost);
             Assert.DoesNotContain(SkillTrees.Of(SkillTree.Hunter), n => n.Id == "gem-salvager");
@@ -687,7 +687,7 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(old.ToString(), SkillBuild.Parse(old.ToString()).ToString());
             // the rank it holds stays whatever the new path says; one more needs Crafting 300 now
             var slayer = Levels(1, (CombatSkill.Slayer, 999));
-            Assert.Contains("Gem Salvager needs Crafting 300.", old.CanRaise("gem-salvager", slayer, 100));
+            Assert.Contains("Gem Salvager needs Crafting 180.", old.CanRaise("gem-salvager", slayer, 100));
             var crafter = Levels(1, (CombatSkill.Crafting, 300));
             Assert.Null(old.Raise("gem-salvager", crafter, 100));
             Assert.Equal(0.15, old.Passives()[GearStat.GemKeepChance], 6);

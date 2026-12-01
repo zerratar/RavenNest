@@ -37,7 +37,7 @@ namespace RavenNest.CombatSimulator
         private static readonly Class[] Classes =
         {
             new Class { Name = "Melee (Might)", Style = AttackStyle.Melee, Tree = SkillTree.Might, Loadout = "crushing-blow,leap,cleave,whirlwind" },
-            new Class { Name = "Melee (Precision)", Style = AttackStyle.Melee, Tree = SkillTree.Precision, Loadout = "flurry,expose-weakness,disarm" },
+            new Class { Name = "Melee (Precision)", Style = AttackStyle.Melee, Tree = SkillTree.Precision, Loadout = "sweeping-strike,flurry,expose-weakness,disarm" },
             new Class { Name = "Melee (both trees)", Style = AttackStyle.Melee, Tree = SkillTree.Might, Also = SkillTree.Precision, Loadout = "cleave,whirlwind,flurry,crushing-blow" },
             new Class { Name = "Ranged (Marksman)", Style = AttackStyle.Ranged, Tree = SkillTree.Marksman, Loadout = "rapid-fire,piercing-shot,arrow-rain,multishot" },
             new Class { Name = "Magic (Elements)", Style = AttackStyle.Magic, Tree = SkillTree.Elements, Loadout = "meteor,chain-lightning,fireball,toxic-cloud" },
