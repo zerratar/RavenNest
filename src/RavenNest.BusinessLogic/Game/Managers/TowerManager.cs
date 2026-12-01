@@ -467,9 +467,12 @@ namespace RavenNest.BusinessLogic.Game
         }
 
         /// <summary>
-        ///     A Tower Boss Scroll read by a character of the session on a beaten boss's part: one scroll goes (the
-        ///     backpack first, then the stash) and the boss is back at once. Refused when the boss is back already or
-        ///     the stream has not beaten it, so a scroll is never wasted.
+        ///     A Tower Boss Scroll read by a character of the session: one scroll goes (the backpack first, then the
+        ///     stash) and every boss the stream has beaten that is still away is back at once (the owner, 2026-12-01:
+        ///     easy to use, from anywhere, and all of them; before it was the boss of the part the reader stood on).
+        ///     The game asks with step 0; the answer's Floor is then how many came back. A step above 0 still calls
+        ///     that one boss back. Refused when nothing is away or the stream has beaten nothing, so a scroll is
+        ///     never wasted.
         /// </summary>
         public TowerScrollResult UseScroll(SessionToken token, int step, Guid characterId)
         {
@@ -480,6 +483,20 @@ namespace RavenNest.BusinessLogic.Game
             lock (mutex)
             {
                 var tower = GetOrCreate(session.UserId);
+                if (step <= 0)
+                {
+                    if (tower.Floor <= 1) return new TowerScrollResult { Result = 3, Floor = 0, State = State(session.UserId) };
+                    var now = DateTime.UtcNow;
+                    var away = new List<int>();
+                    for (var s = 1; s < tower.Floor; s++)
+                        if (BossBackIn(tower, s, now) > 0) away.Add(s);
+                    if (away.Count == 0) return new TowerScrollResult { Result = 2, Floor = 0, State = State(session.UserId) };
+                    if (!gameManager.TakeTowerBossScroll(character)) return new TowerScrollResult { Result = 1, Floor = 0, State = State(session.UserId) };
+                    foreach (var s in away) tower.BossCalled = WithStep(tower.BossCalled, s);
+                    tower.Updated = now;
+                    gameData.Touch();
+                    return new TowerScrollResult { Result = 0, Floor = away.Count, State = State(session.UserId) };
+                }
                 var left = BossBackIn(tower, step, DateTime.UtcNow);
                 if (left < 0) return new TowerScrollResult { Result = 3, Floor = step, State = State(session.UserId) };
                 if (left == 0) return new TowerScrollResult { Result = 2, Floor = step, State = State(session.UserId) };

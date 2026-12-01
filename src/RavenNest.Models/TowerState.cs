@@ -77,11 +77,12 @@ namespace RavenNest.Models
         public string WorldBy { get; set; }
     }
 
-    /// <summary>A Tower Boss Scroll read on a part (api/tower/{step}/scroll/{characterId}).</summary>
+    /// <summary>A Tower Boss Scroll read (api/tower/{step}/scroll/{characterId}; step 0: every beaten boss that is away).</summary>
     public class TowerScrollResult
     {
-        /// <summary>0 the boss is back, 1 no scroll, 2 the boss is back already, 3 the stream has not beaten it, 4 another error.</summary>
+        /// <summary>0 back, 1 no scroll, 2 back already (nothing is away), 3 the stream has not beaten it (or anything), 4 another error.</summary>
         public int Result { get; set; }
+        /// <summary>The step asked for; asked with step 0, how many bosses came back.</summary>
         public int Floor { get; set; }
         public TowerState State { get; set; }
     }

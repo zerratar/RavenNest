@@ -117,7 +117,7 @@ namespace RavenNest.Controllers
             return tower.Records(token, floor);
         }
 
-        /// <summary>A Tower Boss Scroll read by a character on a beaten boss's part: the boss is back at once.</summary>
+        /// <summary>A Tower Boss Scroll read by a character: with floor 0 every beaten boss that is away is back at once, else that part's.</summary>
         [ApiExplorerSettings(IgnoreApi = true)]
         [HttpPost("{floor}/scroll/{characterId}")]
         public TowerScrollResult Scroll(int floor, Guid characterId)

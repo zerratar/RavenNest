@@ -6,7 +6,7 @@ namespace RavenNest.Combat
     /// <summary>
     ///     Fighting a tower boss again (the owner, 2026-11-30): every boss a stream has beaten comes back after a while
     ///     and can be fought again on its part, for a smaller reward, as often as the stream likes. A Tower Boss Scroll
-    ///     calls one back at once. Every won fight is timed, and the fastest are kept per stream and in the world.
+    ///     calls all of them back at once. Every won fight is timed, and the fastest are kept per stream and in the world.
     ///     The numbers are here so the game (what it says and shows) and the server (what it allows and pays) agree.
     /// </summary>
     public static class TowerRepeat

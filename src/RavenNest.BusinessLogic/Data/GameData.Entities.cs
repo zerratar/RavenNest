@@ -286,7 +286,7 @@ namespace RavenNest.BusinessLogic.Data
                     ExpMultiplierScroll = GetOrCreateItem(i, "Exp Multiplier Scroll", "A scroll that increases the global experience multiplier by 1 and extends the timer with 15 minutes.", ItemCategory.Scroll, ItemType.Scroll),
                     DungeonScroll = GetOrCreateItem(i, "Dungeon Scroll", "A scroll that allows you to instantanously start and enter a dungeon.", ItemCategory.Scroll, ItemType.Scroll),
                     // fighting tower bosses again (RavenNest.Combat.TowerRepeat): calls a beaten boss back at once
-                    TowerBossScroll = GetOrCreateItem(i, RavenNest.Combat.TowerRepeat.ScrollName, "Calls a tower boss your stream has beaten back at once, so it can be fought again without waiting. Read it on the boss's part with !tower scroll.", ItemCategory.Scroll, ItemType.Scroll),
+                    TowerBossScroll = GetOrCreateItem(i, RavenNest.Combat.TowerRepeat.ScrollName, "Calls every tower boss your stream has beaten back at once, so they can be fought again without waiting. Read it with !tower scroll.", ItemCategory.Scroll, ItemType.Scroll),
                     // own boats (docs/own-boats.md in the game): the rowboat is the shipwright chain's reward, the
                     // other two come from the shipwright later
                     // the shipwright's parts (phase 4): crafted, then built into a boat on Away with !boat build
