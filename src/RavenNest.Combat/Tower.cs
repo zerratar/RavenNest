@@ -1568,6 +1568,27 @@ namespace RavenNest.Combat
         public double ElementShare;
         /// <summary>What the band's monsters resist (positive) and are weak to (negative).</summary>
         public ElementValues Resistance;
+
+        /// <summary>
+        ///     The element the band's monsters are weakest to (the lowest resistance below none), or Physical when they
+        ///     have no weakness: with <see cref="Element"/> it is what players are told about a floor before they climb
+        ///     it (the owner, 2026-12-01: floor 6's poison is hard on players without resistance, and nothing said so).
+        /// </summary>
+        public Element WeakTo
+        {
+            get
+            {
+                var weakest = Element.Physical;
+                var lowest = 0.0;
+                for (var e = Element.Fire; e <= Element.Poison; e++)
+                {
+                    if (Resistance[e] >= lowest) continue;
+                    lowest = Resistance[e];
+                    weakest = e;
+                }
+                return weakest;
+            }
+        }
         /// <summary>The town that opens the band (a calm floor, later).</summary>
         public string Town = "";
 

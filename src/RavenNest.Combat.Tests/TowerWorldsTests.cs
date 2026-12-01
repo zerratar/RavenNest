@@ -1136,6 +1136,21 @@ namespace RavenNest.Combat.Tests
             Assert.True(2 * TowerPressure.AreaBlowHealth * slam < 1);
         }
 
+        [Theory]
+        [InlineData(1, Element.Poison, Element.Fire)]
+        [InlineData(2, Element.Ice, Element.Fire)]
+        [InlineData(3, Element.Lightning, Element.Poison)]
+        [InlineData(4, Element.Fire, Element.Ice)]
+        [InlineData(5, Element.Fire, Element.Ice)]
+        [InlineData(6, Element.Poison, Element.Fire)]
+        public void AFloorSaysWhatItDealsAndWhatItIsWeakTo(int floor, Element deals, Element weakTo)
+        {
+            var band = Tower.BandOf((floor - 1) * 10 + 1);
+            Assert.Equal(floor, band.Number);
+            Assert.Equal(deals, band.Element);
+            Assert.Equal(weakTo, band.WeakTo);
+        }
+
         private sealed class SeededRandom : ICombatRandom
         {
             private readonly Random random;
