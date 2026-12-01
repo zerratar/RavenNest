@@ -397,11 +397,11 @@ namespace RavenNest.Combat.Tests
             // veterans count for more, up to one and a half
             Assert.Equal(1.4, TowerPressure.Of(new[] { 1.4, 1.4, 1.4, 1.4, 1.4 }), 9);
             Assert.Equal(1.5, TowerPressure.Of(new[] { 3.0, 3.0, 3.0, 3.0, 3.0 }), 9);
-            // a newcomer far below the part is a quarter of a head at least, and does not make the fight bigger
+            // a newcomer far below the part is a twentieth of a head at least, and does not make the fight bigger
             var four = TowerPressure.Of(new[] { 1.0, 1.0, 1.0, 1.0 });
-            var withNewcomer = TowerPressure.Of(new[] { 1.0, 1.0, 1.0, 1.0, 0.05 });
+            var withNewcomer = TowerPressure.Of(new[] { 1.0, 1.0, 1.0, 1.0, 0.01 });
             Assert.Equal(0.8, four, 9);
-            Assert.Equal(0.85, withNewcomer, 9);
+            Assert.Equal(0.81, withNewcomer, 9);
             Assert.True(withNewcomer < TowerPressure.Of(new[] { 1.0, 1.0, 1.0, 1.0, 1.0 }));
             // a mixed group under a full one: the heads, and three quarters of what they have beyond fresh players
             // (0.9 of a full group: strength counts from 0.6 of a group on, all of it from a full group)
@@ -1067,6 +1067,73 @@ namespace RavenNest.Combat.Tests
         public void MonstersAreNamedRightWhenThereAreMany(string one, string many)
         {
             Assert.Equal(many, Tower.Plural(one));
+        }
+
+        [Fact]
+        public void ACrowdCountsAsWhatItDeals()
+        {
+            // one player's head: their strength, a whole head at most and a twentieth at least
+            Assert.Equal(0.05, TowerPressure.MinHead, 9);
+            Assert.Equal(1.0, TowerPressure.Head(1.0), 9);
+            Assert.Equal(1.0, TowerPressure.Head(1.6), 9);
+            Assert.Equal(0.4, TowerPressure.Head(0.4), 9);
+            Assert.Equal(TowerPressure.MinHead, TowerPressure.Head(0.01), 9);
+            Assert.Equal(TowerPressure.MinHead, TowerPressure.Head(0), 9);
+
+            // A stream's crowd: five players at the part's level and twenty far below it, who deal a twentieth of a
+            // fresh player's damage each. The twenty are one more head, not five more (a quarter each made a guardian
+            // twice the five's own fight, with one head's worth of help).
+            var crowd = new List<double> { 1.0, 1.0, 1.0, 1.0, 1.0 };
+            for (var i = 0; i < 20; ++i) crowd.Add(0.05);
+            Assert.Equal(6.0 / 5, TowerPressure.Of(crowd), 9);
+            Assert.Equal(6.0, TowerPace.Heads(crowd), 9);
+            // and far weaker ones still count: nobody is brought along for nothing
+            for (var i = 0; i < 20; ++i) crowd[5 + i] = 0.001;
+            Assert.Equal(6.0 / 5, TowerPressure.Of(crowd), 9);
+
+            // what the tower was tuned with is as it was: fresh players are whole heads, whatever their number
+            for (var players = 1; players <= 40; ++players)
+            {
+                var fresh = Enumerable.Repeat(1.0, players).ToArray();
+                Assert.Equal(TowerPressure.Of(players, 1.0), TowerPressure.Of(fresh), 9);
+                Assert.Equal(TowerPressure.Of(players, 1.0, Tower.FloorBossGroup), TowerPressure.Of(fresh, Tower.FloorBossGroup), 9);
+            }
+
+            // a player between the two counts as what they are, as before
+            Assert.Equal((4 + 0.5) / 5, TowerPressure.Of(new[] { 1.0, 1.0, 1.0, 1.0, 0.5 }), 9);
+
+            // every player added makes the fight a little bigger, never smaller
+            var growing = new List<double> { 1.0, 1.0, 1.0 };
+            var last = TowerPressure.Of(growing);
+            foreach (var s in new[] { 0.0, 0.03, 0.2, 0.6, 1.0, 1.3 })
+            {
+                growing.Add(s);
+                var now = TowerPressure.Of(growing);
+                Assert.True(now > last, $"a player of strength {s}");
+                last = now;
+            }
+        }
+
+        [Fact]
+        public void AGuardiansSlamTakesAShareOfAPlayersHealthAtMost()
+        {
+            Assert.Equal(0.4, TowerPressure.AreaBlowHealth, 9);
+            var slam = new TowerBoss().SlamShare;
+            var spit = new TowerBoss().SpitShare;
+            // a slam on a player with 1000 health: 240 at most, a spit (twice the blow) 480
+            Assert.Equal(1000 * 0.4 * slam, TowerPressure.AreaBlow(900, 1000, slam), 9);
+            Assert.Equal(1000 * 0.4 * spit, TowerPressure.AreaBlow(900, 1000, spit), 9);
+            Assert.True(TowerPressure.AreaBlow(900, 1000, slam) < TowerPressure.AreaBlow(900, 1000, spit));
+            // a blow under the cap is as it was
+            Assert.Equal(40, TowerPressure.AreaBlow(40, 1000, slam), 9);
+            Assert.Equal(1000 * 0.4 * slam, TowerPressure.AreaBlow(1000 * 0.4 * slam, 1000, slam), 9);
+            // a blow always costs something, and a player without a health number or a blow without a share is not judged
+            Assert.Equal(1, TowerPressure.AreaBlow(50, 2, slam), 9);
+            Assert.Equal(0, TowerPressure.AreaBlow(0, 1000, slam), 9);
+            Assert.Equal(50, TowerPressure.AreaBlow(50, 0, slam), 9);
+            Assert.Equal(50, TowerPressure.AreaBlow(50, 10, 0), 9);
+            // two slams never fell a player at full health, whoever they are
+            Assert.True(2 * TowerPressure.AreaBlowHealth * slam < 1);
         }
 
         private sealed class SeededRandom : ICombatRandom

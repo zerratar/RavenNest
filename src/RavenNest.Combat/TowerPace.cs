@@ -44,15 +44,15 @@ namespace RavenNest.Combat
 
         /// <summary>
         ///     The heads of a group from each player's strength (<see cref="TowerPressure.Strength"/>): a player counts
-        ///     as one, one far below the part as that share of a head, a quarter at least
-        ///     (<see cref="TowerPressure.MinHead"/>), as for pressure. What a group has beyond fresh players does not
+        ///     as one, one far below the part as that share of a head, a twentieth at least
+        ///     (<see cref="TowerPressure.Head"/>), as for pressure. What a group has beyond fresh players does not
         ///     count here: veterans are faster, and may be.
         /// </summary>
         public static double Heads(IReadOnlyList<double> strengths)
         {
             if (strengths == null) return 0;
             var heads = 0.0;
-            foreach (var s in strengths) heads += CombatMath.Clamp(s, TowerPressure.MinHead, 1);
+            foreach (var s in strengths) heads += TowerPressure.Head(s);
             return heads;
         }
 

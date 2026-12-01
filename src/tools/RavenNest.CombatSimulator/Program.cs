@@ -94,6 +94,11 @@ namespace RavenNest.CombatSimulator
                         var fbf = Numbers("FBF");
                         if (fbf != null && fbf.Length > 0) TowerScenarios.TryFloorBossFury = fbf[0];
                     }
+                    // "CAP=0.3": the most a slam or a spit takes of a player's health for a whole blow's worth ("CAP=10": no cap, as before 2026-12-01)
+                    {
+                        var capAll = args.FirstOrDefault(x => x.StartsWith("CAP="));
+                        if (capAll != null) TowerScenarios.AreaCap = double.Parse(capAll.Substring(4), System.Globalization.CultureInfo.InvariantCulture);
+                    }
                     // "REC=60:0.5": other recovery numbers to try (seconds, health back)
                     var rec = args.FirstOrDefault(a => a.StartsWith("REC="));
                     if (rec != null)
@@ -107,6 +112,33 @@ namespace RavenNest.CombatSimulator
                     if (args.Length > 1 && args[1] == "why")
                     {
                         TowerScenarios.Why(gear, args.Length > 3 && int.TryParse(args[3], out var wf) ? wf : 300, args.Length > 2 ? args[2].Split(',').Select(int.Parse).ToArray() : new int[0]);
+                        return 0;
+                    }
+                    // "tower crowd 100 31,41,42": a guardian's fight against crowds that are not alike (TowerCrowd.cs);
+                    // "REACH=0.6": the share of a crowd a slam reaches
+                    if (args.Length > 1 && args[1] == "crowd")
+                    {
+                        var inv3 = System.Globalization.CultureInfo.InvariantCulture;
+                        var reach = args.FirstOrDefault(x => x.StartsWith("REACH="));
+                        if (reach != null) TowerScenarios.SlamReach = double.Parse(reach.Substring(6), inv3);
+                        // "HEAD=2:0.1": a player below a fresh one counts as their strength to this power, at least this much
+                        var head = args.FirstOrDefault(x => x.StartsWith("HEAD="));
+                        if (head != null)
+                        {
+                            var hp = head.Substring(5).Split(':');
+                            var power = double.Parse(hp[0], inv3);
+                            var least = hp.Length > 1 ? double.Parse(hp[1], inv3) : 0.25;
+                            TowerScenarios.TryPressure = (strengths, group) =>
+                            {
+                                var heads = 0.0;
+                                foreach (var st in strengths) heads += st >= 1 ? 1 : Math.Max(least, Math.Pow(st, power));
+                                var h = heads / Math.Max(1, group);
+                                return h * (1 + (TowerPressure.GroupStrength(strengths) - 1) * TowerPressure.StrengthShare(h));
+                            };
+                        }
+                        var steps = args.Skip(2).FirstOrDefault(x => x.Contains(',') || (x.Length <= 3 && x.All(char.IsDigit) && args.ToList().IndexOf(x) > 2));
+                        TowerScenarios.RunCrowd(gear, args.Length > 2 && int.TryParse(args[2], out var cf) ? cf : 100,
+                            (steps ?? "31,41,42,51,53").Split(',').Select(int.Parse).ToArray());
                         return 0;
                     }
                     if (args.Length > 1 && args[1] == "tune")

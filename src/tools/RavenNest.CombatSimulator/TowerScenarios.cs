@@ -15,7 +15,7 @@ namespace RavenNest.CombatSimulator
     ///     parts and their guardians, the monsters' health, the guardian's health, helpers and blows all by the fight's
     ///     pressure. "tower fixed" runs the old table: the fixed numbers for any group.
     /// </summary>
-    public static class TowerScenarios
+    public static partial class TowerScenarios
     {
         private static readonly int[] Groups = { 1, 3, 5, 8, 15 };
         private const double PlayerSwing = 1.5;
@@ -505,7 +505,7 @@ namespace RavenNest.CombatSimulator
                 if (def.SlamEvery > 0 && swings % def.SlamEvery == 0)
                 {
                     for (var i = 0; i < players; ++i)
-                        if (health[i] > 0) Hit(health, i, CombatMath.Attack(striker, def.Style, player, random).Total * def.SlamShare * ByFloor(TrySlam, floor.Floor), true, time, lastEscape, random);
+                        if (health[i] > 0) Hit(health, i, AreaBlow(CombatMath.Attack(striker, def.Style, player, random).Total * def.SlamShare * ByFloor(TrySlam, floor.Floor), player, def.SlamShare * ByFloor(TrySlam, floor.Floor)), true, time, lastEscape, random);
                 }
                 else if (def.SpitEvery > 0 && swings % def.SpitEvery == 0)
                 {
@@ -513,7 +513,7 @@ namespace RavenNest.CombatSimulator
                     var tank = Array.FindIndex(health, h => h > 0);
                     var target = RandomStanding(health, random, tank);
                     if (target < 0) target = tank;
-                    if (target >= 0) Hit(health, target, CombatMath.Attack(striker, def.Style, player, random).Total * def.SpitShare, true, time, lastEscape, random);
+                    if (target >= 0) Hit(health, target, AreaBlow(CombatMath.Attack(striker, def.Style, player, random).Total * def.SpitShare, player, def.SpitShare), true, time, lastEscape, random);
                 }
                 else
                 {

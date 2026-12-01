@@ -74,8 +74,37 @@ namespace RavenNest.Combat
         /// <summary>
         ///     A player far below a part (low levels, poor gear) counts as less than one player in the fight, down to
         ///     this share: a stream that brings its newcomers along does not meet a bigger fight for it.
+        ///     It was a quarter until 2026-12-01. A stream's crowd is a few players at a part's level and many far
+        ///     below it (of the game's test crowd of 33, twenty-one stood more than 200 levels under floor 5), and at
+        ///     a quarter of a head each those many made a guardian's health a fifth to a half more than what the
+        ///     crowd could deal: they deal about a twentieth of a fresh player's damage and are knocked out half the
+        ///     fight. The crowd's fights took 5.5 to 8.3 minutes on floors 5 and 6, past the guardians' enrage, where
+        ///     thirty players of the part's level take two to three (the simulator's "tower crowd"). At a twentieth a
+        ///     crowd counts as what it deals, within a tenth, whoever is in it.
         /// </summary>
-        public const double MinHead = 0.25;
+        public const double MinHead = 0.05;
+
+        /// <summary>What one player counts as in a group: their strength, a whole head at most and <see cref="MinHead"/> at least.</summary>
+        public static double Head(double strength) => CombatMath.Clamp(strength, MinHead, 1);
+
+        /// <summary>
+        ///     The most a guardian's blow on everyone near it (a slam, a spit's circle) takes of one player's whole
+        ///     health, for a whole blow's worth: a slam (<see cref="TowerBoss.SlamShare"/>, 0.6 of a blow) takes 24%
+        ///     at most and a spit (1.2 of one) 48%. A player the part is made for hardly ever meets it (a slam takes
+        ///     a twentieth of a fresh synced player's health on average and about 23% at its very worst); a player far
+        ///     below the part lost half their health or more to every slam, fell to the second, and spent half of
+        ///     every guardian's fight recovering, with nothing to do about it: most viewers are not at the keyboard to
+        ///     step out of a ring. The guardian's own blows on whoever holds it, and its helpers', are as they were.
+        /// </summary>
+        public const double AreaBlowHealth = 0.4;
+
+        /// <summary>
+        ///     A slam's or a spit's damage on a player with <paramref name="maxHealth"/> (on a synced floor: the
+        ///     synced pool), for a blow of <paramref name="share"/> of the guardian's own: never more than
+        ///     <see cref="AreaBlowHealth"/> of that health for each whole blow's worth, and never less than 1.
+        /// </summary>
+        public static double AreaBlow(double damage, double maxHealth, double share) =>
+            maxHealth > 0 && share > 0 ? Math.Min(damage, Math.Max(1, maxHealth * AreaBlowHealth * share)) : damage;
 
         /// <summary>
         ///     The pressure of a group from each player's strength (<see cref="Strength"/>): the players count as heads
@@ -88,7 +117,7 @@ namespace RavenNest.Combat
         {
             if (strengths == null || strengths.Count == 0) return 0;
             var heads = 0.0;
-            foreach (var s in strengths) heads += CombatMath.Clamp(s, MinHead, 1);
+            foreach (var s in strengths) heads += Head(s);
             return WithStrength(heads / Math.Max(1, groupSize), GroupStrength(strengths));
         }
 
