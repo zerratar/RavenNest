@@ -192,7 +192,8 @@ namespace RavenNest.Blazor.Services.Knowledge
             {
                 Load();
 
-                index ??= new Bm25Index<Fact>(facts.Where(x => x.IsRetrievable), SearchText, x => x.Title);
+                index ??= new Bm25Index<Fact>(facts.Where(x => x.IsRetrievable), SearchText, x => x.Title,
+                    ReleaseNoteFacts.Standing(facts.Where(x => x.IsRetrievable)));
 
                 var hits = index.Search(query, MinimumScore, int.MaxValue)
                     .Where(x => x.Item.Visibility != FactVisibility.Internal)

@@ -173,8 +173,8 @@ namespace RavenNest.Blazor.Services.Knowledge
         private const double K1 = 1.2;
         private const double B = 0.75;
 
-        private readonly List<(T Item, Dictionary<string, int> Terms, int Length, HashSet<string> Title, int[] Words)> docs =
-            new List<(T, Dictionary<string, int>, int, HashSet<string>, int[])>();
+        private readonly List<(T Item, Dictionary<string, int> Terms, int Length, HashSet<string> Title, int[] Words, double Standing)> docs =
+            new List<(T, Dictionary<string, int>, int, HashSet<string>, int[], double)>();
 
         /// <summary>A number for every word, so a document's words in their order take little room.</summary>
         private readonly Dictionary<string, int> wordNumbers = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -190,7 +190,12 @@ namespace RavenNest.Blazor.Services.Knowledge
         ///     times, say).
         /// </param>
         /// <param name="title">The document's title, or null when documents have none.</param>
-        public Bm25Index(IEnumerable<T> items, Func<T, string> text, Func<T, string> title = null)
+        /// <param name="standing">
+        ///     How a document stands beside others that cover a question equally well: 1 for most,
+        ///     less for one that is a record of the past (the notes of an old release). It moves a
+        ///     document among results with the same score and never changes the score a caller sees.
+        /// </param>
+        public Bm25Index(IEnumerable<T> items, Func<T, string> text, Func<T, string> title = null, Func<T, double> standing = null)
         {
             foreach (var item in items)
             {
@@ -215,7 +220,7 @@ namespace RavenNest.Blazor.Services.Knowledge
                     words[i] = number;
                 }
 
-                docs.Add((item, terms, tokens.Count, titleTerms, words));
+                docs.Add((item, terms, tokens.Count, titleTerms, words, standing == null ? 1 : standing(item)));
             }
 
             averageLength = docs.Count == 0 ? 1 : Math.Max(1, docs.Average(x => (double)x.Length));
@@ -266,7 +271,7 @@ namespace RavenNest.Blazor.Services.Knowledge
 
             var ranked = new List<(T Item, double Score, double Rank)>();
 
-            foreach (var (item, terms, length, titleTerms, words) in docs)
+            foreach (var (item, terms, length, titleTerms, words, standing) in docs)
             {
                 double score = 0;
                 var matched = 0;
@@ -310,7 +315,7 @@ namespace RavenNest.Blazor.Services.Knowledge
 
                 var phraseBonus = 1 + together / (double)pairCount;
 
-                ranked.Add((item, normalized, score * (0.5 + 0.5 * coverage) * titleBonus * phraseBonus));
+                ranked.Add((item, normalized, score * (0.5 + 0.5 * coverage) * titleBonus * phraseBonus * standing));
             }
 
             return ranked

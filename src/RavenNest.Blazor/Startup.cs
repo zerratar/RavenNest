@@ -584,6 +584,7 @@ namespace RavenNest.Blazor
             services.AddSingleton<RavenNest.Blazor.Services.Announcements.DiscordAnnouncer>();
             services.AddSingleton<RavenNest.Blazor.Services.Announcements.NewsAssistant>();
             services.AddSingleton<RavenNest.Blazor.Services.Knowledge.FactService>();
+            services.AddSingleton(provider => new RavenNest.Blazor.Services.Knowledge.GameReleaseNotes());
             // a singleton that is also the hosted service, so the button on /admin/knowledge asks the same one the timer runs
             services.AddSingleton<RavenNest.Blazor.Services.Knowledge.KnowledgeRefresher>();
             services.AddHostedService(provider => provider.GetRequiredService<RavenNest.Blazor.Services.Knowledge.KnowledgeRefresher>());

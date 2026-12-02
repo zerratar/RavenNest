@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
@@ -21,8 +22,8 @@ namespace RavenNest.Blazor.Services.Knowledge
     ///     restart.
     ///
     ///     <para>
-    ///     Generated facts (from the code, the guides' data, the news, the commands, the how to
-    ///     play page, the site's wiki) are replaced wholesale, source by source. They read what they say from where
+    ///     Generated facts (from the code, the guides' data, the news, the game's release notes,
+    ///     the commands, the how to play page, the site's wiki) are replaced wholesale, source by source. They read what they say from where
     ///     it is decided every time, so they cannot describe a rule that has changed, and one that
     ///     no longer generates is one whose rule or post was removed and which should therefore
     ///     disappear rather than linger. Each source is tried by itself: one that fails leaves its
@@ -44,6 +45,14 @@ namespace RavenNest.Blazor.Services.Knowledge
     ///     day over the network; that import is gone, and what it brought lives on as the history
     ///     of the site's pages.
     ///     </para>
+    ///
+    ///     <para>
+    ///     The game's release notes are the one thing read over the network, from GitHub
+    ///     (<see cref="GameReleaseNotes"/>, once an hour and when the game's version changes).
+    ///     They are news like the site's posts and are replaced together with them. When GitHub
+    ///     cannot be reached, the notes read before stay, also across a restart: the facts made
+    ///     of them are in the store and are handed back as they are.
+    ///     </para>
     /// </remarks>
     public class KnowledgeRefresher : IHostedService, IDisposable
     {
@@ -61,6 +70,7 @@ namespace RavenNest.Blazor.Services.Knowledge
         private readonly WikiBlocks wikiBlocks;
         private readonly GameData gameData;
         private readonly AnnouncementService announcements;
+        private readonly GameReleaseNotes releaseNotes;
         private readonly TowerManager tower;
         private readonly ILogger<KnowledgeRefresher> logger;
 
@@ -74,6 +84,7 @@ namespace RavenNest.Blazor.Services.Knowledge
             WikiBlocks wikiBlocks,
             GameData gameData,
             AnnouncementService announcements,
+            GameReleaseNotes releaseNotes,
             TowerManager tower,
             ILogger<KnowledgeRefresher> logger)
         {
@@ -82,6 +93,7 @@ namespace RavenNest.Blazor.Services.Knowledge
             this.wikiBlocks = wikiBlocks;
             this.gameData = gameData;
             this.announcements = announcements;
+            this.releaseNotes = releaseNotes;
             this.tower = tower;
             this.logger = logger;
         }
@@ -130,13 +142,47 @@ namespace RavenNest.Blazor.Services.Knowledge
 
             try
             {
+                // The one thing that is asked over the network, so it is asked before the steps,
+                // which do not wait for anything. Null when GitHub has not answered since the start.
+                IReadOnlyList<ReleaseNote> releases = null;
+                try
+                {
+                    releases = await releaseNotes.GetAsync(gameData?.Client?.ClientVersion, now: byHand);
+                    if (releaseNotes.LastProblem != null)
+                    {
+                        report.Problems.Add(releaseNotes.LastProblem + " The release notes from before are kept.");
+                    }
+                }
+                catch (Exception exc)
+                {
+                    report.Problems.Add("Could not read the game's release notes: " + exc.Message + " The ones from before are kept.");
+                }
+
                 Step(report, "the code and the guides", () =>
                     report.Derived = facts.ReplaceGenerated(FactSource.Derived,
                         DerivedFacts.Generate(gameData, tower.Revealed()), "the code"));
 
-                Step(report, "the news", () =>
-                    report.News = facts.ReplaceGenerated(FactSource.News,
-                        NewsFacts.Generate(announcements.GetPublished()), "the news"));
+                Step(report, "the news and the release notes", () =>
+                {
+                    var news = NewsFacts.Generate(announcements.GetPublished());
+
+                    // Without a list from GitHub (it was down when the server started), the facts
+                    // of the release notes in the store are generated again as they are: replacing
+                    // the news without them would take them away.
+                    var notes = releases != null
+                        ? ReleaseNoteFacts.Generate(releases, report.Problems)
+                        : facts.GetByStatus(FactStatus.Published)
+                            .Where(ReleaseNoteFacts.IsReleaseNote)
+                            .OrderBy(x => x.CreatedUtc).ThenBy(x => x.Id)
+                            .Select(ReleaseNoteFacts.Again)
+                            .ToList();
+
+                    facts.ReplaceGenerated(FactSource.News, news.Concat(notes), "the news");
+
+                    report.News = news.Count;
+                    report.ReleaseNotes = notes.Count;
+                    report.ReleasesHeldBack = releases != null ? ReleaseNoteFacts.CountHeldBack(releases) : 0;
+                });
 
                 Step(report, "the commands", () =>
                 {
@@ -258,6 +304,13 @@ namespace RavenNest.Blazor.Services.Knowledge
 
         public int Derived { get; set; }
         public int News { get; set; }
+
+        /// <summary>Facts from the game's release notes on GitHub. They are news too, counted apart from the site's posts.</summary>
+        public int ReleaseNotes { get; set; }
+
+        /// <summary>Releases that make no facts yet: pre-releases no full release has caught up with.</summary>
+        public int ReleasesHeldBack { get; set; }
+
         public int Commands { get; set; }
         public int Guide { get; set; }
 
@@ -273,8 +326,11 @@ namespace RavenNest.Blazor.Services.Knowledge
 
         public string Summary()
         {
-            var text = Derived + " from the code and the guides, " + News + " from the news, " + Commands +
+            var text = Derived + " from the code and the guides, " + News + " from the news, " + ReleaseNotes +
+                       " from the game's release notes, " + Commands +
                        " commands, " + Guide + " from the how to play page, " + Wiki + " from the wiki.";
+
+            if (ReleasesHeldBack > 0) text += " " + ReleasesHeldBack + " pre-release(s) wait for their full release.";
 
             if (WikiPagesHeldBack > 0) text += " " + WikiPagesHeldBack + " wiki page(s) wait for their game version.";
 

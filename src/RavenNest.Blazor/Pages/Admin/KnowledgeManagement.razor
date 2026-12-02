@@ -485,7 +485,9 @@
     private static string GeneratedNote(Fact fact) => fact.Source switch
     {
         FactSource.Wiki => "From the site's wiki (/wiki), as its page says now. Edit the wiki page to change this.",
-        FactSource.News => "A section of a news post. Edit the post to change this.",
+        FactSource.News => ReleaseNoteFacts.IsReleaseNote(fact)
+            ? "From the game's release notes on GitHub. Edit the release there to change this."
+            : "A section of a news post. Edit the post to change this.",
         FactSource.Command => "From the bot's commands.json.",
         FactSource.Guide => "From the how to play page (HowToPlayFacts.cs).",
         _ => "Generated from the code. Change the code to change this."

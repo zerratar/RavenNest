@@ -380,6 +380,10 @@ namespace RavenNest.Blazor.Services.Knowledge
             var tableStart = -1;
             string tableHead = null;
 
+            // How much text is left from each line on: a line or two at the end stays with the last part.
+            var left = new int[lines.Length + 1];
+            for (var i = lines.Length - 1; i >= 0; i--) left[i] = left[i + 1] + lines[i].Length + 1;
+
             void Flush(bool insideTable)
             {
                 // What only introduces what follows goes with it: blank lines and a heading.
@@ -414,7 +418,7 @@ namespace RavenNest.Blazor.Services.Knowledge
 
                 foreach (var piece in Shorter(lines[i], max))
                 {
-                    if (length > 0 && length + piece.Length > max)
+                    if (length > 0 && length + piece.Length > max && (isRow || left[i] >= ShortTail))
                     {
                         Flush(insideTable: tableStart >= 0 && i > tableStart + 1);
                     }

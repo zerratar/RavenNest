@@ -21,7 +21,10 @@ namespace RavenNest.Blazor.Services.Knowledge
         /// </summary>
         Derived,
 
-        /// <summary>A section of a news or release post the site has published.</summary>
+        /// <summary>
+        ///     A section of a news or release post the site has published, or of the notes of a
+        ///     game release on GitHub (<see cref="ReleaseNoteFacts"/>).
+        /// </summary>
         News,
 
         /// <summary>One chat command, from the bot's commands.json.</summary>
