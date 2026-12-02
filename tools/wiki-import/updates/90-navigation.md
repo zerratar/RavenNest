@@ -1,7 +1,7 @@
 ---
 title: MediaWiki:Wiki-navigation
-date: 2026-12-02T14:30:00Z
-summary: The menu links the new pages: Quests, Taming, Skill trees, Gems, Battle pets, Boats, The Tower, Village, Mangrove, Ravebridge and Hero mode
+date: 2026-12-02T16:12:00Z
+summary: The menu links Bonds under Equipment and names Dungeons and Raids as gates and breaks (v0.9.8), beside the pages added for v0.9.7
 ---
 *#|Game Information
 **Ravenfall|How To Play
@@ -35,6 +35,7 @@ summary: The menu links the new pages: Quests, Taming, Skill trees, Gems, Battle
 ****Weapons
 ****Armor
 ****Accessories
+****Bonds
 ****Gems
 ****Pets
 ****Battle pets|Battle Pets
@@ -44,8 +45,8 @@ summary: The menu links the new pages: Quests, Taming, Skill trees, Gems, Battle
 ***Marketplace
 **The Tower
 **#|Boss Events
-***Dungeons
-***Raids
+***Dungeons|Gates (Dungeons)
+***Raids|Breaks (Raids)
 **Islands
 ***Village
 ***Mangrove

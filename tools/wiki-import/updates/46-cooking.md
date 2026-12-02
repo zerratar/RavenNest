@@ -1,7 +1,7 @@
 ---
 title: Cooking
-date: 2026-12-02T15:46:00Z
-summary: Brought up to v0.9.7: banana and mango dishes, the sea fish, Prings, heal per dish, burn chances, all status effects, the Artisan tree; fixed Steak and Skewers ingredients
+date: 2026-12-02T16:24:00Z
+summary: Brought up to v0.9.8: recipes that make more than one at a time (Golden Leaf, Raw Chicken Leg) now do, with their recipes from the game's data; gates in place of dungeons
 categories: Items, Skills
 ---
 `!train cooking`
@@ -11,9 +11,15 @@ categories: Items, Skills
 `!prepare [item name] [amount]`
 :   Changes training to cooking and cooks a specific item, which is added to your inventory. A full valid item name must be specified in order to be cooked, and only one item will be cooked unless an amount is specified. When the name is not found, the game only suggests things Cooking can make.
 
-When you train cooking during a dungeon or raid, you will receive cooking EXP upon defeating the boss.
+When you train cooking during a gate (dungeon) or raid, you will receive cooking EXP upon defeating the guardian.
 
 You can use fish and gathering resources to cook into consumable items. There are cooked (for successful dishes) and burnt (unsuccessful) variants of the dishes.
+
+A few recipes make more than one at a time: one Gold Nugget makes several Golden Leaves, and one Raw Chicken several Raw Chicken Legs. Asking for an amount counts what comes out, so `!cook golden leaf 10` uses only what those ten need. The recipes show how many one cook gives:
+
+{{recipe:Golden Leaf}}
+
+{{recipe:Raw Chicken Leg}}
 
 Some of the consumable items gives status effects to your character.
 

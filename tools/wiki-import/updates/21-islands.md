@@ -1,7 +1,7 @@
 ---
 title: Islands
-date: 2026-12-02T14:21:00Z
-summary: Brought up to v0.9.7: level ranges and exp drop off checked against the game, combat requirements, resting and auto rest (cost, start and stop), tower campfires; added Mangrove, Ravebridge and the tower's islet; removed the TicTacToe island
+date: 2026-12-02T16:15:00Z
+summary: Brought up to v0.9.8: gate portals and breaks on the islands (havoc, spreading, the village's bonus), no sailing from inside the tower or a gate, the hot spring spirit on Kyo, the auto rest cost from the game's data
 categories: Ravenfall
 ---
 The world of Ravenfall is a ring of islands in one sea.
@@ -73,7 +73,7 @@ For every second you spend resting you earn 2 seconds of rested time, up to 2 ho
 :   Your character leaves the onsen and goes back to the skill it trained before. A new `!train` command or `!sail` also gets you out of the onsen.
 
 `!auto rest [start] [stop]`
-:   Rests by itself: when your rested time is down to `start` minutes (0 if you leave it out), your character goes to the onsen and rests until it has `stop` minutes (120 if you leave it out). With one number, that number is `stop`. It only works on an island with an onsen, and costs 3 coins for every second you rest this way.
+:   Rests by itself: when your rested time is down to `start` minutes (0 if you leave it out), your character goes to the onsen and rests until it has `stop` minutes (120 if you leave it out). With one number, that number is `stop`. It only works on an island with an onsen, and costs {{value:autorest.cost}} while you rest this way.
 
 `!auto rest status`
 :   Says whether auto rest is on and when you will rest next.
@@ -126,6 +126,8 @@ Skills can be trained here up to level 400, at the full rate up to about 350.
 
 This is one of the 4 islands that has an onsen for resting.
 
+Woodcutters who wash their axe in Kyo's hot spring may meet the spirit who lives in it: the quest chain The honest woodcutter (`!quest begin honest`, see [[Quests]]).
+
 ## Heim
 
 ![The island of Heim](/imgs/islands/heim.jpg "thumb")
@@ -170,6 +172,10 @@ An old castle town by a river, far to the west. It cannot be sailed to: it is an
 
 The tower stands far out in the sea south of Home on its own islet, and you can see it from every island. `!sail tower` takes the ferry to the pier at its foot (the ferry only turns in there when someone asks for it), and your own boat can dock there too.
 
-There is nothing to train on the islet, but you keep earning exp as on your island. `!tower` from the plaza walks you in through the great gate. See [[The Tower]].
+There is nothing to train on the islet, but you keep earning exp as on your island. `!tower` from the plaza walks you in through the great gate. See [[The Tower]]. `!sail` and `!travel` are refused while you are inside the tower or a gate.
+
+## Gates and breaks on the islands
+
+A [gate](/wiki/Dungeons) opens as a portal on one of the islands, in its tower floor's color (red for a red gate), bigger the higher its rank, with a beam of light arching to its floor on the tower. When a gate breaks, or a [raid](/wiki/Raids) comes, the portal turns red and a guardian and its horde stand in front of it. While a break stands, its monsters go for anyone on that island, the village loses its experience bonus, and after ten minutes a second horde breaks out on another island. Breaks never come out on [[Ravebridge]] or an island the stream has not opened. While everyone in the stream is in the tower, a break does no havoc.
 
 See also: [[Ravenfall]], [[Boats]], [[The Tower]]

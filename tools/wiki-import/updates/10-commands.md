@@ -1,7 +1,7 @@
 ---
 title: Commands
-date: 2026-12-02T12:10:00Z
-summary: Brought up to v0.9.7: auto join and its limit, skill trees, gems, outfits, battle pets and taming, quests, boats, village decor, Ravebridge and hero mode, the banana island, the tower; fixed usage and descriptions; removed old commands and notes
+date: 2026-12-02T16:13:00Z
+summary: Brought up to v0.9.8: gates and breaks behind !dungeon and !raid, auto join priced by combat level (from the game's data), !equip offhand, !tower scroll, !tower records, !auto tower, !quest answer yes or no, endings from the last tier level, !sail refused inside the tower or a gate
 categories: Ravenfall
 aliases: Cmds; Command list
 ---
@@ -291,7 +291,7 @@ Your levels give you skill points to spend in [skill trees](/wiki/Skill_trees): 
 :   Shows the skill points you have to spend, where they come from, and your loadout of active skills.
 
 `!tree <tree or skill>`
-:   With a tree's name (Bulwark, Restoration, Might, Precision, Marksman, Elements, Vitality, Hunter, Beastmaster, Gathering, Artisan) it lists that tree's skills; the name of the tree's skill works too (`!tree strength`, `!tree mining`). With a skill's name (`!tree cleave`) it explains the skill: when your character uses it and which weapon it needs. At level 999 a combat tree offers three endings and you learn one of them: `!tree precision` names the three, and `!tree assassin` explains one.
+:   With a tree's name (Bulwark, Restoration, Might, Precision, Marksman, Elements, Vitality, Hunter, Beastmaster, Gathering, Artisan) it lists that tree's skills; the name of the tree's skill works too (`!tree strength`, `!tree mining`). With a skill's name (`!tree cleave`) it explains the skill: when your character uses it and which weapon it needs. At the last tier level ({{value:skilltrees.tiers}}) a combat tree offers three endings and you learn one of them, and at 999 you master it: `!tree precision` names the three, and `!tree assassin` explains one.
 
 `!learn <skill>`
 :   Spends skill points on a skill, or one more rank of a passive. A skill also needs a level in its tree's skill. A new active skill goes into a free loadout slot by itself. A tree's ending is learned by its name or its path's name (`!learn first blood` or `!learn assassin`), one per tree.
@@ -391,6 +391,9 @@ In this example, the "42" indicates the number of the item you have.
 
 `!equip <item name>`
 :   Equips a specific item from your inventory, if you are able to equip it.
+
+`!equip offhand <weapon>`
+:   Puts a one-handed sword or axe in your off-hand, in the shield's place, for dual wielding. Needs Twin Blades from the Precision tree (see [[Combat skills#Dual wielding|Dual wielding]]). A two-handed weapon takes it off.
 
 `!equip <role or gear line>`
 :   Puts on your best class gear for a role, whatever you are training: `!equip tank`, `melee`, `ranger`, `mage` or `healer` (a skill's name works too: `!equip defense`, `ranged`, `magic`). A gear line's name wears just that line: `!equip rogue`, `barbarian`, `samurai`, `paladin`, `dark knight`, `witch hunter`, `monk`, `beastmaster` (or `tamer`), and `!equip plate` for the metal armor. It stays on until you use `!equip all`. See [[Armor]].
@@ -501,7 +504,7 @@ Raw gems come from mining and gathering, and more from the tower, raids and dung
 
 `!travel <destination>`
 `!sail <destination>`
-:   The [Islands](/wiki/Islands) you can travel to are [Home](/wiki/Islands#home), [Away](/wiki/Islands#away), [Ironhill](/wiki/Islands#ironhill), [Kyo](/wiki/Islands#kyo), [Heim](/wiki/Islands#heim), [Atria](/wiki/Islands#atria), [Eldara](/wiki/Islands#eldara), [Mangrove](/wiki/Mangrove) (the banana island, once the village has unlocked it) and Tower, the islet at the foot of [the tower](/wiki/The_Tower). With your own boat equipped, `!sail <destination>` sails straight there.
+:   Not from inside the tower or a gate. The [Islands](/wiki/Islands) you can travel to are [Home](/wiki/Islands#home), [Away](/wiki/Islands#away), [Ironhill](/wiki/Islands#ironhill), [Kyo](/wiki/Islands#kyo), [Heim](/wiki/Islands#heim), [Atria](/wiki/Islands#atria), [Eldara](/wiki/Islands#eldara), [Mangrove](/wiki/Mangrove) (the banana island, once the village has unlocked it) and Tower, the islet at the foot of [the tower](/wiki/The_Tower). With your own boat equipped, `!sail <destination>` sails straight there.
 
 `!sail <username> [destination]`
 :   Forces the specified player to train sailing, or travel to the specified destination. This command is exclusive to the streamer and channel moderators.
@@ -563,7 +566,7 @@ See [[Boats]].
 :   Your character leaves the onsen and resumes training the most recently trained skill. Issuing a command to train or sail will also remove the player from resting.
 
 `!auto rest [start] [stop]`
-:   Rests by itself: when your rested time falls to the start minutes, your character goes resting until it has the stop minutes, for example `!auto rest 10 120`. Without numbers it rests whenever your rested time runs out, up to 120 minutes. Auto rest costs 3 coins for every second you rest.
+:   Rests by itself: when your rested time falls to the start minutes, your character goes resting until it has the stop minutes, for example `!auto rest 10 120`. Without numbers it rests whenever your rested time runs out, up to 120 minutes. Auto rest costs {{value:autorest.cost}} while you rest.
 
 `!auto rest status`
 `!auto rest off`
@@ -579,9 +582,11 @@ See [[Boats]].
 
 ## Raids
 
+Raids are **breaks**: a guardian from the tower and a horde of its floor's monsters out on an island, which go for anyone there until the break is beaten. See [[Raids]].
+
 `!raid`
 `!raid join`
-:   Joins the active [raid](/wiki/Raids). Players can only join a raid while the boss has more than 10% health. When the raid is over, the player is teleported back. Players who change the skill they are training during a raid will revert back after the raid is over. Joining by hand from the tower takes you out of the tower and into the raid.
+:   Joins the active [raid](/wiki/Raids). Players can only join a raid while the guardian has more than 10% health. When the raid is over, the player is teleported back. Players who change the skill they are training during a raid will revert back after the raid is over. Joining by hand from the tower takes you out of the tower and into the raid.
 
 `!raid <word>`
 :   When the streamer has turned on join codes (Settings > Game > World > Join with a code), the raid shows a word on stream and you join by typing it, such as `!raid apple`.
@@ -599,7 +604,7 @@ See [[Boats]].
 `!raid auto on`
 `!raid join on`
 `!auto raid on`
-:   Enables automatic joining of raids until the player disables it. Each automatic join costs 3,000 coins (see [Auto join](#auto-join)). The player will still fail to join if they don't have enough coins.
+:   Enables automatic joining of raids until the player disables it. Each automatic join costs {{value:autojoin.raid}} (see [Auto join](#auto-join)). The player will still fail to join if they don't have enough coins.
 
 `!raid auto off`
 `!raid join off`
@@ -632,9 +637,11 @@ See [[Boats]].
 
 ## Dungeons
 
+Dungeons are **gates**: rifts from the tower floors your stream has reached, ranked E to S, each with a goal and one of the floor's guardians at the end. A gate nobody joins breaks out as a raid. See [[Dungeons]].
+
 `!dungeon`
 `!dungeon join`
-:   Joins the active [dungeon](/wiki/Dungeons). Players can only join a dungeon before it has begun. Players who die during the dungeon will be teleported back to where they were training, but will still receive rewards if the dungeon is defeated. When the dungeon is over, the player is teleported back. Players who change the skill they are training during a dungeon will revert back after the dungeon is over. A player in the tower who joins keeps climbing until the dungeon starts. With join codes turned on, join with `!dungeon <word>`.
+:   Joins the open [gate](/wiki/Dungeons). Players can only join a gate before it has begun. Players who are knocked out in it are sent back to where they were training, but still receive rewards if the gate is cleared; in a red gate they get back up inside instead. When the dungeon is over, the player is teleported back. Players who change the skill they are training during a dungeon will revert back after the dungeon is over. A player in the tower who joins keeps climbing until the dungeon starts. With join codes turned on, join with `!dungeon <word>`.
 
 `!dungeon start`
 :   Consumes a dungeon scroll and initiates a new dungeon for players to join. The player starting the dungeon automatically joins the dungeon.
@@ -649,7 +656,7 @@ See [[Boats]].
 `!dungeon auto on`
 `!dungeon join on`
 `!auto dungeon on`
-:   Enables automatic joining of dungeons until the player disables it. Each automatic join costs 5,000 coins (see [Auto join](#auto-join)). The player will still fail to join if they don't have enough coins.
+:   Enables automatic joining of dungeons until the player disables it. Each automatic join costs {{value:autojoin.dungeon}} (see [Auto join](#auto-join)). The player will still fail to join if they don't have enough coins.
 
 `!dungeon auto off`
 `!dungeon join off`
@@ -672,15 +679,9 @@ See [[Boats]].
 
 ## Auto join
 
-Automatic joins cost 3,000 coins for a raid and 5,000 for a dungeon, charged once per raid or dungeon. Patrons get some auto joins free every day and a discount on the rest:
+Automatic joins cost by your combat level: a raid {{value:autojoin.raid}}, a dungeon {{value:autojoin.dungeon}}, charged once per raid or dungeon. Patrons get some auto joins free every day and a discount on the rest:
 
-| Tier | Free raids a day | Free dungeons a day | Discount after |
-|---|---|---|---|
-| Mithril | 6 | 4 | 10% |
-| Rune | 10 | 7 | 20% |
-| Dragon | 15 | 10 | 30% |
-| Abraxas | 20 | 14 | 40% |
-| Phantom | 25 | 18 | 50% |
+{{table:autojoin}}
 
 Auto join leaves busy players alone: players in the tower, on Ravebridge, in a war, a duel or a running arena are not pulled into a raid or dungeon, or charged for one.
 
@@ -688,7 +689,7 @@ Auto join leaves busy players alone: players in the tower, on Ravebridge, in a w
 :   Caps what auto join may spend a day, for all your characters together, for example `!auto limit 50k`. When the limit is reached, auto join pauses until midnight UTC. The limit can also be set on the website's dashboard.
 
 `!auto limit`
-:   Shows what auto join has spent today and in the last 7 days, and for patrons the free joins left today.
+:   Shows what auto join has spent today and in the last 7 days, your own prices, and for patrons the free joins left today (or that every auto join is free for them).
 
 `!auto limit off`
 :   Removes your limit.
@@ -701,19 +702,31 @@ A climb the whole stream makes together. The tower has floors, each a world with
 :   Takes you to the part the climb is on, or to the town where everyone waits between parts. From the islet at the foot of the tower, you walk in through the gate first. In the tower, it brings you back to the climb.
 
 `!tower leave`
-:   Takes only you out of the tower, back to your training.
+:   Takes only you out of the tower, back to your training. With auto tower on, it keeps you out until the tower has emptied.
 
 `!tower info`
-:   Shows the floor and part, its objectives and the boss.
+:   Shows the floor and part, its objectives and the boss; what the floor's monsters deal, your own resistance to it and what they are weak to; and how many beaten bosses are back.
 
 `!tower map`
 :   Shows the floor's map on stream.
 
 `!tower boss`
-:   Challenges the part's guardian once its objectives are done.
+:   Challenges the part's guardian once its objectives are done, or a boss your stream beat before that is back on its part.
 
 `!tower boss now`
 :   Skips the boss countdown. Streamer and moderators only.
+
+`!tower scroll`
+:   Reads a Tower Boss Scroll, from anywhere: every boss your stream has beaten comes back at once. `!use tower boss scroll` does the same.
+
+`!tower records`
+`!tower records <floor>-<part>`
+:   Your stream's fastest boss kills, or one boss's time beside the world's, for example `!tower records 1-10`.
+
+`!auto tower on`
+`!auto tower off`
+`!auto tower status`
+:   Goes into the tower by itself whenever someone in the stream climbs. Free, and kept with your character for every stream. `!tower auto on` works too.
 
 `!tower climb`
 :   After a clear, takes everyone from the town up to the next part.
@@ -733,7 +746,7 @@ A climb the whole stream makes together. The tower has floors, each a world with
 `!tower town [name]`
 `!tower rest`
 `!tower talk [name]`
-:   Goes to the floor's town (Mossgate, Rimeholt or Galewharf), rests by its campfire, or talks to its people.
+:   Goes to the floor's town (Mossgate, Rimeholt, Galewharf, Lingerwick, Bellowsend or Mistwillow), rests by its campfire, or talks to its people.
 
 The streamer or a moderator decides `!tower boss`, `!tower climb`, `!tower all` and `!tower close` at once. Anyone else in the tower opens a vote instead, which passes a minute later, or at once when most of the players who are at their keyboards vote too. The streamer can close the tower to chat with Settings > Game > World > Tower open to chat.
 
@@ -802,7 +815,9 @@ See [[Quests]] and the website's quest page.
 :   Hands in the items a chain step asks for, like "Bring 150 Logs", straight from your inventory.
 
 `!quest answer <number>`
-:   Answers a chain step's question.
+`!quest answer yes`
+`!quest answer no`
+:   Answers a chain step's question; `yes` and `no` answer a yes or no question, as in The honest woodcutter (`!quest begin honest`).
 
 `!quest abandon <number>`
 `!quest abandon chain`

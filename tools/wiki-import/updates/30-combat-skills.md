@@ -1,7 +1,7 @@
 ---
 title: Combat skills
-date: 2026-12-02T13:30:00Z
-summary: Brought up to v0.9.7: Health is Vitality, what each skill does in the new combat (accuracy, max hit, evasion, armor, health), roles and threat, gear stats and magical attributes, skill trees, outfits; combat level formula with Vitality
+date: 2026-12-02T16:06:00Z
+summary: Brought up to v0.9.8: dual wielding (Twin Blades, !equip offhand), classes closer in groups (area skills), Charge and Lunge, endings from skill level 500 and mastery at 999, milestone auras; gates and breaks
 categories: Skills
 ---
 Most skills can be directly trained by the player by typing *`!train <skill name>`* into chat once their character has joined a server. `!train all` trains Attack, Defense and Strength together.
@@ -12,7 +12,7 @@ Your combat level is determined by the following formula, rounded down:
 
 Slayer, Taming and the gathering and crafting skills do not count towards your combat level.
 
-A player can change into any of the combat skills during a dungeon/raid. The originally trained skill will still gain the exp by the completed dungeon/raid.
+A player can change into any of the combat skills during a gate (dungeon) or raid. The originally trained skill will still gain the exp by the completed gate or raid.
 
 The website's combat guide, [How combat works](/combat), explains every rule below with the game's own numbers and has a calculator for hit chance, max hit and health.
 ![Combat](/imgs/icons/skills/CombatLevel.png)
@@ -71,6 +71,8 @@ Support skill. Governs how many hit points players can restore when healing othe
 
 Enemies hit whoever worries them most. Damage builds threat, and heals build some too. Tanks build more threat with the Threat attribute, the Bulwark tree and Taunt, and fighting in melee with a one-handed sword draws two and a half times the threat. So a tank in front, damage dealers behind and a healer keeping everyone up works, most of all against bosses.
 
+The classes need not deal the same damage, but none runs far ahead in a group. Every damage tree has area skills for packs of monsters: Cleave and Multishot hit five enemies at full strength, Whirlwind hits every enemy around you and Arrow Rain the enemies around your target, Fireball and Chain Lightning hit four enemies, and the Attack tree has Sweeping Strike and Thousand Cuts. Melee fighters can learn **Charge** (Might) or **Lunge** (Precision) to dash to a target out of reach, so bows and staffs do not fell everything before a blade gets there. See [[Skill trees]].
+
 ## Elements
 
 There are five kinds of damage: physical, fire, ice, lightning and poison. Weapons, rings, amulets and gems can carry element damage, and enemies strike with elements too. Fire burns, ice chills (five chills freeze), lightning jumps to the next enemy and can stun, and poison stacks and is not stopped by armor. Each enemy shrugs off some elements and is weak to others: clicking an enemy shows what it is weak to and what it resists.
@@ -91,7 +93,7 @@ Some gear has more on top: element damage, element resistance, critical hits, li
 
 ## Skill trees
 
-Your levels give you skill points, which you spend in a skill tree for each combat skill (Precision, Might, Bulwark, Vitality, Marksman, Elements, Restoration, and Hunter for Slayer). Passives work all the time; actives go in your loadout and your character uses them by itself in fights. Each tree ends in three capstones, and you can learn only one of them.
+Your levels give you skill points, which you spend in a skill tree for each combat skill (Precision, Might, Bulwark, Vitality, Marksman, Elements, Restoration, and Hunter for Slayer). Passives work all the time; actives go in your loadout and your character uses them by itself in fights. A tree's tiers open as its skill levels up ({{value:skilltrees.tiers}}), and each tree ends in three endings (capstones) at the last of these levels, of which you can learn only one. With the skill at 999 you master your ending: it is a quarter stronger.
 
 `!tree`
 :   Shows your points and your loadout. `!tree might` lists a tree, `!tree cleave` explains a skill.
@@ -117,6 +119,9 @@ Equipment must be equipped to use it.
 *`!equip <item name>`*
 :   Equips a specific item from your inventory, if you are able to equip it.
 
+*`!equip offhand <weapon>`*
+:   Puts a one-handed sword or axe in your off-hand, in the shield's place. Needs Twin Blades (see [Dual wielding](#dual-wielding)).
+
 *`!equip tank`*, *`!equip melee`*, *`!equip ranger`*, *`!equip mage`*, *`!equip healer`*
 :   Puts on your best class gear for that role, whatever you are training. A line's name works too (`!equip rogue`, `!equip paladin`), and `!equip plate` puts on metal armor. See [Armor](/wiki/Armor#class-gear).
 
@@ -127,5 +132,20 @@ Equipment must be equipped to use it.
 :   Unequips a specific item, moving it to your inventory.
 
 What you wore the last time you trained a skill comes back when you train it again: your outfit follows what you train. `!outfit` shows the outfit of what you train, `!outfit save` keeps what you wear now for it, and `!outfit pin` stops better gear from replacing it.
+
+## Dual wielding
+
+Melee fighters can hold a one-handed sword or axe in each hand. Learn [[Talent:Twin Blades]] in the Precision (Attack) tree, then use `!equip offhand <weapon>`. The off-hand weapon takes the shield's place.
+
+- You swing 25% faster, and a tenth of the off-hand weapon's power and aim counts. The blows are lighter than a two-handed weapon's and there are more of them, for about the same damage over time.
+- [[Talent:Off-hand Mastery]] (3 ranks) makes more of the off-hand weapon count, up to a quarter. [[Talent:Twin Strike]] (3 ranks) gives up to a 15% chance that a swing also lands an off-hand blow, half as strong as the swing.
+- A two-handed weapon takes the off-hand weapon off.
+- Your outfits remember the off-hand weapon, and `!equip all` keeps you dual wielding.
+
+Two named one-handed axes, the Golden Axe and the Silver Axe, wake a bond when held together. See [[Bonds]].
+
+## Milestone auras
+
+A character with a combat skill at 250 gets a ring of light at its feet: bronze at 250, silver at 500, gold at 750, and another at 999. Settings > Graphics > Milestone auras turns them off; they are off in potato mode.
 
 See also: [[Skill trees]], [[Weapons]], [[Armor]], [[Accessories]], [[Enchanting]], [[Gems]], [[Other skills]]

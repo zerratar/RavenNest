@@ -1,7 +1,7 @@
 ---
 title: Farming
-date: 2026-12-02T15:44:00Z
-summary: Brought up to v0.9.7: Flax for linen, crops used in the banana and mango dishes, wait per crop, island levels, the Gathering tree
+date: 2026-12-02T16:16:00Z
+summary: Brought up to v0.9.8: Cabbage can be farmed (from Farming level 15), and Pip's quest in Mossgate asks for it
 categories: Resources, Skills
 ---
 **Farming** yields different types of crops that can be used for [Cooking](/wiki/Cooking), and Flax for the cloth of [class gear](/wiki/Crafting#class-gear).
@@ -14,7 +14,7 @@ categories: Resources, Skills
 
 ## Crops
 
-A higher level opens more crops and makes every harvest a little likelier. After you harvest a crop, the same crop cannot come again until its wait is over (the Wait column below).
+A higher level opens more crops and makes every harvest a little likelier. Cabbage is farmed from Farming level 15. After you harvest a crop, the same crop cannot come again until its wait is over (the Wait column below).
 
 {{items:type=farming|levels=1-999}}
 
@@ -25,7 +25,7 @@ A higher level opens more crops and makes every harvest a little likelier. After
 | Potato | 15 s | Prings |
 | Tomato | 20 s | Mango Salsa, Leviathans Royal Stew, Poseidons Guardian Feast |
 | Yeast | 1 min | Bread, Cheese |
-| Cabbage | 30 s | - |
+| Cabbage | 30 s | Pip's quest chain in Mossgate asks for 20 ([[Quests]]) |
 | Cumin | 1 min | Spice Mix |
 | Coriander | 1 min 30 s | Spice Mix, Mango Salsa |
 | Paprika | 2 min | Spice Mix |

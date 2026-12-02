@@ -1,7 +1,7 @@
 ---
 title: Weapons
-date: 2026-12-02T13:33:00Z
-summary: Checked every row against the v0.9.7 item data: fixed accuracy, power, crafting levels (Elder Lionsbane and Elder Ether were swapped), vendor prices and max enchants; added element damage, sockets, the Dreadforged weapons, the tower trophies, the Dark Fortress rare finds, the Legendary weapons and the Bananarang
+date: 2026-12-02T16:07:00Z
+summary: Brought up to v0.9.8: Legendaries found and worn from level 666 and growing with their wearer until 950 (stats from the game's data), found in S-rank gates; dual wielding one-handed swords and axes; the Fabled Golden Axe and Silver Axe and their bond; drops from gates instead of heroic dungeons
 categories: Equipment
 ---
 **Weapons** decide how often and how hard you hit. They require certain skill levels to unlock: Attack for melee weapons, Magic for staffs (a Healing level works too) and Ranged for bows.
@@ -18,7 +18,7 @@ Some weapons have more (the Also column):
 
 In the tables, **Enchants** is how many attributes an [enchantment](/wiki/Enchanting) can give the weapon, and **Sockets** how many [gems](/wiki/Gems) it takes. **Made from** gives the ingredients and the Crafting level, and **Vendor pays** what the [vendor](/wiki/Vendor) pays you for one.
 
-Elder Black weapons only drop from Heroic [dungeons](/wiki/Dungeons) when a player has at least Slayer level 100. The Elder Atlarus weapons ask for Crafting levels above 999, which you can only reach with Crafting [enchantments](/wiki/Enchanting).
+Elder Black weapons only drop from the higher ranks of [gates](/wiki/Dungeons) and breaks, when a player has at least Slayer level 100. The Elder Atlarus weapons ask for Crafting levels above 999, which you can only reach with Crafting [enchantments](/wiki/Enchanting).
 
 ## Melee Weapons
 
@@ -37,6 +37,8 @@ Melee weapons are used for Attack, Strength and Defense.
 **Spears** are more powerful than a 2H Sword, but have less aim. It's a tier in between Katanas and 2H Swords in terms of power and aim. They cannot be paired with a shield.
 
 A weapon's kind is in its name: a Sword or an Axe without "2H" is one-handed, and a Katana is a 2H Sword.
+
+**Dual wielding**: with Twin Blades learned in the Precision tree, a one-handed sword or axe can go in your off-hand instead of a shield (`!equip offhand <weapon>`). You swing faster with lighter blows, for about a two-handed weapon's damage over time. See [[Combat skills#Dual wielding|Dual wielding]].
 
 {{items:type=melee|material=bronze,iron,steel,black,mithril,adamantite,rune,dragon,abraxas,phantom,lionsbane,ether,ancient,atlarus,elder bronze,elder iron,elder steel,elder black,elder mithril,elder adamantite,elder rune,elder dragon,elder abraxas,elder phantom,elder lionsbane,elder ether,elder ancient,elder atlarus}}
 
@@ -64,28 +66,41 @@ The **Dreadforged** weapons (level 450) are crafted from Atlarus bars and Elder 
 ![Soulreaver](/imgs/items/soulreaver.png "thumb")
 Five fortress weapons are **Legendary**, the best weapons in the game: the **Soulreaver**, the **Hellhorn Mace**, the **Batwing Staff**, the **Spiked Bulwark** (a shield) and the **Fortress Hand Cannon** (a bow that fires cannonballs). Each is worked out from the best normal weapon of its kind, plus a margin, so when better gear comes the Legendaries rise with it.
 
-**Who can find one**: level 950 in the weapon's skill (Strength for the Hellhorn Mace, which is worn with Attack), a clear on tower floor 3 or higher that you fought in, and your ending (capstone) chosen in that skill's [skill tree](/wiki/Skill_trees). Then a boss on tower floor 3 (a mini boss or the floor boss), a Heroic dungeon's boss or a raid boss may drop one for you. Very rare, a little less rare every time it does not drop, and never the same one twice: once you own every one you can find, a find becomes a Legend's Echo (more awakening, or a Flawless gem once all are fully awakened).
+**Who can find one**: the level the weapon needs (the Needs column below) in the weapon's skill (in Strength for the Hellhorn Mace, which is worn with Attack), a clear on tower floor 3 or higher that you fought in, and your ending (capstone) chosen in that skill's [skill tree](/wiki/Skill_trees). Then a boss on tower floor 3 or higher (a mini boss or a floor boss), the guardian of an S-rank gate or break (or a red A-rank one), or a classic raid boss may drop one for you. Very rare, a little less rare every time it does not drop, and never the same one twice: once you own every one you can find, a find becomes a Legend's Echo (more awakening, or a Flawless gem once all are fully awakened).
+
+**It grows with you**: a Legendary can be found and worn from the level it needs. Its numbers rise with your level in its skill: at that level you get 70% of them, a little more with every level, and all of them from level 950.
 
 **Awakening**: fight bosses with it on and it grows through five ranks, at 30, 90, 200 and 400 boss kills. Each rank makes its numbers and its power stronger; it gets a fourth gem socket at rank 3 and a fifth at rank 5 (three at first), and a glow in its own color from rank 3 (a setting, off in potato mode).
 
 A Legendary is bound to whoever finds it: it cannot be traded, stashed, sent to your other characters or sold. Chat hears about a find, and the website's [Hall of Legends](/legends) shows each one's power, who found it first and who has fully awakened one.
 
-The table gives the numbers at rank 1 and at rank 5.
+The Hellhorn Mace and the Spiked Bulwark are a pair: worn together they wake the bond Hellfire Bastion. See [[Bonds]].
 
-| Item | Type | Level Req | Accuracy | Power | Armor | Extra | Power (rank 1 to 5) | Max Enchants |
-|---|---|---|---|---|---|---|---|---|
-| Soulreaver | 2 Handed Sword | Attack 950 | 854 to 932 | 918 to 1,001 | - | Life steal 3% | **Soul Harvest**: every enemy you struck that falls heals you for 5% of your health (10% at rank 5) | 19 |
-| Hellhorn Mace | 1 Handed Axe (mace) | Attack 950 | 564 to 615 | 638 to 696 | - | Fire damage 15% | **Dread**: a hit has an 8% chance (14% at rank 5) to freeze the enemy in fear for 2 seconds (3 at rank 5); bosses shrug it off | 19 |
-| Batwing Staff | Staff | Magic 950 | 854 to 932 | 854 to 932 | - | Life steal 3% | **Bat Swarm**: every 10 seconds (8 at rank 5) a spell sends a swarm of bats: 3 bites on enemies near the target for 35% of the spell's damage each (55% at rank 5) | 19 |
-| Spiked Bulwark | Shield | Defense 950 | - | - | 495 to 540 | Thorns 8% | **Iron Aegis**: 5% more thorns (12% at rank 5) that answer ranged and magic blows too, and every 10 seconds you and allies near you get a shield of 5% of your health (10% at rank 5) | 19 |
-| Fortress Hand Cannon | Bow | Ranged 950 | 854 to 932 | 854 to 932 | - | Crit chance 5% | **Thunder Shot**: every third shot is a blast: 25% more damage (40% at rank 5), 10% of it (20% at rank 5) to up to two enemies around the target, and the target is knocked back and staggered for 0.8 seconds (1.2 at rank 5) | 19 |
+The table gives the numbers at rank 1 for a wearer at level 950 or more; at rank 5 they are about 9% higher.
+
+| Item | Type | Needs | Accuracy | Power | Armor | Extra | Power (rank 1 to 5) |
+|---|---|---|---|---|---|---|---|
+| [[Item:Soulreaver]] | 2 Handed Sword | {{stat:Soulreaver|level}} | {{stat:Soulreaver|aim}} | {{stat:Soulreaver|power}} | - | Life steal 3% | **Soul Harvest**: every enemy you struck that falls heals you for 5% of your health (10% at rank 5) |
+| [[Item:Hellhorn Mace]] | 1 Handed Axe (mace) | {{stat:Hellhorn Mace|level}} | {{stat:Hellhorn Mace|aim}} | {{stat:Hellhorn Mace|power}} | - | Fire damage 15% | **Dread**: a hit has an 8% chance (14% at rank 5) to freeze the enemy in fear for 2 seconds (3 at rank 5); bosses shrug it off |
+| [[Item:Batwing Staff]] | Staff | {{stat:Batwing Staff|level}} | {{stat:Batwing Staff|aim}} | {{stat:Batwing Staff|power}} | - | Life steal 3% | **Bat Swarm**: every 10 seconds (8 at rank 5) a spell sends a swarm of bats: 3 bites on enemies near the target for 35% of the spell's damage each (55% at rank 5) |
+| [[Item:Spiked Bulwark]] | Shield | {{stat:Spiked Bulwark|level}} | - | - | {{stat:Spiked Bulwark|armor}} | Thorns 8% | **Iron Aegis**: 5% more thorns (12% at rank 5) that answer ranged and magic blows too, and every 10 seconds you and allies near you get a shield of 5% of your health (10% at rank 5) |
+| [[Item:Fortress Hand Cannon]] | Bow | {{stat:Fortress Hand Cannon|level}} | {{stat:Fortress Hand Cannon|aim}} | {{stat:Fortress Hand Cannon|power}} | - | Crit chance 5% | **Thunder Shot**: every third shot is a blast: 25% more damage (40% at rank 5), 10% of it (20% at rank 5) to up to two enemies around the target, and the target is knocked back and staggered for 0.8 seconds (1.2 at rank 5) |
+
+## Fabled weapons
+
+![Golden Axe](/imgs/items/golden-axe.png "thumb")
+**Fabled** items are named items out of old stories, a tier under Legendary and within most players' reach. Each is earned once, by a quest, and bound to the character. The first two are the **Golden Axe** and the **Silver Axe**, one-handed axes that need {{stat:Golden Axe|level}}, from the quest chain The honest woodcutter (`!quest begin honest`, see [[Quests]]). Hold one in each hand (it takes Twin Blades) and their bond, the Honest Edge, wakes: more loot from raids, gates and dungeons, and more Woodcutting experience. See [[Bonds]].
+
+{{items:type=axe|name=Golden Axe}}
+
+{{items:type=axe|name=Silver Axe}}
 
 ## Found weapons
 
 These weapons cannot be crafted.
 
 - The tower's mini bosses on the first floor can drop their own weapon on your stream's first clear: Mortimer Bonewhistle the **Bonewhistle Staff**, Big Gorp the **Colossus Cleaver**, Lord Pestilus the **Blightbone Staff**, and Old Rotbelly the **Rotbelly Bonesaw** and the **Rotreaper**. See [[The Tower]].
-- **Rare finds** in the hardest dungeon and tower chests: the **Skullcrusher** (Slayer 30 to find it), the **Gravebloom Warhammer** (Slayer 65) and the **Sunstaff of the Inquisitor** (Slayer 70).
+- **Rare finds** in the higher-rank gates and in tower chests: the **Skullcrusher** (A-rank gates and up, Slayer 30 to find it), the **Gravebloom Warhammer** (S-rank gates, Slayer 65) and the **Sunstaff of the Inquisitor** (S-rank gates, Slayer 70). A red gate counts as one rank higher. See [[Dungeons]].
 - The **Bananarang** is a bow from the treasure on the banana island. See [[Mangrove]].
 - The joke weapons (Ghrims Stick, the Pickle Ricks, the Ultimate Tuna Slapper and the Bacon and Turd 2H Swords) are all classified as 2H Swords.
 

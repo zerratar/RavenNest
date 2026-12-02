@@ -1,7 +1,7 @@
 ---
 title: Quests
-date: 2026-12-02T14:05:00Z
-summary: New page: daily, weekly and seasonal quests, the daily streak, quest chains, the village stories, stream quests, streamer quests, achievements and titles, experience books
+date: 2026-12-02T16:10:00Z
+summary: Brought up to v0.9.8: The honest woodcutter (the Golden and Silver Axes), Strange doors (a Tower Boss Scroll), the town stories of Lingerwick, Bellowsend and Mistwillow, the stream quest for two tower bosses, gates and breaks in quests, yes and no answers, the setting that turns the bot's achievement messages off
 categories: Ravenfall
 aliases: Quest; Quest chains; Daily quests; Achievements; Titles
 ---
@@ -38,7 +38,9 @@ Everything counts by itself while you play: there is nothing to click in the gam
 :   Hands in the items the chain's step asks for, as many as you have. The rest can follow later.
 
 `!quest answer <number>`
-:   Answers a chain's riddle or choice. A wrong answer can be tried again.
+`!quest answer yes`
+`!quest answer no`
+:   Answers a chain's riddle or choice; `yes` and `no` answer a yes or no question. A wrong answer can usually be tried again, but not in The honest woodcutter (see below).
 
 `!quest stream`
 :   Shows the stream quest under way, or today's offers.
@@ -69,7 +71,7 @@ Everything counts by itself while you play: there is nothing to click in the gam
 
 ## Daily and weekly quests
 
-Every day you are offered **three daily quests**, picked for your character: gather a number of rounds of a gathering skill, gain experience in one of your best skills or one of your weakest, craft, cook or brew, defeat enemies, win a raid or a dungeon, gain Taming experience, or (once you have been in the tower when one of its guardians fell) defeat monsters in [[The Tower]] or clear a part of it. You can have up to three dailies taken at once.
+Every day you are offered **three daily quests**, picked for your character: gather a number of rounds of a gathering skill, gain experience in one of your best skills or one of your weakest, craft, cook or brew, defeat enemies, help with a break (raid) or close a gate (dungeon), gain Taming experience, or (once you have been in the tower when one of its guardians fell) defeat monsters in [[The Tower]] or clear a part of it. You can have up to three dailies taken at once.
 
 Every week there is also **one weekly quest**, a bigger version of the same kinds of tasks. It pays about as much as six dailies, and every finished weekly also gives a **Tome of Forgetting** (a free respec of your [[Skill trees]]).
 
@@ -85,7 +87,7 @@ During the holiday events there is also one seasonal quest a day, outside the th
 
 ## Quest chains
 
-A quest chain is a short story told one step at a time. Its steps ask for all kinds of things: bring items (`!quest deliver`), gather or kill, sail to an island, win a raid or a dungeon, or answer a riddle (`!quest answer`). You can be on **one chain at a time**, and each chain can be finished once.
+A quest chain is a short story told one step at a time. Its steps ask for all kinds of things: bring items (`!quest deliver`), gather or kill, sail to an island, help with a break or close a gate, or answer a riddle (`!quest answer`). Quests say breaks and gates where they used to say raids and dungeons; they are the same events (see [[Raids]] and [[Dungeons]]). You can be on **one chain at a time**, and each chain can be finished once.
 
 A chain pays about ten dailies in coins and half a level of experience in its skill, a **Tome of Forgetting**, and a title. The long chains for high levels (marked "long" below) ask for rare items and big amounts later on, and pay twice as much. Some chains are sequels and open once you have finished the first one. When a viewer finishes some of the chains, the streamer's [[Village]] gets a decor piece from the story.
 
@@ -106,16 +108,29 @@ A chain pays about ten dailies in coins and half a level of experience in its sk
 | The nine day hiccup | `!quest begin hiccup` | Alchemy |
 | The suspiciously tall knight | `!quest begin tallknight` | Crafting |
 | The magpie's ransom | `!quest begin magpie` | Asks for raw gems (see [[Gems]]) |
-| The ballad of you | `!quest begin ballad` | Long. Raids and dungeons |
-| The best drink in the tower | `!quest begin taster` | Long. Its steps are in all three of the tower's towns |
+| The ballad of you | `!quest begin ballad` | Long. Raids and gates |
+| The best drink in the tower | `!quest begin taster` | Long. Its steps are in the tower's first three towns |
+| The honest woodcutter | `!quest begin honest` | Ends with the Golden Axe and the Silver Axe. A lie ends it for 20 hours |
+| Strange doors | `!quest begin whatsnew` | Gates, breaks and tower bosses. Ends with a Tower Boss Scroll |
 | The Pumpkin King | `!quest begin pumpkin` | Halloween only |
 
 | Picture | Reward |
 |---|---|
+| ![Golden Axe](/imgs/items/golden-axe.png) | Golden Axe |
+| ![Silver Axe](/imgs/items/silver-axe.png) | Silver Axe |
+| ![Tower Boss Scroll](/imgs/items/tower-boss-scroll.png) | Tower Boss Scroll |
 | ![Rowboat](/imgs/items/rowboat.png) | Rowboat |
 | ![Dragon Spark Egg](/imgs/items/dragon-spark-egg.png) | Dragon Spark Egg |
 | ![Wolf Pup Egg](/imgs/items/wolf-pup-egg.png) | Wolf Pup Egg |
 | ![Tome of Forgetting](/imgs/items/tome-of-forgetting.png) | Tome of Forgetting |
+
+### The honest woodcutter
+
+An old fable, at the hot spring on Kyo. An old woodcutter in the tavern swears a spirit lives in the spring: chop wood until your arms are tired, then sail to Kyo and wash your axe. A spirit rises from the water and asks you three questions. Answer with `!quest answer yes` or `!quest answer no`, and be honest: a lie ends the chain, and it cannot be begun again for 20 hours. The honest end gives you the **Golden Axe** and the **Silver Axe**, the first Fabled weapons, and held one in each hand they wake their bond, the Honest Edge. See [[Bonds]].
+
+### Strange doors
+
+The barkeep has heard about the gates. `!quest begin whatsnew` is a short chain through what is new: close a gate (`!dungeon`), help put a break back (`!raid`), be there when your stream beats a tower boss (`!tower`), and answer his last question. It gives a **Tower Boss Scroll**, which calls every tower boss your stream has beaten back at once (see [[The Tower#The Tower Boss Scroll|The Tower Boss Scroll]]).
 
 ### Chains in the tower's towns
 
@@ -132,6 +147,17 @@ The people in the towns of [[The Tower]] have chains of their own. They are not 
 | Galewharf | Captain Brisa Windlass | Brisa's sails | ![Windlass Band](/imgs/items/windlass-band.png) Windlass Band |
 | Galewharf | Tinker Volt | Lightning in a bottle | ![Bottled Lightning](/imgs/items/bottled-lightning.png) Bottled Lightning |
 | Galewharf | Tessa | Where is Woolly? | ![Woollys Bell](/imgs/items/woollys-bell.png) Woollys Bell |
+| Lingerwick | Mayor Morrow | The war is over | [[Item:Morrows Signet]] |
+| Lingerwick | Wick | Lights out | [[Item:Wicks Ghostlight]] |
+| Lingerwick | Little Dot | Here, Mittens | [[Item:Lucky Whisker]] |
+| Bellowsend | Forgemaster Borin | One ring | [[Item:Borins Only Ring]] |
+| Bellowsend | Dagny Cogsworth | Product recall | [[Item:Dagnys Regulator]] |
+| Bellowsend | Nugget | Come back, Pebble | [[Item:Pebbles Pebble]] |
+| Mistwillow | Gatekeeper Daigo | Forty years at the gate | [[Item:Daigos Thumb Ring]] |
+| Mistwillow | Tea Master Oolong | The perfect cup | [[Item:Oolongs Jade Charm]] |
+| Mistwillow | Mochi | The cat in the window | [[Item:Beckoning Cat]] |
+
+The rings and amulets among them are on the [[Accessories#Tower town rings and amulets|Accessories]] page.
 
 ## Experience books
 
@@ -153,7 +179,7 @@ A quest that would pay experience in a skill you already have at level 999 gives
 
 A stream quest is one goal the whole stream works on together. Every day the streamer is offered three, and starts one from the quest window, a quest board in the world or with `!quest stream start`. Only one runs at a time.
 
-The kinds are: gather wood, ore, fish or wheat, defeat enemies, make things (craft, cook or brew), gain levels, win raids, clear dungeons, and hold waves in hero mode (only once the stream has opened [[Ravebridge]]). The target grows with the number of players in the stream, and there is a time limit of one or two hours.
+The kinds are: gather wood, ore, fish or wheat, defeat enemies, make things (craft, cook or brew), gain levels, win raids, clear gates, beat two tower bosses together (first clears and bosses fought again both count), and hold waves in hero mode (only once the stream has opened [[Ravebridge]]). The target grows with the number of players in the stream, and there is a time limit of one or two hours.
 
 Done in time, the [[Village]] gets coins (and for a gathering quest, as much again of what was gathered), and everyone who helped shares a pot of coins by how much each added (at least 100 coins each), with 10 loyalty points with the streamer. The player who added the most may find a pet egg. Out of time, the quest simply ends.
 
@@ -194,8 +220,8 @@ Achievements are lifetime milestones counted by the same tracker as quests, with
 | Farmer | Rounds of Farming | the Farmer, the Green Thumb, the Harvest Lord |
 | Forager | Rounds of Gathering | the Forager, the Herbalist, the Wildwalker |
 | Slayer | Enemies defeated | the Brave, the Slayer, the Unstoppable |
-| Raider | Raids won | the Raider, the Raid Leader, the Warlord |
-| Delver | Dungeons cleared | the Delver, the Dungeon Diver, the Abyss Walker |
+| Raider | Raids (breaks) won | the Raider, the Raid Leader, the Warlord |
+| Delver | Gates (dungeons) cleared | the Delver, the Dungeon Diver, the Abyss Walker |
 | Crafter | Items crafted | the Crafter, the Artisan, the Master Smith |
 | Cook | Meals cooked | the Cook, the Chef, the Grand Chef |
 | Alchemist | Potions brewed | the Brewer, the Alchemist, the Philosopher |
@@ -207,6 +233,8 @@ Achievements are lifetime milestones counted by the same tracker as quests, with
 | Storyteller | Quest chains finished (1, 3, 5) | the Curious, the Storyteller, the Living Saga |
 | Climber | How high you have climbed in [[The Tower]] | the Climber, the Spire Walker, the Bane of Viridia and on |
 | Last Blow | Last blows on a tower floor boss (1, 3, 10) | the Finisher, the Last Word, the Curtain Call |
+
+The bot tells chat when a player earns an achievement. Streamers can turn those messages off under Settings > Bot > Messages > Achievements; players still earn the achievement and its title, and see it with `!achievements`.
 
 A few achievements are hidden and only show once you have them. They are for the sillier things that happen in Ravenfall.
 

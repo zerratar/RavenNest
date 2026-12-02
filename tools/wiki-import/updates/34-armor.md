@@ -1,7 +1,7 @@
 ---
 title: Armor
-date: 2026-12-02T13:34:00Z
-summary: Checked every row against the v0.9.7 item data: fixed armor, crafting levels (Elder Lionsbane and Elder Ether were swapped), vendor prices and enchant counts; armor takes damage off and adds health now; element resistances, sockets, the Dark Fortress shields, the Spiked Bulwark and the thirteen class gear lines added
+date: 2026-12-02T16:08:00Z
+summary: Brought up to v0.9.8: the Spiked Bulwark from level 666 (from the game's data) and its bond, Elder Black from the higher-rank gates instead of heroic dungeons, class gear from gates and the off-hand weapon in the shield slot
 categories: Equipment
 ---
 **Armor** is equipment that takes a share off every blow you take. The more armor you wear, the bigger the share, though it never takes all of it, and half that share comes off element damage. Every point of armor on your helmet, chest, gloves, boots, leggings and shield also adds 0.8 health. Each item requires a certain level of [Defense](/wiki/Combat_skills#defense) to equip.
@@ -150,7 +150,7 @@ Elder Steel gear can have 11 [enchantment](/wiki/Enchanting) bonuses at a time.
 
 ## Elder Black
 
-Elder Black gear requires Slayer level 100 to obtain from Heroic [dungeons](/wiki/Dungeons). It can have 12 [enchantment](/wiki/Enchanting) bonuses at a time.
+Elder Black gear requires Slayer level 100 to obtain from the higher ranks of [gates](/wiki/Dungeons) and breaks. It can have 12 [enchantment](/wiki/Enchanting) bonuses at a time.
 
 **Elder Black - level 600**
 
@@ -243,7 +243,9 @@ The **Dreadforged Shield** is crafted like the Dreadforged weapons (see [Weapons
 
 {{items:type=shield|material=none}}
 
-The **Spiked Bulwark** is a Legendary shield (Defense 950, 495 armor at rank 1, 8% thorns, and the Iron Aegis power). See [Legendary weapons](/wiki/Weapons#legendary-weapons).
+The **Spiked Bulwark** is a Legendary shield ({{stat:Spiked Bulwark|level}}, {{stat:Spiked Bulwark|armor}} armor at rank 1 for a wearer at level 950 or more, 8% thorns, and the Iron Aegis power). Worn with the Hellhorn Mace it wakes the bond Hellfire Bastion. See [Legendary weapons](/wiki/Weapons#legendary-weapons) and [[Bonds]].
+
+A dual wielder holds a one-handed sword or axe in the shield's place instead, and gives up the shield's armor for it. See [[Combat skills#Dual wielding|Dual wielding]].
 
 ## Class gear
 
@@ -252,7 +254,7 @@ Class gear is armor for your path. Thirteen lines give up some armor for what th
 
 Class gear is made with [Crafting](/wiki/Crafting) at the tier's level, from **Linen** (2 Flax, a [Farming](/wiki/Farming) crop from level 5: `!farm flax`), **Leather** (2 Hide, found now and then while you train a combat skill) and bars of the tier's metal: Bronze, Mithril, Rune, Abraxas, Lionite, Atlarus, Elder Mithril and Elder Ethereum. `!req sorcerer robe` tells you what a piece takes.
 
-The first time your stream clears a part of [the tower](/wiki/The_Tower), everyone who fought finds a class gear piece in the chest, of a line that fits the skill they train, with a gem already in it.
+The first time your stream clears a part of [the tower](/wiki/The_Tower), everyone who fought finds a class gear piece in the chest, of a line that fits the skill they train, with a gem already in it. [Gates](/wiki/Dungeons) and breaks can drop their floor's class gear too, with the floor's element gem.
 
 `!equip all` knows your path: gear made for the skill you are training wins over plain armor of its level, and gear made for another path is not put on by accident.
 

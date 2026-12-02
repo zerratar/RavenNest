@@ -1,7 +1,7 @@
 ---
 title: Taming
-date: 2026-12-02T14:04:00Z
-summary: New page: the Taming skill as released in v0.9.7 (how it trains, taming chances, what its levels open, skill points, the Beastmaster tree and gear)
+date: 2026-12-02T16:22:00Z
+summary: Brought up to v0.9.8: the Beastmaster tree's tiers and endings open sooner (from the game's data), mastery at Taming 999
 categories: Skills
 aliases: Tame; Beastmaster
 ---
@@ -57,7 +57,7 @@ Taming has a skill tree of its own, **Beastmaster**: points spent on your pet in
 - Passives: **Fang and Claw** (your pet hits harder and heals more), **Thick Hide** (more health for your pet), **Back on Its Feet** (a knocked out pet gets up sooner), **Kinship** (you are tougher with your pet at your side), **Shared Mending**, **Keen Senses** (a gatherer pet finds more), **Elemental Bond** (with your pet out your own hits carry its element) and **Guardian's Oath** (a tank pet takes more of the blows meant for you).
 - **Trick Training**: one more skill slot for your pet.
 - Commands your character gives by itself when they are in your loadout: **Sic 'Em** (your pet goes for your target with a heavy blow), **Mend Pet** (patches your pet up and gets it back on its feet) and **Call of the Wild** (your pet attacks half again as fast and hits harder for 8 seconds).
-- At Taming 999 you choose one of three endings: **Pack Leader** (a packmate of your pet's kind fights beside it at half strength), **Alpha** (no packmate: one larger, stronger pet) or **Trailblazer** (a much better gatherer pet).
+- The tree's tiers open at Taming {{value:skilltrees.tiers}}. At the last of these you choose one of three endings (at Taming 999 you master it: a quarter stronger): **Pack Leader** (a packmate of your pet's kind fights beside it at half strength), **Alpha** (no packmate: one larger, stronger pet) or **Trailblazer** (a much better gatherer pet).
 
 `!tree beastmaster` lists it, `!learn` spends points and `!loadout` puts the commands in your loadout. The [skill tree planner](/skill-trees) shows the whole tree.
 

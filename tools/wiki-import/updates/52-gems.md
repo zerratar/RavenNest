@@ -1,7 +1,7 @@
 ---
 title: Gems
-date: 2026-12-02T14:02:00Z
-summary: New page: gems and sockets as released in v0.9.7 (raw gems, clan enchanting, tiers, combining, sockets, what each gem does, the Shadowstone, commands)
+date: 2026-12-02T16:20:00Z
+summary: Brought up to v0.9.8: the gems in the class gear of tower floors 4 to 6 and of gates, and the Shadowstone from S-rank gates and breaks instead of heroic dungeons
 categories: Items
 aliases: Gem; Sockets; Socket; Gems and sockets; Shadowstone
 ---
@@ -93,13 +93,13 @@ A gem taken out, or socketed over, usually crumbles. You are told your chance to
 
 ## Gems from the tower
 
-The first time your stream clears a part of [[The Tower]], everyone who fought finds a piece of class gear with a gem of that floor already in it: an Emerald in the Overgrown Halls, a Sapphire in the Frozen Vault, a Topaz in the Storm Spire. The higher the floor, the better the gem. Chat says what you found, for example "Sorcerer Robe with a Flawed Sapphire".
+The first time your stream clears a part of [[The Tower]], everyone who fought finds a piece of class gear with a gem of that floor already in it: an Emerald in the Overgrown Halls and the Moonblossom Keep, a Sapphire in the Frozen Vault, a Topaz in the Storm Spire, a Ruby in the Dread Citadel and the Emberforge Deeps. The higher the floor, the better the gem. [Gates](/wiki/Dungeons) and breaks can drop their floor's class gear with its gem too. Chat says what you found, for example "Sorcerer Robe with a Flawed Sapphire".
 
 ## The Shadowstone
 
 ![Chipped Shadowstone](/imgs/items/chipped-shadowstone.png "thumb")
 
-The Shadowstone is a gem that cannot be made or combined, only found: rarely, on tower chests from floor 2 up, tower floor bosses, Heroic dungeon bosses and raid bosses. It works in armor only. It gives **Substitution**: a chance to escape a boss's slam or spit as it lands, as a shadow sliding out of the ring. It never works against a normal swing.
+The Shadowstone is a gem that cannot be made or combined, only found: rarely, on tower chests from floor 2 up, tower floor bosses, the guardians of S-rank gates and breaks (and red A-rank ones), and classic raid bosses. It works in armor only. It gives **Substitution**: a chance to escape a boss's slam or spit as it lands, as a shadow sliding out of the ring. It never works against a normal swing.
 
 | Shadowstone | Chance to escape | At most once every |
 |---|---|---|

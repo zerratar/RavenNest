@@ -1,7 +1,7 @@
 ---
 title: Battle pets
-date: 2026-12-02T14:03:00Z
-summary: New page: battle pets as released in v0.9.7 (starters, taming, eggs, waking pet items, levels, skills, evolution, the stable, the Rookery)
+date: 2026-12-02T16:21:00Z
+summary: Brought up to v0.9.8: the Beastmaster endings open at the last tier level (from the game's data), eggs from gates by rank, pets fight at their owner's synced level in the tower
 categories: Ravenfall, Items
 aliases: Battle pet; Pet battles; Eggs; Pet eggs
 ---
@@ -93,6 +93,7 @@ A pet that is knocked out lies down and gets back up after 30 seconds, with no o
 - While a pet is out, it gets a quarter of the experience of whatever you train, fighting or gathering.
 - A pet's level can never pass your Taming level. When it reaches your Taming level it waits there until Taming catches up.
 - Your outfits remember the battle pet you had out with each skill: train that skill again and the pet comes back out with your gear (`!outfit`).
+- In [[The Tower]] and in gates, where you are synced down to the fight's level, your pet fights at your synced level, or at its own when that is lower.
 
 ## Skills
 
@@ -168,7 +169,7 @@ Bunnies and cows live on Home, the dragons and Lord Quackers on Ironhill, the To
 
 Where eggs turn up:
 
-- Dungeons, raids and tower chests, now and then. Harder dungeons and higher tower parts have more kinds.
+- Gates (dungeons), raids and tower chests, now and then. Higher-rank gates and higher tower parts have more kinds.
 - A finished weekly quest (about one in seven), a seasonal quest, and the top helper of a finished stream quest. See [[Quests]].
 - Playing days in a row: an egg on the 7th day, then every 14 days after (day 21, 35 and so on).
 - The banana island's pirate raid and the regatta podium. See [[Mangrove]].
@@ -226,7 +227,7 @@ A clan's page on the website shows its Rookery level. See [[Clans]].
 
 ## Beastmaster tree and gear
 
-[[Taming]] has a skill tree of its own, **Beastmaster**: points in your pet instead of in yourself. Stronger and tougher pets that get back up sooner, commands your character uses by itself (Sic 'Em, Mend Pet, Call of the Wild), one more skill slot, and at Taming 999 an ending such as **Pack Leader**, a packmate that fights beside your pet. `!tree beastmaster` lists it. See [[Skill trees]].
+[[Taming]] has a skill tree of its own, **Beastmaster**: points in your pet instead of in yourself. Stronger and tougher pets that get back up sooner, commands your character uses by itself (Sic 'Em, Mend Pet, Call of the Wild), one more skill slot, and at the last tier level ({{value:skilltrees.tiers}}) an ending such as **Pack Leader**, a packmate that fights beside your pet. `!tree beastmaster` lists it. See [[Skill trees]].
 
 The **Beastmaster** gear line (furs and hides, from Fledgling at level 1 to Wyrmkin at 900) makes your pet hit and heal harder, gives it more health, gets it back up sooner, helps a gatherer pet find more and makes taming likelier. `!equip beastmaster` puts on your best set. The pet view of your character's details window in the game shows the "Power from you" it gives.
 

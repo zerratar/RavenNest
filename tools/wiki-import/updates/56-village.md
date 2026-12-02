@@ -1,7 +1,7 @@
 ---
 title: Village
-date: 2026-12-02T14:06:00Z
-summary: New page: the streamer's village on Home, town hall tiers and the village area, buildings and their experience boosts, build mode, roads, decor and decor gifts, resources and the treasury
+date: 2026-12-02T16:17:00Z
+summary: Brought up to v0.9.8: an open break takes the village's experience bonus (not while the whole stream is in the tower), tower keepsakes in build mode's Tower group from each beaten floor boss, gates pay the village like dungeons did
 categories: Ravenfall
 aliases: Town; Town hall; Village boost; Build mode; Decor
 ---
@@ -47,6 +47,8 @@ A building boosts one skill (or group of skills). There are buildings for:
 | Crafting | Cooking, Crafting, Alchemy, Sailing |
 
 Each building has a player living in it. The building's boost grows with that player's level in its skill: up to **200% more experience** for a player at level 999, less in proportion for a lower level. Buildings of the same kind add up. The boost counts for everyone in the stream who trains that skill. The streamer picks who lives where by clicking a building, or fills them all with `!village <skill>`.
+
+**A break takes the bonus.** While a break (a [raid](/wiki/Raids)) stands on the islands, the village loses its experience bonus until the break is beaten or goes back through its gate. While everyone in the stream is in [[The Tower]], a break does no havoc and the village keeps its bonus.
 
 A list of the boosts of every live stream is on the website's [town bonuses page](/towns): pick a skill to see which stream is the best place to train it.
 
@@ -96,6 +98,7 @@ Pieces unlock in different ways:
 - **The seasons**: Christmas and Halloween pieces unlock for good for a village that streams during the event.
 - **Special pieces** (fountains, obelisks, the Great pillar) are unlocked once with coins from the village treasury.
 - **Quests**: finishing some [[Quests|quest chains]] and the village's stories gives the village a piece from the story (Sir Whiskers, the Founder's statue, the Awakened runestone, the monkey chief and more). So do holding 10, 25 and 50 waves in [[Hero mode]] on [[Ravebridge]], finishing Ravebridge's quests, hosting a regatta with two boats or more, and holding off the pirates' raid on [[Mangrove|the banana island]].
+- **Tower keepsakes**: beating a floor boss of [[The Tower]] gives the village two or three pieces from that floor for good, in build mode's **Tower** group: an overgrown pillar and a ruin brazier (floor 1), a frost rune stone and a Rimeholt brazier (floor 2), a sky ship's anchor and a great anchor (floor 3), a citadel banner, a ghostfire brazier and a hooded statue (floor 4), a dwarven anvil, a forge brazier and a dwarven statue (floor 5), and a cherry blossom tree, a torii gate and a stone lantern (floor 6). Floors your stream beat before count too: their pieces are there the next time the game starts.
 - **Patron pieces**: ravens for the villages of streamers who support Ravenfall on Patreon.
 
 ### Gifts from viewers
@@ -107,7 +110,7 @@ Viewers can give the village a piece with their loyalty points with the streamer
 The village has wood, ore, fish and wheat, and coins in its treasury. `!village res` shows them.
 
 - Players who train Woodcutting, Mining, Fishing or Farming add wood, ore, fish or wheat to the village with every gathering round. Gathering adds none. Village's Share in the Gathering [[Skill trees|skill tree]] sometimes adds one more.
-- Defeated raids and dungeons pay the village coins on top of the players' own rewards. More players and harder dungeons pay more.
+- Defeated raids and cleared gates (dungeons) pay the village coins on top of the players' own rewards. More players and higher ranks pay more.
 - Everything sold on the streamer's shelves in the tavern pays the village treasury, not the streamer. Viewers buy with `!redeem <shelf number>` and `!shop` lists the shelves.
 - Finished stream quests pay the village coins, and a gathering stream quest gives it as much again of what was gathered (see [[Quests#Stream quests|Stream quests]]).
 

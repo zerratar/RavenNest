@@ -1,7 +1,7 @@
 ---
 title: Seasonal Tokens
-date: 2026-12-02T14:27:00Z
-summary: Brought up to v0.9.7: when tokens drop (October and December) and how often, the Santa Hat, redeeming in the tavern and on the tavern shelves; costs checked against the redeemables list
+date: 2026-12-02T16:23:00Z
+summary: Brought up to v0.9.8: token chances for gates and breaks, and for classic raids
 categories: Items
 ---
 **Seasonal tokens** drop from [raids](/wiki/Raids) and [dungeons](/wiki/Dungeons) during their season, and are spent in the tavern on event pets and items. Tokens cannot be gifted.
@@ -9,7 +9,7 @@ categories: Items
 - **Halloween Tokens** drop in October.
 - **Christmas Tokens** drop in December. The Santa Hat can also drop from raids and dungeons in December.
 
-In season, every player rewarded for a dungeon has a 5% chance of a token in place of the dungeon's item, and every player rewarded for a raid a 2.5% chance. A token can also come up as the item itself.
+In season, every player rewarded for a gate (dungeon) or a break (raid) has a 5% chance of a token in place of its item; for a classic raid (with Gate breaks turned off) the chance is 2.5%. A token can also come up as the item itself.
 
 `!redeem <item name>`
 `!claim <item name>`

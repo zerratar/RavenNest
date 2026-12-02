@@ -1,7 +1,7 @@
 ---
 title: Ravenfall
-date: 2026-12-02T14:20:00Z
-summary: Brought up to v0.9.7: Vitality, Taming, combat skills as they work now, outfits, skill trees, battle pets, gems, quests, the tower, boats, Mangrove and Ravebridge; auto join prices, patron perks and the daily limit; auto rest; the vendor shop; loyalty and exp scrolls as they work now; raid and dungeon timing; removed what no longer exists
+date: 2026-12-02T16:14:00Z
+summary: Brought up to v0.9.8: dungeons are gates and raids are breaks, auto join priced by combat level (from the game's data), six tower floors and !auto tower, dual wielding and bonds, loyalty from bits and subs with any bot, the auto rest cost from the game's data
 categories: Ravenfall
 aliases: How to Play; How to play
 ---
@@ -11,7 +11,7 @@ aliases: How to Play; How to play
 
 Once you `!join` a Twitch stream with your character, the main ways of interacting with your character are through the [dashboard](https://www.ravenfall.stream/characters), or by sending [commands](/wiki/Commands) in the stream chat. The core gameplay involves choosing which [training](#training) tasks your character performs, which it will continue doing until you tell it otherwise, even when you stop watching. Different training tasks give you different stats and inventory items. Gathered resources can be used to craft [weapons](/wiki/Weapons) and [armor](/wiki/Armor).
 
-Every now and then there are [Dungeons](/wiki/Dungeons) and [Raids](/wiki/Raids) to join, which give extra items. Beyond training there is [[The Tower]] the whole stream climbs together, [[Quests]], [[Battle pets]], [[Skill trees]], your own [[Boats]], the streamer's [[Village]], and the islands [[Mangrove]] and [[Ravebridge]].
+Every now and then there are gates ([Dungeons](/wiki/Dungeons)) and breaks ([Raids](/wiki/Raids)) to join, which give extra items. Beyond training there is [[The Tower]] the whole stream climbs together, [[Quests]], [[Battle pets]], [[Skill trees]], your own [[Boats]], the streamer's [[Village]], and the islands [[Mangrove]] and [[Ravebridge]].
 
 ## Joining a Game
 
@@ -148,7 +148,7 @@ Aliases
 ### Other skills
 
 - **Sailing** trains while you sail (`!sail`) and makes the ferry or your own boat faster.
-- **Slayer** trains from winning raids and dungeons and beating tower bosses.
+- **Slayer** trains from winning raids and gates and beating tower bosses.
 - **Taming** trains by itself while a battle pet is out. See [[Taming]] and [[Battle pets]].
 
 See [Other skills](/wiki/Other_skills).
@@ -252,6 +252,9 @@ In this example, the "42" indicates the number of the item you have.
 `!equip <item name>`
 :   Equips a specific item from your inventory, if you are able to equip it.
 
+`!equip offhand <weapon>`
+:   With Twin Blades learned in the Precision tree, puts a one-handed sword or axe in your off-hand instead of a shield. See [[Combat skills#Dual wielding|Dual wielding]]. Some named pieces wake an extra power when worn together: see [[Bonds]].
+
 `!equip tank`
 `!equip melee`
 `!equip ranger`
@@ -271,7 +274,7 @@ In this example, the "42" indicates the number of the item you have.
 
 ### Outfits
 
-What you wore the last time you trained a skill comes back when you train it again: your robes for Magic, your plate for Defense, whatever you like for Fishing, and the battle pet you had out with it. You do nothing for it. Join a raid, a dungeon or the tower while gathering and you fight in the outfit of the combat skill you trained last.
+What you wore the last time you trained a skill comes back when you train it again: your robes for Magic, your plate for Defense, whatever you like for Fishing, and the battle pet you had out with it. You do nothing for it. Join a raid, a gate or the tower while gathering and you fight in the outfit of the combat skill you trained last.
 
 `!outfit`
 :   Shows the outfit of what you train. `!outfit save` keeps what you wear now for it.
@@ -391,11 +394,11 @@ You can rest in the onsen on Kyo, Heim, Atria and Eldara, and by the campfire in
 :   Your character leaves the onsen and resumes training the most recently trained skill. A `!train` command or `!sail` also gets you out of the onsen.
 
 `!auto rest [start] [stop]`
-:   Rests by itself when your rested time is down to `start` minutes (0 if left out), until it has `stop` minutes (120 if left out). It costs 3 coins for every second you rest this way. `!auto rest off` turns it off, `!auto rest status` shows it.
+:   Rests by itself when your rested time is down to `start` minutes (0 if left out), until it has `stop` minutes (120 if left out). It costs {{value:autorest.cost}} while you rest this way. `!auto rest off` turns it off, `!auto rest status` shows it.
 
 ## Scrolls and loyalty
 
-Scrolls are bought on the [loyalty page](https://ravenfall.stream/loyalty) with loyalty points, and Raid, Dungeon, Exp Multiplier and Ferry Scrolls also drop from raids and dungeons. You gain loyalty with a streamer by playing on their stream: 0.2 loyalty exp per second, 5 times as much for subscribers of that stream. Every loyalty level gives loyalty points, more the higher the level, and each level needs more exp than the last. Cheering bits and gifting subs on a stream that uses the Ravenfall bot gives loyalty too: a point per bit and 200 points per sub.
+Scrolls are bought on the [loyalty page](https://ravenfall.stream/loyalty) with loyalty points, and Raid, Dungeon, Exp Multiplier and Ferry Scrolls also drop from raids and dungeons. You gain loyalty with a streamer by playing on their stream: 0.2 loyalty exp per second, 5 times as much for subscribers of that stream. Every loyalty level gives loyalty points, more the higher the level, and each level needs more exp than the last. Cheering bits, subscribing and gifting subs on a stream gives loyalty with that streamer too: a point per bit and 200 points per sub, with loyalty exp. This works with the Ravenfall bot and with a streamer's own bot.
 
 `!exp [number]`
 :   Uses that many exp scrolls (one if left out) on the exp multiplier, which counts for every stream at once. The first scroll starts it at 2x for 15 minutes; every scroll after that adds 1x and 5 more minutes. The maximum multiplier is 100x, and a streamer can set a lower limit for their stream.
@@ -405,13 +408,13 @@ Scrolls are bought on the [loyalty page](https://ravenfall.stream/loyalty) with 
 
 ## Events
 
-[Raid bosses](/wiki/Raids) and [dungeons](/wiki/Dungeons) appear by themselves now and then: a raid every 25 minutes to a little over 2 hours, a dungeon every 25 minutes to 2 and a half hours. A raid boss or dungeon can also be started by anyone with a raid or dungeon scroll. If you change the skill you are training during a raid or dungeon, you will revert back after the fight is over. See [Raids](/wiki/Raids) and [Dungeons](/wiki/Dungeons) for every command.
+[Dungeons](/wiki/Dungeons) are **gates**: rifts from the floors of [[The Tower]] your stream has reached, ranked E to S, each with a goal and one of the floor's guardians at the end. [Raids](/wiki/Raids) are **breaks**: a guardian and a horde of its floor's monsters out on an island, going for anyone there, and a gate nobody goes into breaks too. They come by themselves now and then: a raid every 25 minutes to a little over 2 hours, a gate every 25 minutes to 2 and a half hours. Both can also be started by anyone with a raid or dungeon scroll. If you change the skill you are training during a raid or gate, you will revert back after the fight is over. See [Raids](/wiki/Raids) and [Dungeons](/wiki/Dungeons) for every command.
 
 `!raid`
-:   Joins the active [raid](/wiki/Raids), while the boss has more than 10% of its health left.
+:   Joins the active [raid](/wiki/Raids), while its guardian has more than 10% of its health left.
 
 `!dungeon`
-:   Joins the [dungeon](/wiki/Dungeons) before it starts.
+:   Joins the [gate](/wiki/Dungeons) before it starts.
 
 `!raid start`
 `!dungeon start`
@@ -419,7 +422,7 @@ Scrolls are bought on the [loyalty page](https://ravenfall.stream/loyalty) with 
 
 `!raid auto on`
 `!dungeon auto on`
-:   Joins every raid or dungeon by itself, for 3,000 coins a raid and 5,000 coins a dungeon. Patrons get some free every day and a discount on the rest. `!raid auto off` and `!dungeon auto off` stop it.
+:   Joins every raid or gate by itself. A raid costs {{value:autojoin.raid}}, a gate {{value:autojoin.dungeon}}. Patrons get some free every day and a discount on the rest, and for Dragon patrons and up every auto join is free. `!raid auto off` and `!dungeon auto off` stop it.
 
 `!auto limit <coins>`
 :   Caps what auto join may spend in a day, for all your characters together. `!auto limit off` removes the cap, `!auto limit` shows what it spent.
@@ -430,7 +433,10 @@ Scrolls are bought on the [loyalty page](https://ravenfall.stream/loyalty) with 
 ### The tower
 
 `!tower`
-:   Joins your stream's climb of [[The Tower]]: floors with parts, objectives that count by themselves, mini bosses and floor bosses, and a town on every floor. `!tower leave` takes you out again.
+:   Joins your stream's climb of [[The Tower]]: six floors with parts, objectives that count by themselves, mini bosses and floor bosses that come back after a while, and a town on every floor. `!tower leave` takes you out again.
+
+`!auto tower on`
+:   Goes into the tower by itself whenever someone in the stream climbs. It is free.
 
 ### Quests
 

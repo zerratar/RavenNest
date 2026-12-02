@@ -1,7 +1,7 @@
 ---
 title: Streamer Controls
-date: 2026-12-02T12:11:00Z
-summary: Brought up to v0.9.7: the default keys as the game has them now (free camera is Shift+Tab), rebinding under Settings > Keys, tower and regatta cameras, build mode and hero mode keys; removed keys that no longer exist
+date: 2026-12-02T16:19:00Z
+summary: Brought up to v0.9.8: the tower camera takes turns with the world, the T key's choice holds for ten minutes, and a raid only gets a short look while the camera is in the tower
 categories: Ravenfall
 ---
 Ravenfall has key bindings that the streamer can use in the game client. Most of them can be changed under Settings > Keys: click a key, then press the new one (Esc cancels, Backspace leaves it unbound, and a key already in use swaps over). The table shows the defaults. The shortcut bar along the bottom of the screen shows the keys as they are bound now.
@@ -34,7 +34,7 @@ Ravenfall has key bindings that the streamer can use in the game client. Most of
 - Click an enemy to see what it is weak to and what it resists.
 - Scroll to zoom the player and island cameras, and hold the arrow keys to turn the camera around the player you watch.
 - The camera moves on to the next player by itself. How long it stays on each player (and on subscribers, VIPs, moderators and after a sub or a cheer) is set under Settings > Game > Observer camera, see [[Settings]].
-- While anyone is in the tower, the camera watches the group there by itself. Press **T** to go out to the world, where the camera works as it always has, and **T** again to go back. A raid, a dungeon or a cutscene hands the camera back to the side you were on.
+- While anyone is in the tower, the camera watches the group there by itself. With some players in the tower and others outside, it takes turns between the tower and the world, longer where more players are; a boss fight or an open vote keeps it in the tower (Settings > Game > Observer camera > Tower camera takes turns). Press **T** to go out to the world, where the camera works as it always has, and **T** again to go back; your own choice holds for ten minutes. A raid no longer takes the camera from the tower: it gets a short look when it begins. A gate or a cutscene hands the camera back to the side you were on.
 
 ## Free camera mode
 

@@ -1,7 +1,7 @@
 ---
 title: Settings
-date: 2026-12-02T12:12:00Z
-summary: Rewritten for the settings window as it is in v0.9.7: every tab and setting (Game, Graphics, Sound, Interface, Bot, Keys) with what it does
+date: 2026-12-02T16:18:00Z
+summary: Brought up to v0.9.8: Tower camera takes turns, Gate breaks, Milestone auras and the bot's Achievements messages; the stream quest bar is in the bottom left corner
 categories: Ravenfall
 ---
 The game's **settings** are in the settings window: click the cog in the top right corner, or open the menu (Esc) and pick Settings. The window has tabs for Game, Graphics, Sound, Interface, Bot and Keys. Changes apply right away and are saved when you close the window, in the `game-settings.json` file in the game folder.
@@ -21,6 +21,7 @@ Every setting has a hint (hover it) and a button that puts it back to its defaul
 | Time on each island | How long the island camera shows each island before moving to the next. |
 | Visit empty islands | Islands with nobody on them still get a turn in the island camera. |
 | Regatta camera | The banana island regatta gets its own camera: the start, the leaders, close battles, the buoys and the finish. Any camera key takes the camera back. |
+| Tower camera takes turns | While some players are in [the tower](/wiki/The_Tower) and others are outside, the camera takes turns between the tower and the world, longer where more players are. A boss fight keeps the camera in the tower, and your own choice with the tower camera key holds for ten minutes. Off: the camera stays on the side you chose. On by default. |
 | Screen shake | Hero mode's hits and the Kraken's roar shake the camera. Always off in potato mode. |
 | Cutscenes | A short scene the first time something big happens: Ravebridge rising from the sea, the tower opening, a new tower town. Esc skips it. |
 | Looks at the tower | Now and then, on a quiet stream, the camera takes a slow look at the tower on the horizon and comes back (about every quarter of an hour, for a few seconds). Any key or mouse movement ends it. |
@@ -55,7 +56,8 @@ Every setting has a hint (hover it) and a button that puts it back to its defaul
 | Navigation quality | How much time players get to find their way each frame (low, normal, high, ultra). Higher is smoother with many players, and costs more CPU. |
 | Give empty houses to players | Moves players into village houses that have nobody living in them. |
 | Turn off raids | No [raids](/wiki/Raids) start at all, neither on their own nor by chat command. |
-| Turn off dungeons | No [dungeons](/wiki/Dungeons) start at all, neither on their own nor by chat command. |
+| Turn off dungeons | No [dungeons](/wiki/Dungeons) (gates) start at all, neither on their own nor by chat command. |
+| Gate breaks | On (the default): raids are breaks, a gate's guardian and its horde out on an island; a gate nobody goes into breaks, and an open break grows, spreads and takes the village's bonus. Off: the classic raids, and a gate nobody goes into just closes. |
 | Ravebridge uprisings | Off (the default): [Ravebridge](/wiki/Ravebridge) only opens when you start it. On: now and then the goblins of Ravebridge rise by themselves and pull players into the event. |
 | Silly surprises | Little jokes hidden around the world, rare silly moments and a few on special days. Always off in potato mode. |
 | Tower open to chat | Viewers can go into [the tower](/wiki/The_Tower) with `!tower` and climb it together, by vote when you are away. Turn it off to close the tower on your stream; players inside can still leave. |
@@ -125,6 +127,7 @@ Some of these apply when the game reloads; the tab has a **Reload now** button.
 | Wind in the trees | Trees, bushes and plants sway gently in the wind. |
 | Battle pets | Battle pets beside their owners, with their leaps, bolts and rings. Off (and in potato mode) they still fight, unseen. |
 | Weapon effects | Weapons with an element give it off: embers, frost, sparks or dripping venom. Off in potato mode. |
+| Milestone auras | A ring of light at the feet of characters with a combat skill at 250 (bronze), 500 (silver), 750 (gold) or 999. Off in potato mode. |
 | Dungeon torchlight | Dungeons go dark and are lit by flickering torches. |
 | Atmospheric haze | Far islands fade softly into the air. |
 
@@ -167,7 +170,7 @@ Some of these apply when the game reloads; the tab has a **Reload now** button.
 | Player details | The panel for the player the camera is watching. Shortcut: F2. |
 | Hide logos | Player and clan logos show a plain image instead, everywhere. Shortcut: Ctrl + L. |
 | Shortcut bar | The row of keyboard shortcuts along the bottom. When it is off, only the menu button stays. |
-| Stream quest bar | The stream quest at the top of the screen while one runs, or while there is one to start. |
+| Stream quest bar | The stream quest in the bottom left corner, above the bot and server pills, while one runs or while there is one to start. |
 | Effect words | A word over a fighter when an element's effect starts on it (Burning, Chilled, Frozen, Stunned, Poisoned) or a hit does nothing (Immune). |
 | Window positions | Reset puts every window back where it started. |
 | What's new | Shows the pages about this version's new combat again. |
@@ -186,7 +189,8 @@ Which messages the bot posts in your chat, and how the game connects to the bot.
 | Ferry arrivals | A message when a player gets off the ferry. |
 | Training warnings | When a player trains something their island can't teach them. |
 | Warn players who gain no exp | The bot points anyone training where they gain nothing to a better island. Off by default. The first warning comes after 2 to 30 minutes (5 by default); later ones wait five times as long. |
-| Dungeon results / Raid results | The summary in chat when a dungeon or a raid ends. |
+| Dungeon results / Raid results | The summary in chat when a dungeon (gate) or a raid ends. |
+| Achievements | A chat message when a player earns an achievement. Off: they still earn it and its title, and see it with `!achievements`. |
 
 ### Loot
 
