@@ -62,13 +62,15 @@ namespace RavenNest.Blazor.Services.Knowledge
                      "/vendor", "vendor", "trading", "coins"),
 
                 Make("What does auto join cost?",
-                     "Joining dungeons automatically costs " + PlayerManager.AutoJoinDungeonCost +
-                     " coins, and raids " + PlayerManager.AutoJoinRaidCost + " coins. All characters on an account " +
-                     "pay from the same coins. Patrons get some auto joins free every day and a discount on the rest " +
-                     "(Mithril " + AutoJoinSpending.PerkFor(1).FreeRaids + " raids and " + AutoJoinSpending.PerkFor(1).FreeDungeons +
-                     " dungeons free and " + AutoJoinSpending.PerkFor(1).DiscountPercent + "% off, up to Phantom " +
-                     AutoJoinSpending.PerkFor(5).FreeRaids + " raids and " + AutoJoinSpending.PerkFor(5).FreeDungeons +
-                     " dungeons free and " + AutoJoinSpending.PerkFor(5).DiscountPercent + "% off). Players can set a daily " +
+                     "Joining dungeons automatically costs " + RavenNest.Combat.AutoJoinPrices.DungeonPerLevel +
+                     " coins per combat level and raids " + RavenNest.Combat.AutoJoinPrices.RaidPerLevel + " per combat level, at most " +
+                     PlayerManager.AutoJoinDungeonCost + " and " + PlayerManager.AutoJoinRaidCost + " coins (from combat level 500). " +
+                     "All characters on an account pay from the same coins. Patrons get auto joins free: Mithril " +
+                     AutoJoinSpending.PerkFor(1).FreeRaids + " raids and " + AutoJoinSpending.PerkFor(1).FreeDungeons +
+                     " dungeons a day and " + AutoJoinSpending.PerkFor(1).DiscountPercent + "% off the rest, Rune " +
+                     AutoJoinSpending.PerkFor(2).FreeRaids + " raids and " + AutoJoinSpending.PerkFor(2).FreeDungeons +
+                     " dungeons a day and " + AutoJoinSpending.PerkFor(2).DiscountPercent + "% off the rest, and from Dragon up every " +
+                     "auto join is free. Players can set a daily " +
                      "limit on what auto join may spend with !auto limit (for example !auto limit 50k) or on the website's dashboard.",
                      "/tiers", "coins", "dungeons", "raids"),
 

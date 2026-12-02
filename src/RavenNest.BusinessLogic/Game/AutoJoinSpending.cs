@@ -28,18 +28,25 @@ namespace RavenNest.BusinessLogic.Game
         public const string SpendKey = "autojoin.spend";
         public const string LimitKey = "autojoin.limit";
 
-        /// <summary>A tier's auto join perk: free raids and free dungeons a day, and the discount on the rest.</summary>
-        public readonly record struct Perk(int FreeRaids, int FreeDungeons, int DiscountPercent);
+        /// <summary>A tier's auto join perk: free raids and free dungeons a day, the discount on the rest, or every auto join free.</summary>
+        public readonly record struct Perk(int FreeRaids, int FreeDungeons, int DiscountPercent, bool AllFree = false);
 
-        /// <summary>By Patreon tier: none, Mithril, Rune, Dragon, Abraxas, Phantom.</summary>
+        /// <summary>What the status reports as free joins a day and left for a tier where every auto join is free.</summary>
+        public const int Unlimited = 9999;
+
+        /// <summary>
+        ///     By Patreon tier: none, Mithril, Rune, Dragon, Abraxas, Phantom. Since v0.9.8 (the owner, 2026-12-02): Mithril
+        ///     and Rune have three times the free joins they had (6/4 and 10/7 a day), and from Dragon up every auto join
+        ///     is free.
+        /// </summary>
         public static readonly Perk[] Perks =
         {
             new Perk(0, 0, 0),
-            new Perk(6, 4, 10),
-            new Perk(10, 7, 20),
-            new Perk(15, 10, 30),
-            new Perk(20, 14, 40),
-            new Perk(25, 18, 50),
+            new Perk(18, 12, 10),
+            new Perk(30, 21, 20),
+            new Perk(0, 0, 100, true),
+            new Perk(0, 0, 100, true),
+            new Perk(0, 0, 100, true),
         };
 
         public static Perk PerkFor(int? patreonTier) => Perks[Math.Clamp(patreonTier ?? 0, 0, Perks.Length - 1)];
@@ -75,7 +82,7 @@ namespace RavenNest.BusinessLogic.Game
                 var tier = gameData.GetUser(userId)?.PatreonTier;
                 var perk = PerkFor(tier);
                 var spend = Read(userId);
-                if (raid ? spend.FreeRaids < perk.FreeRaids : spend.FreeDungeons < perk.FreeDungeons)
+                if (perk.AllFree || (raid ? spend.FreeRaids < perk.FreeRaids : spend.FreeDungeons < perk.FreeDungeons))
                 {
                     if (raid) spend.FreeRaids++; else spend.FreeDungeons++;
                     Write(userId, spend);
@@ -99,19 +106,23 @@ namespace RavenNest.BusinessLogic.Game
         /// { paid today, paid in the last 7 days (today included), own limit (-1 none), free raids left today, free
         /// dungeons left today, free raids a day, free dungeons a day, discount percent, raid price, dungeon price }.
         /// </summary>
-        public long[] Status(Guid userId)
+        public long[] Status(Guid userId, long raidCost = PlayerManager.AutoJoinRaidCost, long dungeonCost = PlayerManager.AutoJoinDungeonCost)
         {
             lock (mutex)
             {
                 var tier = gameData.GetUser(userId)?.PatreonTier;
                 var perk = PerkFor(tier);
                 var spend = Read(userId);
+                if (perk.AllFree)
+                {
+                    return new long[] { spend.Today, spend.Today + spend.History.Sum(), GetLimit(userId) ?? -1, Unlimited, Unlimited, Unlimited, Unlimited, 100, 0, 0 };
+                }
                 return new[]
                 {
                     spend.Today, spend.Today + spend.History.Sum(), GetLimit(userId) ?? -1,
                     Math.Max(0, perk.FreeRaids - spend.FreeRaids), Math.Max(0, perk.FreeDungeons - spend.FreeDungeons),
                     perk.FreeRaids, perk.FreeDungeons, perk.DiscountPercent,
-                    PriceFor(PlayerManager.AutoJoinRaidCost, tier), PriceFor(PlayerManager.AutoJoinDungeonCost, tier),
+                    PriceFor(raidCost, tier), PriceFor(dungeonCost, tier),
                 };
             }
         }

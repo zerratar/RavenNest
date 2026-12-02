@@ -111,14 +111,23 @@ else
             <h2 class="rf-panel__title">Auto join</h2>
             <p class="rf-meta">
                 Joining raids and dungeons automatically (<span class="rf-cmd">!auto raid on</span>,
-                <span class="rf-cmd">!auto dungeon on</span>) costs @PlayerManager.AutoJoinRaidCost.ToString("N0") coins per raid
-                and @PlayerManager.AutoJoinDungeonCost.ToString("N0") per dungeon. All your characters pay from the same coins.
+                <span class="rf-cmd">!auto dungeon on</span>) costs a character @RavenNest.Combat.AutoJoinPrices.RaidPerLevel coins per
+                combat level for a raid and @RavenNest.Combat.AutoJoinPrices.DungeonPerLevel per combat level for a dungeon, at most
+                @PlayerManager.AutoJoinRaidCost.ToString("N0") and @PlayerManager.AutoJoinDungeonCost.ToString("N0") (from combat
+                level 500). All your characters pay from the same coins.
             </p>
             @if (IsAutoJoinPatron)
             {
                 <p class="rf-meta">
-                    As a patron you get <b>@autoJoin[5] raids</b> and <b>@autoJoin[6] dungeons</b> free every day (UTC),
-                    and @autoJoin[7]% off the rest: @autoJoin[8].ToString("N0") per raid, @autoJoin[9].ToString("N0") per dungeon.
+                    @if (autoJoin[5] >= RavenNest.BusinessLogic.Game.AutoJoinSpending.Unlimited)
+                    {
+                        <span>As a patron every raid and dungeon your characters auto join is <b>free</b>.</span>
+                    }
+                    else
+                    {
+                        <span>As a patron you get <b>@autoJoin[5] raids</b> and <b>@autoJoin[6] dungeons</b> free every day (UTC),
+                        and @autoJoin[7]% off the rest.</span>
+                    }
                 </p>
             }
             else

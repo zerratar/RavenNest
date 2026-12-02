@@ -26,8 +26,10 @@ namespace RavenNest.BusinessLogic.Game
     public class PlayerManager : IDeltaHandler
     {
         public const int Enchanting_CooldownCoinsPerSecond = 50;
-        public const int AutoJoinDungeonCost = 5000;
-        public const int AutoJoinRaidCost = 3000;
+        // the most an auto join costs, from combat level 500 (RavenNest.Combat.AutoJoinPrices: 5 coins a combat level for
+        // a dungeon, 3 for a raid; it was 5,000 and 3,000 at every level until v0.9.8)
+        public const int AutoJoinDungeonCost = RavenNest.Combat.AutoJoinPrices.DungeonMax;
+        public const int AutoJoinRaidCost = RavenNest.Combat.AutoJoinPrices.RaidMax;
         public const int AutoRestCostPerSecond = 3;
 
         public const int MaxCharacterCount = 3;
@@ -3103,7 +3105,9 @@ namespace RavenNest.BusinessLogic.Game
                 for (var i = 0; i < results.Length; ++i)
                 {
                     if (!byId.TryGetValue(characters[i], out var character)) continue;
-                    var result = AutoJoinSpending.Charge(character.UserId, gameData.GetResources(character), cost, raid);
+                    // the character's own price by combat level, never more than the cap the caller gave
+                    var price = Math.Min(cost, AutoJoinPriceOf(character, raid));
+                    var result = AutoJoinSpending.Charge(character.UserId, gameData.GetResources(character), price, raid);
                     results[i] = (int)result;
                     if (result is AutoJoinSpending.Result.Paid or AutoJoinSpending.Result.Free) joined++;
                 }
@@ -3116,6 +3120,13 @@ namespace RavenNest.BusinessLogic.Game
                 logger.LogError($"[{sessionToken.UserName}] auto join {what} failed for {characters.Count} characters: {exc}");
             }
             return results;
+        }
+
+        /// <summary>What an auto join costs this character before the Patreon perks (RavenNest.Combat.AutoJoinPrices).</summary>
+        public int AutoJoinPriceOf(Character character, bool raid)
+        {
+            var skills = character == null ? null : gameData.GetCharacterSkills(character.SkillsId);
+            return RavenNest.Combat.AutoJoinPrices.Price(skills == null ? 1 : GameData.GetCombatLevel(skills), raid);
         }
 
         public bool AutoJoinDungeon(SessionToken sessionToken, Guid characterId)
@@ -3144,7 +3155,7 @@ namespace RavenNest.BusinessLogic.Game
                     if (!AutoJoinSpending.TryParseLimit(limit, out var value)) return null;
                     AutoJoinSpending.SetLimit(character.UserId, value);
                 }
-                return AutoJoinSpending.Status(character.UserId);
+                return AutoJoinSpending.Status(character.UserId, AutoJoinPriceOf(character, true), AutoJoinPriceOf(character, false));
             }
             catch (Exception exc)
             {

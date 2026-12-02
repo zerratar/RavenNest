@@ -214,8 +214,8 @@ namespace RavenNest.Blazor.Services
         /// <summary>The numbers a page may show with {{value:name}}: one place to add more, all from the server's code.</summary>
         public static readonly IReadOnlyDictionary<string, Func<string>> Values = new Dictionary<string, Func<string>>(StringComparer.OrdinalIgnoreCase)
         {
-            ["autojoin.dungeon"] = () => PlayerManager.AutoJoinDungeonCost.ToString("N0") + " coins",
-            ["autojoin.raid"] = () => PlayerManager.AutoJoinRaidCost.ToString("N0") + " coins",
+            ["autojoin.dungeon"] = () => AutoJoinPrices.DungeonPerLevel + " coins per combat level, at most " + AutoJoinPrices.DungeonMax.ToString("N0"),
+            ["autojoin.raid"] = () => AutoJoinPrices.RaidPerLevel + " coins per combat level, at most " + AutoJoinPrices.RaidMax.ToString("N0"),
             ["autorest.cost"] = () => PlayerManager.AutoRestCostPerSecond.ToString("N0") + " coins a second",
             ["gems.combine"] = () => string.Join(", ", Gems.CombineFee.Select(f => f.ToString("N0"))) + " coins",
             ["skilltrees.tiers"] = () => string.Join(", ", SkillTrees.TierLevels.Select(l => l.ToString("N0"))),
@@ -235,14 +235,20 @@ namespace RavenNest.Blazor.Services
                 case "autojoin":
                     var tiers = new[] { "None", "Mithril", "Rune", "Dragon", "Abraxas", "Phantom" };
                     var sb = new StringBuilder();
-                    sb.Append("<div class=\"rf-wiki__table\"><table class=\"rf-wikiblock__table\"><thead><tr><th>Patreon tier</th><th>Free raids a day</th><th>Free dungeons a day</th><th>Off the rest</th><th>A raid</th><th>A dungeon</th></tr></thead><tbody>");
+                    sb.Append("<div class=\"rf-wiki__table\"><table class=\"rf-wikiblock__table\"><thead><tr><th>Patreon tier</th><th>Free raids a day</th><th>Free dungeons a day</th><th>Off the rest</th></tr></thead><tbody>");
                     for (var t = 0; t < AutoJoinSpending.Perks.Length && t < tiers.Length; t++)
                     {
                         var p = AutoJoinSpending.Perks[t];
-                        sb.Append("<tr><td>").Append(tiers[t]).Append("</td><td>").Append(p.FreeRaids).Append("</td><td>").Append(p.FreeDungeons)
-                          .Append("</td><td>").Append(p.DiscountPercent).Append("%</td><td>").Append(AutoJoinSpending.PriceFor(PlayerManager.AutoJoinRaidCost, t).ToString("N0"))
-                          .Append("</td><td>").Append(AutoJoinSpending.PriceFor(PlayerManager.AutoJoinDungeonCost, t).ToString("N0")).Append("</td></tr>");
+                        sb.Append("<tr><td>").Append(tiers[t]).Append("</td>");
+                        if (p.AllFree) sb.Append("<td colspan=\"3\">Every auto join is free</td></tr>");
+                        else sb.Append("<td>").Append(p.FreeRaids).Append("</td><td>").Append(p.FreeDungeons).Append("</td><td>").Append(p.DiscountPercent).Append("%</td></tr>");
                     }
+                    sb.Append("</tbody></table></div>");
+                    // what a character pays before the perks, by combat level
+                    sb.Append("<div class=\"rf-wiki__table\"><table class=\"rf-wikiblock__table\"><thead><tr><th>Combat level</th><th>A raid</th><th>A dungeon</th></tr></thead><tbody>");
+                    foreach (var level in new[] { 10, 50, 100, 200, 300, 400, 500 })
+                        sb.Append("<tr><td>").Append(level == 500 ? "500 and up" : level.ToString()).Append("</td><td>").Append(AutoJoinPrices.Price(level, true).ToString("N0"))
+                          .Append("</td><td>").Append(AutoJoinPrices.Price(level, false).ToString("N0")).Append("</td></tr>");
                     sb.Append("</tbody></table></div>");
                     return sb.ToString();
                 default:

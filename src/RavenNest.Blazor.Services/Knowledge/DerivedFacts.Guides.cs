@@ -504,7 +504,7 @@ namespace RavenNest.Blazor.Services.Knowledge
         {
             var perk = AutoJoinSpending.PerkFor(tier.Tier);
             return tier.Name + ": " + tier.ExpMultiplier.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "x experience for your characters; " +
-                   perk.FreeRaids + " raids and " + perk.FreeDungeons + " dungeons auto joined free every day and " + perk.DiscountPercent + "% off the rest; " +
+                   (perk.AllFree ? "every raid and dungeon auto joined free; " : perk.FreeRaids + " raids and " + perk.FreeDungeons + " dungeons auto joined free every day and " + perk.DiscountPercent + "% off the rest; ") +
                    (tier.VillageHouses > 0 ? "at least " + tier.VillageHouses + " town plots whatever your town level" : "town plots from your town level only") + "; " +
                    (tier.Chatbot ? "chatbot features (the bot translates what it says and phrases replies to each player)" : "no chatbot features (those need Dragon or above)");
         }
