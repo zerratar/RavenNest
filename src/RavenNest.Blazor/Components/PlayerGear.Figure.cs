@@ -39,6 +39,8 @@ namespace RavenNest.Blazor.Components
             public string prefab { get; set; }
             public string prefabMale { get; set; }
             public string prefabFemale { get; set; }
+            /// <summary>A weapon held in the off-hand: the left hand, mirrored as the game holds it (ItemController).</summary>
+            public bool offHand { get; set; }
         }
 
         private static readonly JsonSerializerOptions FigureJson = new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
@@ -72,6 +74,7 @@ namespace RavenNest.Blazor.Components
                 prefab = Blank(look.GenericPrefab),
                 prefabMale = Blank(look.MalePrefab),
                 prefabFemale = Blank(look.FemalePrefab),
+                offHand = e.Slot == EquipmentSlot.Shield && RavenNest.Models.InventoryItemFlags.CanBeOffHand(item.Type),
             };
         }
 

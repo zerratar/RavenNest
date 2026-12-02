@@ -1591,6 +1591,10 @@ else
                 else if (CanAct && e.CanWear && !e.Stack.Equipped)
                 {
                     <button type="button" class="rf-btn rf-btn--small rf-btn--primary" @onclick="() => Equip(e)">Equip</button>
+                    @if (CanOffHand(e))
+                    {
+                        <button type="button" class="rf-btn rf-btn--small" title="Hold it in your other hand, in the shield's place (Twin Blades)" @onclick="() => EquipOffHand(e)">Off-hand</button>
+                    }
                 }
                 <button type="button" class="rf-btn rf-btn--small" @onclick="() => detailOpen = true">Details</button>
             </span>
@@ -2047,6 +2051,10 @@ else
                     else if (e.Slot != EquipmentSlot.None && e.CanWear)
                     {
                         <button type="button" class="rf-btn rf-btn--primary rf-gear-acts__main" @onclick="() => Equip(e)">Equip</button>
+                        @if (CanOffHand(e))
+                        {
+                            <button type="button" class="rf-btn" title="Hold it in your other hand, in the shield's place (Twin Blades)" @onclick="() => EquipOffHand(e)">Equip in off-hand</button>
+                        }
                     }
 
                     @if (ActiveView == "equipment" && !SkillTab && OutfitsKnown && OutfitSkill != Skill.None && IsOutfitSlot(e.Slot) && e.CanWear && Shown(e.Slot) != e)

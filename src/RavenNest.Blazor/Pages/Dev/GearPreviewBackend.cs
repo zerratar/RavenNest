@@ -179,7 +179,8 @@ namespace RavenNest.Blazor.Pages.Dev
             Add("Rune Boots", 3);
             Add("Dragon Shield");
             Add("Rune Shield");
-            Add("Rune Sword");
+            // two, one for each hand (dual wielding)
+            Add("Rune Sword", 2);
             Add("Dragon 2H Axe");
             Add("Rune Bow");
             Add("Dragon Staff");
@@ -355,7 +356,9 @@ namespace RavenNest.Blazor.Pages.Dev
             return new GearResult { Player = GetPlayer(CharacterId), Done = done, Asked = asked, Coins = coins, Gained = gained };
         }
 
-        private EquipmentSlot SlotOf(InventoryItem stack) => GearRules.SlotOf(items.GetItem(stack.ItemId));
+        // a weapon held in the off-hand is in the shield's place, as on the server
+        private EquipmentSlot SlotOf(InventoryItem stack) =>
+            stack.Equipped && RavenNest.Models.InventoryItemFlags.IsOffHand(stack.Flags) ? EquipmentSlot.Shield : GearRules.SlotOf(items.GetItem(stack.ItemId));
 
         private bool CanWear(InventoryItem stack)
         {
@@ -410,9 +413,11 @@ namespace RavenNest.Blazor.Pages.Dev
         // one kept from the last time magic was trained
         private void FillOutfits()
         {
-            outfits.Worn = Skill.Healing;
-            outfits.Fight = Skill.Healing;
-            var healing = outfits.GetOrAdd(Skill.Healing);
+            // &train=attack: the outfit that is on is that skill's (a melee one shows the weapons held, the off-hand too)
+            var trained = Enum.TryParse<Skill>(Option("train") ?? "", true, out var t) && t != Skill.None ? t : Skill.Healing;
+            outfits.Worn = trained;
+            outfits.Fight = trained;
+            var healing = outfits.GetOrAdd(trained);
             foreach (var stack in bag.Where(x => x.Equipped))
             {
                 var slot = (RavenNest.Models.EquipmentSlot)(int)SlotOf(stack);
@@ -631,6 +636,22 @@ namespace RavenNest.Blazor.Pages.Dev
             if (upgradeAutomatically.HasValue) outfits.Upgrade = upgradeAutomatically.Value;
             return Outfit(OutfitStatus.Ok, Skill.None);
         }
+
+        // dual wielding, as the server does it (PlayerInventory.EquipOffHand), for trying the page without a game
+        public GearResult EquipOffHand(Guid characterId, InventoryItem item)
+        {
+            var stack = Find(item);
+            if (stack == null || stack.Equipped || !CanWear(stack)) return Result(0);
+            var type = items.GetItem(stack.ItemId)?.Type;
+            if (type == null || !RavenNest.Models.InventoryItemFlags.CanBeOffHand(type.Value)) return Result(0);
+            foreach (var wornNow in bag.Where(x => x.Equipped && SlotOf(x) == EquipmentSlot.Shield).ToList()) { wornNow.Flags = 0; PutBack(wornNow); }
+            var held = TakeOne(stack);
+            held.Flags |= RavenNest.Models.InventoryItemFlags.OffHand;
+            held.Equipped = true;
+            return Result(1);
+        }
+
+        public bool CanDualWield(Guid characterId) => true;
 
         public GearResult Unequip(Guid characterId, InventoryItem item)
         {

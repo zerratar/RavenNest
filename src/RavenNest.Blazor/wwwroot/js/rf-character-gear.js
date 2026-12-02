@@ -140,7 +140,8 @@ function dress(g, m, a, outfit) {
                 if (outfit.helmet === false) continue;
                 head = { file: null, mat: null, hides: (piece.mask | 0) & Hides.All, hat: -1, attachments: [], flatHair: true };
             }
-            props.push({ path, bone: BONE[t], type: t, slot: piece.slot });
+            // a weapon held in the off-hand: on the left hand, mirrored (dual wielding)
+            props.push({ path, bone: piece.offHand ? 'Hand_L' : BONE[t], type: t, slot: piece.slot, offHand: !!piece.offHand });
             continue;
         }
 
@@ -673,6 +674,9 @@ export async function attach(designer, stage, onBusy) {
                 holder.position.fromArray(info.p);
                 holder.quaternion.fromArray(info.q);
                 holder.scale.fromArray(info.s);
+                // the game turns the off-hand's model inside out on the left hand: its place and size negated
+                // (ItemController: localPosition = -localPosition, localScale = -localScale)
+                if (p.offHand) { holder.position.negate(); holder.scale.negate(); }
             }
             holder.add(mesh);
             // the game hangs an item on its bone at the bone's own place, unturned, and at its true size: the bones

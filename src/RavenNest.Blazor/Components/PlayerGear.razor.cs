@@ -257,6 +257,7 @@ namespace RavenNest.Blazor.Components
             // the tab opens on what the server has now: the parameter may be as old as the page
             player = Server.GetPlayer(Player.Id) ?? Player;
             coins = Server.GetCoins(player);
+            dualWield = Server.CanDualWield(player.Id);
             if (otherCharacter)
             {
                 dressFor = null;
@@ -891,6 +892,13 @@ namespace RavenNest.Blazor.Components
         public void DropOnSlot(string stackId, string slotKey)
         {
             if (!CanAct || !Guid.TryParse(stackId, out var id) || !byId.TryGetValue(id, out var e)) return;
+            // a one-handed weapon dropped on the shield's slot goes into the off-hand (dual wielding)
+            if (slotKey == GearRules.Get(EquipmentSlot.Shield)?.Key && CanOffHand(e))
+            {
+                EquipOffHand(e);
+                StateHasChanged();
+                return;
+            }
             var slot = GearRules.Get(e.Slot);
             if (slot == null || slot.Key != slotKey || (e.Stack.Equipped && !SkillTab)) return;
             if (!e.CanWear)
@@ -1059,6 +1067,28 @@ namespace RavenNest.Blazor.Components
             {
                 pickedSlot = slot;
                 // put on from the sheet or the drawer: it closes, so the figure and the slot it went into show
+                detailOpen = false;
+            }
+        }
+
+        // Twin Blades learned: a one-handed sword or axe can go into the off-hand (dual wielding)
+        private bool dualWield;
+
+        private bool CanOffHand(Entry e) =>
+            CanAct && dualWield && !SkillTab && e != null && !e.Stack.Equipped && e.CanWear &&
+            RavenNest.Models.InventoryItemFlags.CanBeOffHand(e.Item.Type);
+
+        private void EquipOffHand(Entry e)
+        {
+            var name = e.Name;
+            var was = worn.TryGetValue(EquipmentSlot.Shield, out var before) ? before.Name : null;
+            notice = null;
+            if (!Take(Server.EquipOffHand(player.Id, e.Stack), name + " did not go into your off-hand. A two-handed weapon in the main hand leaves no room, and the game may have changed it a moment ago.")) return;
+            pickedId = worn.TryGetValue(EquipmentSlot.Shield, out var now) ? now.Stack.Id : null;
+            Say(name + " is in your off-hand" + (was != null && was != name ? ", in place of " + was : "") + ".");
+            if (ActiveView == "equipment")
+            {
+                pickedSlot = EquipmentSlot.Shield;
                 detailOpen = false;
             }
         }

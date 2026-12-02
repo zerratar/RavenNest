@@ -2679,6 +2679,21 @@ namespace RavenNest.BusinessLogic.Game
             }
         }
 
+        /// <summary>The website's "Off-hand" (dual wielding): as !equip offhand, with Twin Blades learned.</summary>
+        public bool EquipOffHand(Guid characterId, RavenNest.Models.InventoryItem item)
+        {
+            var character = gameData.GetCharacter(characterId);
+            if (character == null || item == null) return false;
+            if (!SkillTreeManager.BuildOf(gameData, character.Id).DualWield) return false;
+            var inventory = inventoryProvider.Get(character.Id);
+            var invItem = inventory.Get(item.Id);
+            if (invItem.IsNull() || invItem.Equipped) return false;
+            return inventory.EquipOffHand(inventory.Get(invItem));
+        }
+
+        /// <summary>The character has learned Twin Blades: a one-handed weapon can go into the off-hand.</summary>
+        public bool CanDualWield(Guid characterId) => SkillTreeManager.BuildOf(gameData, characterId).DualWield;
+
         public bool EquipItem(Guid characterId, RavenNest.Models.InventoryItem item)
         {
             var character = gameData.GetCharacter(characterId);

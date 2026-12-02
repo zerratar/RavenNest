@@ -56,6 +56,12 @@ namespace RavenNest.Blazor.Services
         GearResult Equip(Guid characterId, InventoryItem item);
         GearResult Unequip(Guid characterId, InventoryItem item);
 
+        /// <summary>A one-handed sword or axe into the off-hand (dual wielding, Twin Blades learned).</summary>
+        GearResult EquipOffHand(Guid characterId, InventoryItem item);
+
+        /// <summary>The character has learned Twin Blades.</summary>
+        bool CanDualWield(Guid characterId);
+
         /// <summary>
         ///     The server's "equip best". <paramref name="skill"/> is null for what the character trains now, or the
         ///     name of a combat skill to dress for (the word of "!equip healing").
@@ -227,6 +233,13 @@ namespace RavenNest.Blazor.Services
         {
             return Act(characterId, 1, () => item != null && playerManager.UnequipItem(characterId, item) ? 1 : 0);
         }
+
+        public GearResult EquipOffHand(Guid characterId, InventoryItem item)
+        {
+            return Act(characterId, 1, () => item != null && playerManager.EquipOffHand(characterId, item) ? 1 : 0);
+        }
+
+        public bool CanDualWield(Guid characterId) => playerManager.CanDualWield(characterId);
 
         public GearResult EquipBest(Guid characterId, string skill)
         {
