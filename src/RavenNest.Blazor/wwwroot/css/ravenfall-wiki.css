@@ -1,0 +1,376 @@
+/*
+  The wiki (Pages/Front/Wiki.razor, the game's docs/wiki-design.md): the search bar, the front page's categories, a
+  page with its contents box, the history table and the footer with the writers and the license.
+
+  Only the design system's tokens are used. The page text is long reading: body size, a comfortable line length,
+  tables that scroll sideways on a phone instead of widening the page.
+*/
+
+.rf-wiki,
+.rf-wiki * {
+    box-sizing: border-box;
+}
+
+.rf-wiki {
+    color: var(--rf-ink);
+    font-family: var(--rf-font);
+    font-size: var(--rf-size-body);
+    line-height: 1.6;
+}
+
+.rf-wiki .fa-solid {
+    color: inherit;
+}
+
+.rf-wiki a {
+    color: var(--rf-gold);
+}
+
+/* ---- The search bar ----------------------------------------------------- */
+/* site.css makes every form in .content a centered column (.content form): this one is a row */
+.rf-wiki .rf-wiki__search {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+    gap: var(--rf-space-2);
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: var(--rf-space-5);
+}
+
+.rf-wiki__home {
+    font-weight: 700;
+    text-decoration: none;
+    margin-right: var(--rf-space-2);
+}
+
+.rf-wiki__search input {
+    flex: 1 1 14rem;
+    min-width: 0;
+    padding: 0.55rem 0.8rem;
+    border-radius: var(--rf-radius-sm);
+    border: 1px solid var(--rf-line-strong);
+    background: var(--rf-surface-2);
+    color: var(--rf-ink);
+    font: inherit;
+}
+
+.rf-wiki__search button {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+    padding: 0.55rem 1rem;
+    border-radius: var(--rf-radius-sm);
+    border: 1px solid var(--rf-line-gold);
+    background: var(--rf-gold-wash);
+    color: var(--rf-ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* ---- The front page ----------------------------------------------------- */
+.rf-wiki__lead {
+    max-width: 48rem;
+    font-size: 1.05rem;
+    color: var(--rf-ink);
+}
+
+.rf-wiki__cats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: var(--rf-space-4);
+    margin: var(--rf-space-5) 0;
+}
+
+.rf-wiki__cat {
+    background: var(--rf-surface-1);
+    border: 1px solid var(--rf-line);
+    border-radius: var(--rf-radius);
+    padding: var(--rf-space-4);
+}
+
+.rf-wiki__cat h2,
+.rf-wiki__subhead {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 0 0 var(--rf-space-2);
+}
+
+.rf-wiki__cat h2 a {
+    color: var(--rf-ink);
+    text-decoration: none;
+}
+
+.rf-wiki__cat ul,
+.rf-wiki__recent,
+.rf-wiki__hits {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.rf-wiki__cat li {
+    padding: 0.15rem 0;
+}
+
+.rf-wiki__recent li {
+    padding: 0.2rem 0;
+}
+
+.rf-wiki__recent span,
+.rf-wiki__license,
+.rf-wiki__note,
+.rf-wiki__foot {
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+}
+
+.rf-wiki__hits li {
+    padding: var(--rf-space-3) 0;
+    border-bottom: 1px solid var(--rf-line);
+}
+
+.rf-wiki__hits a {
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.rf-wiki__hits p {
+    margin: 0.2rem 0 0;
+    color: var(--rf-ink-muted);
+}
+
+.rf-wiki__old {
+    padding: var(--rf-space-3) var(--rf-space-4);
+    border-radius: var(--rf-radius-sm);
+    background: var(--rf-warn-wash);
+    border: 1px solid var(--rf-warn);
+}
+
+/* ---- A page --------------------------------------------------------------
+   The contents box sits beside the text on a wide screen and above it on a narrow one. */
+.rf-wiki__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--rf-space-5);
+}
+
+@media (min-width: 1100px) {
+    .rf-wiki__layout:has(.rf-wiki__toc) {
+        grid-template-columns: 15rem minmax(0, 1fr);
+    }
+
+    .rf-wiki__toc {
+        position: sticky;
+        top: var(--rf-space-4);
+        align-self: start;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+    }
+}
+
+/* above the text on a narrow screen: short, so the page starts soon (a long page's list scrolls) */
+@media (max-width: 1099px) {
+    .rf-wiki__toc {
+        max-height: 14rem;
+        overflow-y: auto;
+    }
+}
+
+.rf-wiki__toc {
+    background: var(--rf-surface-1);
+    border: 1px solid var(--rf-line);
+    border-radius: var(--rf-radius);
+    padding: var(--rf-space-3) var(--rf-space-4);
+    font-size: var(--rf-size-small);
+}
+
+.rf-wiki__toc h2 {
+    font-size: var(--rf-size-small);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: var(--rf-tracking-label);
+    color: var(--rf-ink-muted);
+    margin: 0 0 var(--rf-space-2);
+}
+
+.rf-wiki__toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.rf-wiki__toc li {
+    padding: 0.15rem 0;
+}
+
+.rf-wiki__toc li.is-sub {
+    padding-left: var(--rf-space-3);
+}
+
+.rf-wiki__toc a {
+    color: var(--rf-ink);
+    text-decoration: none;
+}
+
+.rf-wiki__toc a:hover {
+    color: var(--rf-gold);
+}
+
+.rf-wiki__body {
+    max-width: 62rem;
+    min-width: 0;
+}
+
+.rf-wiki__body h2 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    margin: var(--rf-space-6) 0 var(--rf-space-3);
+    padding-bottom: var(--rf-space-2);
+    border-bottom: 1px solid var(--rf-line-strong);
+    scroll-margin-top: var(--rf-space-4);
+}
+
+.rf-wiki__body h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: var(--rf-space-5) 0 var(--rf-space-2);
+    scroll-margin-top: var(--rf-space-4);
+}
+
+.rf-wiki__body h4 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: var(--rf-space-4) 0 var(--rf-space-2);
+}
+
+.rf-wiki__body p,
+.rf-wiki__body ul,
+.rf-wiki__body ol {
+    margin: 0 0 var(--rf-space-3);
+}
+
+.rf-wiki__body code {
+    font-family: var(--rf-font-mono);
+    font-size: 0.9em;
+    padding: 0.05rem 0.35rem;
+    border-radius: var(--rf-radius-sm);
+    background: var(--rf-surface-3);
+    color: var(--rf-ink);
+}
+
+.rf-wiki__body pre {
+    background: var(--rf-surface-1);
+    border: 1px solid var(--rf-line);
+    border-radius: var(--rf-radius-sm);
+    padding: var(--rf-space-3);
+    overflow-x: auto;
+}
+
+.rf-wiki__body pre code {
+    padding: 0;
+    background: none;
+}
+
+.rf-wiki__body blockquote {
+    margin: 0 0 var(--rf-space-3);
+    padding: var(--rf-space-2) var(--rf-space-4);
+    border-left: 3px solid var(--rf-line-gold);
+    background: var(--rf-surface-1);
+}
+
+/* the command lists: the command, its explanation indented under it */
+.rf-wiki__body dl {
+    margin: 0 0 var(--rf-space-4);
+}
+
+.rf-wiki__body dt {
+    font-weight: 700;
+    margin-top: var(--rf-space-3);
+}
+
+.rf-wiki__body dd {
+    margin: 0.2rem 0 0 var(--rf-space-4);
+    color: var(--rf-ink);
+}
+
+.rf-wiki__body img {
+    max-width: 100%;
+    height: auto;
+    vertical-align: middle;
+}
+
+.rf-wiki__nofile {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    border: 1px dashed var(--rf-line-strong);
+    border-radius: var(--rf-radius-sm);
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+}
+
+.rf-wiki__table {
+    overflow-x: auto;
+    margin: 0 0 var(--rf-space-4);
+}
+
+.rf-wiki__body table,
+.rf-wiki__history {
+    border-collapse: collapse;
+    min-width: 100%;
+    font-size: var(--rf-size-small);
+}
+
+.rf-wiki__body th,
+.rf-wiki__body td,
+.rf-wiki__history th,
+.rf-wiki__history td {
+    padding: 0.4rem 0.7rem;
+    border: 1px solid var(--rf-line);
+    text-align: left;
+    vertical-align: top;
+}
+
+.rf-wiki__history td:first-child {
+    white-space: nowrap;
+}
+
+.rf-wiki__body th,
+.rf-wiki__history th {
+    background: var(--rf-surface-2);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.rf-wiki__body tr:nth-child(even) td {
+    background: var(--rf-surface-1);
+}
+
+.rf-wiki__current {
+    color: var(--rf-good);
+    font-weight: 700;
+}
+
+/* ---- The footer ---------------------------------------------------------- */
+.rf-wiki__foot {
+    margin-top: var(--rf-space-6);
+    padding-top: var(--rf-space-4);
+    border-top: 1px solid var(--rf-line);
+}
+
+.rf-wiki__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rf-space-2);
+}
+
+.rf-wiki__chips a {
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid var(--rf-line-gold);
+    background: var(--rf-gold-wash);
+    color: var(--rf-ink);
+    text-decoration: none;
+    font-weight: 700;
+}

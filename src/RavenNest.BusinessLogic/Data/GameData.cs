@@ -74,6 +74,8 @@ namespace RavenNest.BusinessLogic.Data
         private readonly EntitySet<VillageDecorUnlock> villageDecorUnlocks;
         private readonly EntitySet<VillageDecorGift> villageDecorGifts;
         private readonly EntitySet<VillageDecorGiftLog> villageDecorGiftLogs;
+        private readonly EntitySet<WikiPage> wikiPages;
+        private readonly EntitySet<WikiRevision> wikiRevisions;
         private readonly EntitySet<CharacterQuest> characterQuests;
         private readonly EntitySet<CharacterQuestStats> characterQuestStats;
         private readonly EntitySet<StreamQuest> streamQuests;
@@ -207,6 +209,8 @@ namespace RavenNest.BusinessLogic.Data
                 typeof(VillageDecorUnlock),
                 typeof(VillageDecorGift),
                 typeof(VillageDecorGiftLog),
+                typeof(WikiPage),
+                typeof(WikiRevision),
                 typeof(CharacterQuest),
                 typeof(CharacterQuestStats),
                 typeof(StreamQuest),
@@ -355,6 +359,9 @@ namespace RavenNest.BusinessLogic.Data
                     villageDecorGifts = new EntitySet<VillageDecorGift>(ctx.VillageDecorGift.ToList());
                     villageDecorGifts.RegisterLookupGroup(nameof(Village), x => x.VillageId);
                     villageDecorGiftLogs = new EntitySet<VillageDecorGiftLog>(ctx.VillageDecorGiftLog.ToList());
+                    wikiPages = new EntitySet<WikiPage>(ctx.WikiPage.ToList());
+                    wikiRevisions = new EntitySet<WikiRevision>(ctx.WikiRevision.ToList());
+                    wikiRevisions.RegisterLookupGroup(nameof(WikiPage), x => x.PageId);
                     characterQuests = new EntitySet<CharacterQuest>(ctx.CharacterQuest.ToList());
                     characterQuests.RegisterLookupGroup(nameof(Character), x => x.CharacterId);
                     characterQuestStats = new EntitySet<CharacterQuestStats>(ctx.CharacterQuestStats.ToList());
@@ -572,6 +579,8 @@ namespace RavenNest.BusinessLogic.Data
                         villageDecorUnlocks,
                         villageDecorGifts,
                         villageDecorGiftLogs,
+                        wikiPages,
+                        wikiRevisions,
                         characterQuests,
                         characterQuestStats,
                         streamQuests,
@@ -671,6 +680,7 @@ namespace RavenNest.BusinessLogic.Data
                 EnsureClanBankLimits(clans);
                 EnsureStubbleAndScars();
                 EnsureClanBankPermission();
+                WikiImport.EnsureImported(this, logger);
 #warning TODO: Enable the EnsureExpMultipliersWithinBounds later, for now we need to allow players to remain their 100x
                 //EnsureExpMultipliersWithinBounds(expMultiplierEvents);
                 EnsureCraftingRequirements(items);
@@ -4222,6 +4232,25 @@ namespace RavenNest.BusinessLogic.Data
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AddEntityResult Add(VillageDecorGiftLog item) => Update(() => villageDecorGiftLogs.Add(item));
+
+        // the website's wiki (WikiService)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IReadOnlyList<WikiPage> GetWikiPages() => wikiPages.Entities;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public WikiPage GetWikiPage(Guid id) => wikiPages[id];
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IReadOnlyList<WikiRevision> GetWikiRevisions(Guid pageId) => wikiRevisions[nameof(WikiPage), pageId];
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public WikiRevision GetWikiRevision(Guid id) => wikiRevisions[id];
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public AddEntityResult Add(WikiPage item) => Update(() => wikiPages.Add(item));
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public AddEntityResult Add(WikiRevision item) => Update(() => wikiRevisions.Add(item));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IReadOnlyList<CharacterQuest> GetCharacterQuests(Guid characterId) => characterQuests[nameof(Character), characterId];

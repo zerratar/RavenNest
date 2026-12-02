@@ -1,0 +1,241 @@
+@page "/wiki"
+@page "/wiki/{*Address}"
+@*
+    The website's wiki (the game's docs/wiki-design.md), step 1: reading. /wiki is its front page, /wiki/<Page> a
+    page (the same addresses as on Fandom, old redirects included), ?action=history a page's history, ?oldid=<id> an
+    old version, /wiki?search=words the search and /wiki/Category:<Name> a category. The pages and their history
+    came from the Fandom wiki; each page credits its writers and stays CC BY-SA.
+*@
+@using RavenNest.Blazor.Services
+@using RavenNest.DataModels
+@inject WikiService Wiki_
+@inject NavigationManager Navigation
+
+<div class="top-section">
+    <div class="hero-text">
+        <h1>@Heading</h1>
+    </div>
+</div>
+
+<div class="white-section-break"></div>
+<div class="page-content">
+    <div class="section rf-wiki">
+        <form class="rf-wiki__search" method="get" action="/wiki" @onsubmit="Search" @onsubmit:preventDefault>
+            <a class="rf-wiki__home" href="/wiki"><i class="fa-solid fa-book" aria-hidden="true"></i> Wiki</a>
+            <input type="search" name="search" placeholder="Search the wiki" aria-label="Search the wiki" @bind="query" />
+            <button type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Search</span></button>
+        </form>
+
+        @if (!string.IsNullOrWhiteSpace(SearchQuery))
+        {
+            var hits = Wiki_.Search(SearchQuery);
+            <p class="rf-wiki__note">@hits.Count @(hits.Count == 1 ? "page has" : "pages have") "@SearchQuery".</p>
+            <ul class="rf-wiki__hits">
+                @foreach (var hit in hits)
+                {
+                    <li>
+                        <a href="@Link(hit.Page)">@hit.Page.Title</a>
+                        <p>@hit.Snippet</p>
+                    </li>
+                }
+            </ul>
+        }
+        else if (string.IsNullOrWhiteSpace(Address))
+        {
+            <p class="rf-wiki__lead">
+                Everything about Ravenfall, written by its players. This wiki began on Fandom; its pages and their
+                whole history live here now, with the people who wrote them credited on every page.
+            </p>
+            <div class="rf-wiki__cats">
+                @foreach (var (name, pages) in Wiki_.Categories())
+                {
+                    <section class="rf-wiki__cat">
+                        <h2><a href="/wiki/Category:@WikiService.SlugOf(name)">@name</a></h2>
+                        <ul>
+                            @foreach (var p in pages)
+                            {
+                                <li><a href="@Link(p)">@p.Title</a></li>
+                            }
+                        </ul>
+                    </section>
+                }
+            </div>
+            <h2 class="rf-wiki__subhead">Recently changed</h2>
+            <ul class="rf-wiki__recent">
+                @foreach (var p in Wiki_.RecentlyChanged(8))
+                {
+                    <li><a href="@Link(p)">@p.Title</a> <span>@p.Updated.ToString("yyyy-MM-dd")</span></li>
+                }
+            </ul>
+            <p class="rf-wiki__license">Text is available under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA</a>.</p>
+        }
+        else if (shown == null)
+        {
+            <p class="rf-wiki__note">There is no page called "@Title" yet.</p>
+            var hits = Wiki_.Search(Title);
+            if (hits.Count > 0)
+            {
+                <p>Pages that mention it:</p>
+                <ul class="rf-wiki__hits">
+                    @foreach (var hit in hits.Take(10))
+                    {
+                        <li><a href="@Link(hit.Page)">@hit.Page.Title</a><p>@hit.Snippet</p></li>
+                    }
+                </ul>
+            }
+        }
+        else if (Action == "history")
+        {
+            <p class="rf-wiki__note"><a href="@Link(shown)"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to the page</a></p>
+            <table class="rf-wiki__history">
+                <thead><tr><th>When</th><th>Who</th><th>What</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in Wiki_.History(shown))
+                    {
+                        <tr>
+                            <td>@r.Created.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@r.AuthorName</td>
+                            <td>@(string.IsNullOrEmpty(r.Summary) ? "" : r.Summary)@(r.SourceId != 0 ? " (Fandom)" : "")</td>
+                            <td>
+                                @if (r.Id == shown.CurrentRevisionId)
+                                {
+                                    <span class="rf-wiki__current">Current</span>
+                                }
+                                else
+                                {
+                                    <a href="@(Link(shown) + "?oldid=" + r.Id)">View</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            var revision = OldId != null && Guid.TryParse(OldId, out var oid) ? Wiki_.Revision(shown, oid) : Wiki_.Current(shown);
+            var rendered = Wiki_.Render(revision?.Markdown, Link(shown));
+            if (redirectedFrom != null)
+            {
+                <p class="rf-wiki__note">(Redirected from @redirectedFrom)</p>
+            }
+            if (revision != null && revision.Id != shown.CurrentRevisionId)
+            {
+                <p class="rf-wiki__old">
+                    This is an old version, written by @revision.AuthorName on @revision.Created.ToString("yyyy-MM-dd").
+                    <a href="@Link(shown)">See the page as it is now.</a>
+                </p>
+            }
+            <div class="rf-wiki__layout">
+                @if (rendered.Sections.Count >= 3)
+                {
+                    <nav class="rf-wiki__toc" aria-label="Contents">
+                        <h2>Contents</h2>
+                        <ol>
+                            @foreach (var s in rendered.Sections)
+                            {
+                                <li class="@(s.Level == 3 ? "is-sub" : "")"><a href="@(Link(shown) + "#" + s.Id)">@s.Text</a></li>
+                            }
+                        </ol>
+                    </nav>
+                }
+                <article class="rf-wiki__body">
+                    @((MarkupString)rendered.Html)
+
+                    @if (WikiService.IsCategory(shown))
+                    {
+                        var name = WikiService.CategoryName(shown);
+                        var subs = Wiki_.SubCategories(name);
+                        if (subs.Count > 0)
+                        {
+                            <h2>Categories in @name</h2>
+                            <ul>
+                                @foreach (var c in subs)
+                                {
+                                    <li><a href="/wiki/Category:@WikiService.SlugOf(c)">@c</a></li>
+                                }
+                            </ul>
+                        }
+                        <h2>Pages in @name</h2>
+                        <ul>
+                            @foreach (var p in Wiki_.InCategory(name))
+                            {
+                                <li><a href="@Link(p)">@p.Title</a></li>
+                            }
+                        </ul>
+                    }
+                </article>
+            </div>
+            <footer class="rf-wiki__foot">
+                @{
+                    var cats = WikiService.Split(shown.Categories);
+                }
+                @if (cats.Count > 0)
+                {
+                    <p class="rf-wiki__chips">
+                        @foreach (var c in cats)
+                        {
+                            <a href="/wiki/Category:@WikiService.SlugOf(c)">@c</a>
+                        }
+                    </p>
+                }
+                <p>
+                    @{
+                        var writers = Wiki_.Writers(shown);
+                    }
+                    @if (writers.Count > 0)
+                    {
+                        <span>Written by @string.Join(", ", writers)@(Wiki_.Imported(shown) ? " on the Ravenfall Fandom wiki" : "").</span>
+                    }
+                    Last changed @shown.Updated.ToString("yyyy-MM-dd").
+                    <a href="@(Link(shown) + "?action=history")">History</a>.
+                    Text under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA</a>.
+                </p>
+            </footer>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Address { get; set; }
+    [SupplyParameterFromQuery(Name = "search")] public string SearchQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "action")] public string Action { get; set; }
+    [SupplyParameterFromQuery(Name = "oldid")] public string OldId { get; set; }
+    [SupplyParameterFromQuery(Name = "from")] public string From { get; set; }
+
+    private WikiPage shown;
+    private string redirectedFrom;
+    private string query;
+
+    private string Title => (Address ?? "").Replace('_', ' ');
+
+    private string Heading =>
+        !string.IsNullOrWhiteSpace(SearchQuery) ? "Search the wiki"
+        : string.IsNullOrWhiteSpace(Address) ? "Ravenfall Wiki"
+        : shown == null ? Title
+        : Action == "history" ? shown.Title + ": history"
+        : shown.Title;
+
+    protected override void OnParametersSet()
+    {
+        string section = null;
+        redirectedFrom = null;
+        shown = string.IsNullOrWhiteSpace(Address) ? null : Wiki_.Find(Address, out redirectedFrom, out section);
+        query = SearchQuery;
+        // an old name: to the page's own address (and the section it meant), saying where the reader came from
+        if (shown != null && redirectedFrom != null)
+        {
+            Navigation.NavigateTo(Link(shown) + "?from=" + Uri.EscapeDataString(redirectedFrom) + (string.IsNullOrEmpty(section) ? "" : "#" + section), replace: true);
+            return;
+        }
+        redirectedFrom = string.IsNullOrWhiteSpace(From) ? null : From;
+    }
+
+    private static string Link(WikiPage p) => "/wiki/" + p.Slug;
+
+    private void Search()
+    {
+        if (string.IsNullOrWhiteSpace(query)) Navigation.NavigateTo("/wiki");
+        else Navigation.NavigateTo("/wiki?search=" + Uri.EscapeDataString(query.Trim()));
+    }
+}

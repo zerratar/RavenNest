@@ -65,6 +65,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- the Fandom wiki's pages for the first start with an empty wiki (WikiImport, tools/wiki-import) -->
+    <Content Update="Wiki\fandom-import.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
     <None Update="cert.pfx">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
