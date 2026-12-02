@@ -101,6 +101,13 @@ The skill is cooking, crafting or alchemy; `levels` and `name` narrow it down.
 
 {{table:autojoin}}
 
+## Pictures
+
+Only pictures the website already has, and for places only real screenshots from the game (never drawn or generated ones). Two ways to show them:
+
+- `![The island of Home](/imgs/islands/home.jpg "thumb")`: a thumbnail beside the text on the right, its caption under it.
+- `![The Foundry](/imgs/wiki/tower-foundry.jpg "shot")`: a captioned card in a row. Several in one paragraph sit side by side, as a gallery; a click opens the picture.
+
 ## Showing a block without filling it
 
 Put it in code, between backticks, as this page does: `` `{{item:Rune Sword}}` ``.

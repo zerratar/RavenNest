@@ -772,6 +772,33 @@
     }
 }
 
+/* a row of screenshots (a picture titled "shot"): captioned cards side by side, a click opens the picture */
+.rf-wiki__shot {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    width: 21rem;
+    max-width: 100%;
+    margin: 0 var(--rf-space-2) var(--rf-space-3) 0;
+    padding: 0.3rem;
+    vertical-align: top;
+    background: var(--rf-surface-2);
+    border: 1px solid var(--rf-line);
+    border-radius: var(--rf-radius-sm);
+    text-decoration: none;
+}
+
+.rf-wiki__shot:hover {
+    border-color: var(--rf-line-strong);
+}
+
+.rf-wiki__shot img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: calc(var(--rf-radius-sm) - 2px);
+}
+
 /* the old wiki's pictures in tables (pets, masks) and beside text (skill icons): their own size, never huge */
 .rf-wiki__body td img {
     max-height: 4rem;

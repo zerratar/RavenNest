@@ -36,13 +36,19 @@ The crypt under the first floor and the ice vault of the second are fought room 
 
 A haunted keep above the Storm Spire, where the guards, the court and the king are all still at their posts, three hundred years on. Its places are built of rooms you fight through one after another, and there are six of them where the first floors have two or three: the **Outer Bailey**, the **Dungeons**, the **Great Hall**, the **Ramparts**, the **Bone Chapel** and the **Throne Room**, where **Osric, the Hollow King**, still sits.
 
+![The Outer Bailey](/imgs/wiki/tower-outer-bailey.jpg "shot") ![The Dungeons](/imgs/wiki/tower-dungeons.jpg "shot") ![The Great Hall](/imgs/wiki/tower-great-hall.jpg "shot") ![The Ramparts](/imgs/wiki/tower-ramparts.jpg "shot") ![The Bone Chapel](/imgs/wiki/tower-bone-chapel.jpg "shot") ![The Throne Room](/imgs/wiki/tower-throne-room.jpg "shot")
+
 ### Floor 5: the Emberforge Deeps
 
 A dwarven forge inside a volcano. Fire is the floor's element, hotter than the citadel's ghostfire, so fire resistance helps and ice hits harder. Six places again: the **Ash Road** winding up through the lava, the **Deep Mines**, the **Foundry**, the **Slag Pits** (islands and bridges, two ways round), the **Rune Vault**, and the **Crucible**, where **Cinderax, the Forge Wyrm**, has slept for a thousand years.
 
+![The Ash Road](/imgs/wiki/tower-ash-road.jpg "shot") ![The Deep Mines](/imgs/wiki/tower-deep-mines.jpg "shot") ![The Foundry](/imgs/wiki/tower-foundry.jpg "shot") ![The Slag Pits](/imgs/wiki/tower-slag-pits.jpg "shot") ![The Rune Vault](/imgs/wiki/tower-rune-vault.jpg "shot") ![The Crucible](/imgs/wiki/tower-crucible.jpg "shot")
+
 ### Floor 6: the Moonblossom Keep
 
 A castle under cherry trees and a moon that never sets, where everyone is waiting for something. Poison is the floor's element, and its paper walls do not like fire. The **Castle Town**, the **Moon Gardens**, the **Dojo**, the **Castle Walls**, the **Pagoda**, and the Keep's Hall of **Shogun Kagemori, the Sleeping Blade**.
+
+![The Castle Town](/imgs/wiki/tower-castle-town.jpg "shot") ![The Moon Gardens](/imgs/wiki/tower-moon-gardens.jpg "shot") ![The Dojo](/imgs/wiki/tower-dojo.jpg "shot") ![The Castle Walls](/imgs/wiki/tower-castle-walls.jpg "shot") ![The Pagoda](/imgs/wiki/tower-pagoda.jpg "shot") ![The Keep's Hall](/imgs/wiki/tower-keeps-hall.jpg "shot")
 
 ## How a climb works
 
@@ -128,6 +134,8 @@ Every floor has a town. After every cleared part everyone goes down to the town,
 - **Lingerwick**: a friendly ghost quarter inside the citadel's walls, whose shopkeepers died centuries ago and never closed.
 - **Bellowsend**: a dwarven town in a cavern of the fire mountain, warm as a bread oven.
 - **Mistwillow**: a hot spring village at the castle's foot.
+
+![Lingerwick](/imgs/wiki/town-lingerwick.jpg "shot") ![Bellowsend](/imgs/wiki/town-bellowsend.jpg "shot") ![Mistwillow](/imgs/wiki/town-mistwillow.jpg "shot")
 
 In a town you can:
 

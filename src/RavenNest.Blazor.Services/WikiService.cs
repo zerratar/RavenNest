@@ -34,6 +34,10 @@ namespace RavenNest.Blazor.Services
         // a thumbnail ("thumb" as the picture's title, as Fandom's thumbs come in): beside the text, with its caption
         private static readonly Regex Thumb = new(@"<img src=""([^""]+)"" alt=""([^""]*)"" title=""thumb"" />", RegexOptions.Compiled);
 
+        // a picture in a row of them ("shot" as the title): a card with its caption, side by side with the next ones,
+        // for a place's screenshots (a gallery, as Fandom's)
+        private static readonly Regex Shot = new(@"<img src=""([^""]+)"" alt=""([^""]*)"" title=""shot"" />", RegexOptions.Compiled);
+
         private static readonly Regex Image = new(@"<img src=""/wiki/files/([^""]+)"" alt=""([^""]*)"" />", RegexOptions.Compiled);
 
         private readonly GameData gameData;
@@ -247,6 +251,9 @@ namespace RavenNest.Blazor.Services
             html = Thumb.Replace(html, m =>
                 "<span class=\"rf-wiki__thumb\"><img loading=\"lazy\" src=\"" + m.Groups[1].Value + "\" alt=\"" + m.Groups[2].Value + "\" />"
                 + (m.Groups[2].Value.Length > 0 ? "<span class=\"rf-wiki__caption\">" + m.Groups[2].Value + "</span>" : "") + "</span>");
+            html = Shot.Replace(html, m =>
+                "<a class=\"rf-wiki__shot\" href=\"" + m.Groups[1].Value + "\" target=\"_blank\"><img loading=\"lazy\" src=\"" + m.Groups[1].Value + "\" alt=\"" + m.Groups[2].Value + "\" />"
+                + (m.Groups[2].Value.Length > 0 ? "<span class=\"rf-wiki__caption\">" + m.Groups[2].Value + "</span>" : "") + "</a>");
             html = Image.Replace(html, m => FileExists(m.Groups[1].Value)
                 ? m.Value.Replace("<img ", "<img loading=\"lazy\" ")
                 : "<span class=\"rf-wiki__nofile\" title=\"This picture has not been brought over from the old wiki yet\">" + m.Groups[2].Value + "</span>");

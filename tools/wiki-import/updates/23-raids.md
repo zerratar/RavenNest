@@ -11,6 +11,8 @@ Chat is told which guardian broke out, its level and the island.
 
 ## How a break works
 
+![Osric, the Hollow King, broken out on Iceheim](/imgs/wiki/break.jpg "thumb")
+
 - You can join a break as long as its guardian has more than 10% of its health left.
 - A break comes out of its gate's **portal**, which turns red, with the guardian and its horde in front of it. A break from a raid opens a portal of its own. The portal closes when the break is over.
 - Its rank and level are made for the stream's players, and capped by your stream's climb, as a gate's are (see [[Dungeons#Ranks|Ranks]]). You fight at the break's level: strong players count as a little above it, as in a gate.
@@ -20,6 +22,8 @@ Chat is told which guardian broke out, its level and the island.
 - Breaks come out on islands the stream can reach, never on [[Ravebridge]] or an island the stream has not opened.
 
 ### Havoc
+
+![A break's horde in the middle of a village](/imgs/wiki/break-village.jpg "thumb")
 
 While a break stands, it causes havoc:
 

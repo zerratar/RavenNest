@@ -11,6 +11,8 @@ Chat is told what opened, for example "A C-rank gate to the Crypt has opened (fl
 
 ## How a gate works
 
+![A gate on Iceheim, its beam reaching for the tower](/imgs/wiki/gate-portal.jpg "thumb")
+
 - You can only join a gate before it has begun. When it starts, everyone who joined is taken into it, and back to where they were when it is over.
 - A gate opens as a **portal** on one of the islands, in its floor's color (red for a red gate) and bigger the higher its rank, with a beam of light arching to its floor on the tower. The portal closes when the gate is over.
 - Players who are knocked out in a gate are sent back to where they were training, but still receive the rewards if the gate is won. A red gate is different (see below).
@@ -43,6 +45,8 @@ Strong players in a low gate count as a little above the gate's level inside it 
 
 ### Goals
 
+![A crowd in an A-rank gate to the Dungeons](/imgs/wiki/gate-inside.jpg "thumb")
+
 Each gate has a **goal**, and most goals have something extra to earn:
 
 - **Fight through** to the guardian, room by room on floors whose places have rooms.
@@ -54,6 +58,8 @@ Each gate has a **goal**, and most goals have something extra to earn:
 The extra rewards are more rolls on the gate's chest: one for a beaten race clock, up to two for a vault's chests (one for half of them), two for an escort brought out alive.
 
 ### Red gates
+
+![A red gate](/imgs/wiki/gate-red.jpg "thumb")
 
 About one gate in twelve is a **red gate**. Nobody leaves until the guardian falls: knocked out players get back up inside. Its monsters are stronger (a tenth above a plain gate's level), and its loot is one step better, with one more chest roll. If the guardian still stands after 15 minutes, the gate closes empty.
 
