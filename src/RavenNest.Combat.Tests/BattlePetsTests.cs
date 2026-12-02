@@ -337,5 +337,27 @@ namespace RavenNest.Combat.Tests
                 }
             }
         }
+            [Fact]
+        public void EveryPetHasMoreSkillsThanItsMostSlots()
+        {
+            // the owner, 2026-12-02: a Grim had 6 slots and 3 skills. A grown pet has a skill for every slot and one to spare
+            var most = BattlePets.SkillSlots(999, BattlePets.MaxStage) + 1; // Trick Training
+            foreach (var s in BattlePets.Species.Concat(BattlePets.Archetypes))
+            {
+                Assert.All(s.Skills, k => Assert.NotNull(BattlePets.GetSkill(k)));
+                Assert.Equal(s.Skills.Length, s.Skills.Distinct().Count());
+                Assert.True(s.SkillsAt(999, BattlePets.MaxStage).Count() > most, s.Id + " " + s.Skills.Length);
+                // every slot that opens comes with a skill to put in it
+                for (var stage = 0; stage <= BattlePets.MaxStage; stage++)
+                    foreach (var taming in new[] { 100, 400 })
+                    {
+                        var level = taming; // a pet can be as high as its owner's Taming
+                        Assert.True(s.SkillsAt(level, stage).Count() >= BattlePets.SkillSlots(taming, stage), s.Id + " stage " + stage + " taming " + taming);
+                    }
+                // an evolution's skill waits for the evolution, whatever the level
+                Assert.DoesNotContain(s.SkillsAt(999, 0), k => k.Stage > 0);
+                Assert.Contains(s.SkillsAt(BattlePets.EvolveLevels[0], 1), k => k.Stage == 1);
+            }
+        }
     }
 }

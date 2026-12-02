@@ -413,7 +413,7 @@
                     <li class="rf-petskill" title="@skill.Description">
                         <span class="rf-petskill__icon @PetLook.SkillClass(skill)"><i class="@PetLook.SkillIcon(skill)"></i></span>
                         <span class="rf-petskill__text">
-                            <strong>@skill.Name @if (skill.LearnLevel > 1) { <em>Level @skill.LearnLevel</em> }</strong>
+                            <strong>@skill.Name @if (skill.LearnLevel > 1) { <em>Level @skill.LearnLevel@(skill.Stage > 0 ? ", as " + s.NameAt(skill.Stage) : "")</em> }</strong>
                             <span>@PetLook.Cap(SkillLine(skill))</span>
                         </span>
                     </li>

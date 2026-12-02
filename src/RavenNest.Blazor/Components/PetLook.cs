@@ -76,6 +76,12 @@ namespace RavenNest.Blazor.Components
             ["quack"] = "fa-volume-high", ["banana-toss"] = "fa-lemon", ["barrage"] = "fa-meteor",
             ["forage"] = "fa-leaf", ["keen-nose"] = "fa-magnifying-glass", ["dig"] = "fa-gem",
             ["bamboo-snack"] = "fa-seedling", ["wool-coat"] = "fa-shield-heart", ["snowball"] = "fa-snowman", ["web"] = "fa-spider", ["honk"] = "fa-kiwi-bird",
+            // learned at the evolutions and late (2026-12-02)
+            ["shield-wall"] = "fa-shield-halved", ["ground-pound"] = "fa-hammer", ["second-chance"] = "fa-hand-holding-heart", ["sanctuary"] = "fa-place-of-worship",
+            ["rend"] = "fa-droplet", ["finishing-bite"] = "fa-tooth", ["rally"] = "fa-flag", ["daze"] = "fa-star-half-stroke",
+            ["sharp-eyes"] = "fa-binoculars", ["pack-mule"] = "fa-box", ["quaaack"] = "fa-volume-high", ["hooonk"] = "fa-kiwi-bird",
+            ["second-wind"] = "fa-wind", ["shake-it-off"] = "fa-shield", ["inferno"] = "fa-fire-flame-curved", ["blizzard"] = "fa-icicles",
+            ["miasma"] = "fa-smog", ["thunderclap"] = "fa-bolt-lightning", ["roar"] = "fa-volume-high",
         };
 
         public static string SkillIcon(PetSkill skill) =>

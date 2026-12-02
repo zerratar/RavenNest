@@ -97,7 +97,7 @@ A pet that is knocked out lies down and gets back up after 30 seconds, with no o
 
 ## Skills
 
-A pet uses its skills by itself in a fight. It learns them as it levels: its first at level 1, more later (most at level 20 or 25, and level 60). Some examples:
+A pet uses its skills by itself in a fight. It learns its own three as it levels: its first at level 1, more later (most at level 20 or 25, and level 60). Then it learns one more at each evolution and three more late, 8 in all. Its own skills, some examples:
 
 - Tanks: **Guard** (every blow meant for you lands on the pet for 5 seconds), **Harden**, **Bodyslam**. The cow has **Moo** instead of Guard.
 - Healers: **Lick Wounds** (heals the most hurt of you and your allies near), **Soothing Aura**, **Purify** (takes burn, chill, poison and bleed off an ally).
@@ -107,11 +107,25 @@ A pet uses its skills by itself in a fight. It learns them as it levels: its fir
 
 Some kinds have skills of their own, like the panda's **Bamboo Snack**, the sheep's **Wool Coat**, the spider's web and Lord Quackers' **QUACK**.
 
-A pet has 2 skill slots to begin with, 3 at Taming 100 and 4 at Taming 400, and one more for each evolution. The Beastmaster tree's **Trick Training** adds one more. `!pets slot` picks which skills it uses.
+Learned at the evolutions, one for each role:
+
+| Role | First evolution (level 30) | Second evolution (level 100) |
+|---|---|---|
+| Tank | **Shield Wall**: you and your allies near take 15% less damage for 6 seconds | **Ground Pound**: hits every enemy around it, and they turn on it for 4 seconds |
+| Healer | **Second Chance**: the most hurt of you and your allies near gets a quarter of their health back | **Sanctuary**: you and your allies near heal over 8 seconds and cannot be stunned, frozen or rooted for 4 |
+| Damage | **Rend**: a bite that makes the target bleed for 6 seconds | **Finishing Bite**: a huge hit on a target below a fifth of its health |
+| Support | **Rally**: you and your allies near deal 10% more damage for 8 seconds | **Daze**: enemies around it are stunned for 1 second and deal 10% less damage for 5 |
+| Gatherer | **Sharp Eyes**: another 10% better chance at rare drops | **Pack Mule**: another 5% chance of one more resource |
+
+Lord Quackers learns **QUAAACK** at the second evolution instead, and the goose **HOOONK**. You will know when it happens.
+
+Learned late by every pet: **Second Wind** at level 200 (below half health it gets 15% of its health back), **Shake It Off** at level 300 (below half health: 30% less damage taken for 6 seconds and a tenth of its health back) and a burst of its element at level 400: **Inferno** (fire), **Blizzard** (ice), **Miasma** (poison), **Thunderclap** (lightning) or **Roar** (no element).
+
+A pet has 2 skill slots to begin with, 3 at Taming 100 and 4 at Taming 400, and one more for each evolution. The Beastmaster tree's **Trick Training** adds one more, 7 at most. A new skill goes into a free slot by itself; with 8 skills and 7 slots at most, `!pets slot` picks which ones a grown pet uses.
 
 ## Evolving
 
-A pet evolves twice. Each evolution gives it a new look and name, makes its numbers stronger (15% at the first, 30% at the second) and gives it one more skill slot. A woken pet item keeps its own look and grows a little bigger instead.
+A pet evolves twice. Each evolution gives it a new look and name, makes its numbers stronger (15% at the first, 30% at the second), gives it one more skill slot and teaches it a new skill to put in it. A woken pet item keeps its own look and grows a little bigger instead.
 
 | Evolution | Pet level | Taming level | Raw gems |
 |---|---|---|---|

@@ -368,14 +368,85 @@ namespace RavenNest.Combat
         }
 
         /// <summary>One stand-in species per role until the real species exist (they wait for the models).</summary>
-        public static readonly IReadOnlyList<PetSpecies> Archetypes = new[]
+        public static readonly IReadOnlyList<PetSpecies> Archetypes = WithLaterSkills(new[]
         {
             new PetSpecies { Id = "archetype-tank", StageNames = new[] { "Tank pet", "Tank pet II", "Tank pet III" }, Role = PetRole.Tank, Stats = RoleStats(PetRole.Tank), Skills = new[] { "guard", "harden", "bodyslam" } },
             new PetSpecies { Id = "archetype-healer", StageNames = new[] { "Healer pet", "Healer pet II", "Healer pet III" }, Role = PetRole.Healer, Element = Element.Ice, ElementShare = 0.5, Stats = RoleStats(PetRole.Healer), Skills = new[] { "lick-wounds", "soothing-aura", "purify" } },
             new PetSpecies { Id = "archetype-damage", StageNames = new[] { "Damage pet", "Damage pet II", "Damage pet III" }, Role = PetRole.Damage, Element = Element.Fire, ElementShare = 0.5, Stats = RoleStats(PetRole.Damage), Skills = new[] { "pounce", "frenzy", "fire-breath" } },
             new PetSpecies { Id = "archetype-support", StageNames = new[] { "Support pet", "Support pet II", "Support pet III" }, Role = PetRole.Support, Element = Element.Lightning, ElementShare = 0.4, Stats = RoleStats(PetRole.Support), Skills = new[] { "howl", "hex", "lick-wounds" } },
             new PetSpecies { Id = "archetype-gatherer", StageNames = new[] { "Gatherer pet", "Gatherer pet II", "Gatherer pet III" }, Role = PetRole.Gatherer, Stats = RoleStats(PetRole.Gatherer), Skills = new[] { "forage", "keen-nose", "dig" } },
-        };
+        });
+
+        // ---------------------------------------------------------------- the later skills
+
+        /// <summary>
+        ///     The pet levels of the three skills every pet learns late, after its own three (the owner, 2026-12-02: a
+        ///     Grim had 6 slots and 3 skills). With the two from its evolutions a pet ends with 8 skills for at most 7
+        ///     slots, so a grown pet picks its set.
+        /// </summary>
+        public static readonly int[] LateSkillLevels = { 200, 300, 400 };
+
+        /// <summary>The role's skill learned at the first evolution (pet level 30).</summary>
+        public static string FirstEvolutionSkill(PetRole role)
+        {
+            switch (role)
+            {
+                case PetRole.Tank: return "shield-wall";
+                case PetRole.Healer: return "second-chance";
+                case PetRole.Support: return "rally";
+                case PetRole.Gatherer: return "sharp-eyes";
+                default: return "rend";
+            }
+        }
+
+        /// <summary>The role's skill learned at the second evolution (pet level 100); a few species have their own.</summary>
+        public static string SecondEvolutionSkill(PetSpecies species)
+        {
+            switch (species.Id)
+            {
+                case "lord-quackers": return "quaaack";
+                case "goose": return "hooonk";
+            }
+            switch (species.Role)
+            {
+                case PetRole.Tank: return "ground-pound";
+                case PetRole.Healer: return "sanctuary";
+                case PetRole.Support: return "daze";
+                case PetRole.Gatherer: return "pack-mule";
+                default: return "finishing-bite";
+            }
+        }
+
+        /// <summary>The burst of the pet's element, learned at pet level 400.</summary>
+        public static string BurstSkill(Element element)
+        {
+            switch (element)
+            {
+                case Element.Fire: return "inferno";
+                case Element.Ice: return "blizzard";
+                case Element.Poison: return "miasma";
+                case Element.Lightning: return "thunderclap";
+                default: return "roar";
+            }
+        }
+
+        /// <summary>
+        ///     A species' skills with the later ones after its own: one at each evolution, then Second Wind, Shake It Off
+        ///     and its element's burst. One it has already is not added twice.
+        /// </summary>
+        public static string[] LaterSkills(PetSpecies species)
+        {
+            var list = new List<string>(species.Skills ?? Array.Empty<string>());
+            foreach (var id in new[] { FirstEvolutionSkill(species.Role), SecondEvolutionSkill(species), "second-wind", "shake-it-off", BurstSkill(species.Element) })
+                if (!list.Contains(id)) list.Add(id);
+            return list.ToArray();
+        }
+
+        private static PetSpecies[] WithLaterSkills(PetSpecies[] list)
+        {
+            foreach (var s in list) s.Skills = LaterSkills(s);
+            return list;
+        }
 
         // ---------------------------------------------------------------- the skills
 
@@ -512,6 +583,66 @@ namespace RavenNest.Combat
             Add(new PetSkill { Id = "honk", Name = "HONK", Role = PetRole.Damage, LearnLevel = 1,
                 Description = "HONK. A peck, and the target is so rattled that it deals 15% less damage for 5 s.",
                 Active = Active(14, SkillTargeting.Target, SkillUse.InFight, E(SkillEffectKind.Damage, 1.0), E(SkillEffectKind.DamageDealt, -0.15, 5)) });
+
+            // learned at the evolutions (the owner, 2026-12-02: evolving gave a slot and nothing to put in it), one per
+            // role at each, and a few species' own
+            Add(new PetSkill { Id = "shield-wall", Name = "Shield Wall", Role = PetRole.Tank, LearnLevel = EvolveLevels[0], Stage = 1,
+                Description = "Plants itself in front of its owner and allies near: they take 15% less damage for 6 s.",
+                Active = Area(24, SkillTargeting.Allies, SkillUse.InFight, 5, 6, E(SkillEffectKind.DamageTaken, -0.15, 6)) });
+            Add(new PetSkill { Id = "ground-pound", Name = "Ground Pound", Role = PetRole.Tank, LearnLevel = EvolveLevels[1], Stage = 2,
+                Description = "Pounds the ground: every enemy around it is hit and turns on it for 4 s.",
+                Active = Area(20, SkillTargeting.Around, SkillUse.InFight, 6, 5, E(SkillEffectKind.Damage, 1.0), E(SkillEffectKind.Taunt, 0, 4)) });
+            Add(new PetSkill { Id = "second-chance", Name = "Second Chance", Role = PetRole.Healer, LearnLevel = EvolveLevels[0], Stage = 1,
+                Description = "Gives the most hurt of its owner and allies near a quarter of their health back.",
+                Active = Active(40, SkillTargeting.LowestAlly, SkillUse.AllyHurt, E(SkillEffectKind.HealPercent, 0.25)) });
+            Add(new PetSkill { Id = "sanctuary", Name = "Sanctuary", Role = PetRole.Healer, LearnLevel = EvolveLevels[1], Stage = 2,
+                Description = "Its owner and allies near heal over 8 s and cannot be stunned, frozen or rooted for 4 s.",
+                Active = Area(30, SkillTargeting.Allies, SkillUse.AllyHurt, 5, 6, E(SkillEffectKind.HealOverTime, 2.0, 8), E(SkillEffectKind.CrowdControlImmunity, 0, 4)) });
+            Add(new PetSkill { Id = "rend", Name = "Rend", Role = PetRole.Damage, LearnLevel = EvolveLevels[0], Stage = 1,
+                Description = "Tears into the target, and it bleeds for 6 s.",
+                Active = Active(14, SkillTargeting.Target, SkillUse.InFight, E(SkillEffectKind.Damage, 0.8), E(SkillEffectKind.DamageOverTime, 1.2, 6)) });
+            Add(new PetSkill { Id = "finishing-bite", Name = "Finishing Bite", Role = PetRole.Damage, LearnLevel = EvolveLevels[1], Stage = 2,
+                Description = "A huge hit on a target below a fifth of its health.",
+                Active = Active(15, SkillTargeting.Target, SkillUse.TargetLow, E(SkillEffectKind.Damage, 3.0)) });
+            Add(new PetSkill { Id = "rally", Name = "Rally", Role = PetRole.Support, LearnLevel = EvolveLevels[0], Stage = 1,
+                Description = "Its owner and allies near deal 10% more damage for 8 s.",
+                Active = Area(24, SkillTargeting.Allies, SkillUse.InFight, 5, 8, E(SkillEffectKind.DamageDealt, 0.10, 8)) });
+            Add(new PetSkill { Id = "daze", Name = "Daze", Role = PetRole.Support, LearnLevel = EvolveLevels[1], Stage = 2,
+                Description = "Enemies around it are stunned for 1 s and deal 10% less damage for 5 s.",
+                Active = Area(25, SkillTargeting.Around, SkillUse.InFight, 5, 5, E(SkillEffectKind.Stun, 0, 1), E(SkillEffectKind.DamageDealt, -0.10, 5)) });
+            Add(new PetSkill { Id = "sharp-eyes", Name = "Sharp Eyes", Role = PetRole.Gatherer, LearnLevel = EvolveLevels[0], Stage = 1,
+                Description = "Another 10% better chance at rare drops while gathering.", Gather = PetGatherBonus.RareDrop, GatherAmount = 0.10 });
+            Add(new PetSkill { Id = "pack-mule", Name = "Pack Mule", Role = PetRole.Gatherer, LearnLevel = EvolveLevels[1], Stage = 2,
+                Description = "Carries a little extra: another 5% chance of one more resource per gather.", Gather = PetGatherBonus.ExtraResource, GatherAmount = 0.05 });
+            Add(new PetSkill { Id = "quaaack", Name = "QUAAACK", Role = PetRole.Damage, LearnLevel = EvolveLevels[1], Stage = 2,
+                Description = "QUAAACK. Every enemy near is stunned for 2 s and takes 10% more damage for 6 s, from deep, lasting confusion.",
+                Active = Area(30, SkillTargeting.Around, SkillUse.InFight, 8, 7, E(SkillEffectKind.Stun, 0, 2), E(SkillEffectKind.DamageTaken, 0.10, 6)) });
+            Add(new PetSkill { Id = "hooonk", Name = "HOOONK", Role = PetRole.Damage, LearnLevel = EvolveLevels[1], Stage = 2,
+                Description = "HOOONK. It charges at everything near, wings out. They are hit and deal 20% less damage for 6 s.",
+                Active = Area(22, SkillTargeting.Around, SkillUse.InFight, 6, 6, E(SkillEffectKind.Damage, 1.2), E(SkillEffectKind.DamageDealt, -0.20, 6)) });
+
+            // learned late by every pet (LateSkillLevels): a heal for itself, a moment of toughness, and its element's burst
+            Add(new PetSkill { Id = "second-wind", Name = "Second Wind", Role = PetRole.Damage, LearnLevel = LateSkillLevels[0],
+                Description = "Below half health it catches its breath and gets 15% of its health back.",
+                Active = Active(50, SkillTargeting.Self, SkillUse.SelfHurt, E(SkillEffectKind.HealPercent, 0.15)) });
+            Add(new PetSkill { Id = "shake-it-off", Name = "Shake It Off", Role = PetRole.Tank, LearnLevel = LateSkillLevels[1],
+                Description = "Below half health it shakes off the blows: 30% less damage taken for 6 s and a tenth of its health back.",
+                Active = Active(40, SkillTargeting.Self, SkillUse.SelfHurt, E(SkillEffectKind.DamageTaken, -0.3, 6), E(SkillEffectKind.HealPercent, 0.10)) });
+            Add(new PetSkill { Id = "inferno", Name = "Inferno", Role = PetRole.Damage, LearnLevel = LateSkillLevels[2],
+                Description = "Bursts into flame: every enemy around it is hit and burns.",
+                Active = Area(24, SkillTargeting.Around, SkillUse.InFight, 6, 5, E(SkillEffectKind.Damage, 1.2, 0, Element.Fire), E(SkillEffectKind.DamageOverTime, 1.0, 4, Element.Fire)) });
+            Add(new PetSkill { Id = "blizzard", Name = "Blizzard", Role = PetRole.Damage, LearnLevel = LateSkillLevels[2],
+                Description = "A burst of snow and ice: every enemy around it is hit, and the cold may slow them.",
+                Active = Area(24, SkillTargeting.Around, SkillUse.InFight, 6, 5, E(SkillEffectKind.Damage, 1.6, 0, Element.Ice)) });
+            Add(new PetSkill { Id = "miasma", Name = "Miasma", Role = PetRole.Damage, LearnLevel = LateSkillLevels[2],
+                Description = "A poison cloud around it: every enemy near is poisoned for 6 s.",
+                Active = Area(24, SkillTargeting.Around, SkillUse.InFight, 6, 5, E(SkillEffectKind.Damage, 0.6, 0, Element.Poison), E(SkillEffectKind.DamageOverTime, 1.6, 6, Element.Poison)) });
+            Add(new PetSkill { Id = "thunderclap", Name = "Thunderclap", Role = PetRole.Damage, LearnLevel = LateSkillLevels[2],
+                Description = "A clap of thunder on the target that jumps to the enemies near it.",
+                Active = Area(24, SkillTargeting.Chain, SkillUse.InFight, 6, 6, E(SkillEffectKind.Damage, 1.6, 0, Element.Lightning)) });
+            Add(new PetSkill { Id = "roar", Name = "Roar", Role = PetRole.Damage, LearnLevel = LateSkillLevels[2],
+                Description = "A mighty roar: every enemy around it is hit and deals 10% less damage for 6 s.",
+                Active = Area(24, SkillTargeting.Around, SkillUse.InFight, 6, 5, E(SkillEffectKind.Damage, 1.2), E(SkillEffectKind.DamageDealt, -0.10, 6)) });
         }
     }
 }

@@ -430,6 +430,8 @@ namespace RavenNest.Combat
             Treats("metalon", "Raw Meat");
             foreach (var dragon in new[] { "red-dragon", "blue-dragon", "white-dragon", "green-dragon", "purple-dragon" }) Treats(dragon, "Steak", "Raw Meat");
             Treats("lord-quackers", "Bread", "Banana Bread"); // one feeds ducks bread
+            // every species learns more after its own three: at each evolution and late (BattlePets.LaterSkills)
+            foreach (var s in list) s.Skills = LaterSkills(s);
             return list;
         }
     }

@@ -432,7 +432,7 @@ namespace RavenNest.Blazor.Services.Knowledge
                 if (skills.Count > 0)
                 {
                     text += "\n\nSkills: " + string.Join("; ", skills.Select(x =>
-                        x.Name + (x.LearnLevel > 1 ? " (level " + x.LearnLevel + ")" : "") + ": " + (x.Description ?? "").Trim().TrimEnd('.'))) + ".";
+                        x.Name + (x.LearnLevel > 1 ? " (level " + x.LearnLevel + (x.Stage > 0 ? ", learned when it evolves into " + species.NameAt(x.Stage) : "") + ")" : "") + ": " + (x.Description ?? "").Trim().TrimEnd('.'))) + ".";
                 }
 
                 text += "\n\nHow to get it: " + HowToGet(species, petItems);
