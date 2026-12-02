@@ -65,6 +65,42 @@ The table only shows the columns some row has, so a table of food has no armor c
 
 The skill is cooking, crafting or alchemy; `levels` and `name` narrow it down.
 
+## Skill trees
+
+`{{tree:Bulwark}}` lists a tree's talents: when each opens, how many ranks and points, what it does and what it needs. The trees are Bulwark, Restoration, Might, Precision, Marksman, Elements, Vitality, Hunter, Beastmaster, Gathering and Artisan.
+
+{{tree:Vitality}}
+
+`[[Talent:Iron Skin]]` names a talent in a sentence with a hover card: [[Talent:Iron Skin]].
+
+## Battle pets
+
+`{{pet:Bunny}}` is a battle pet's card (any of its names works):
+
+{{pet:Bunny}}
+
+`{{pets:tameable}}` lists the pets you can tame (or `companions`, `starters`, `all`), and `[[Pet:Bunny]]` names one in a sentence: [[Pet:Bunny]].
+
+## Gems
+
+`{{gem:Ruby}}` shows what a gem does at every tier in a weapon, in armor and in jewelry:
+
+{{gem:Ruby}}
+
+## Highscores
+
+`{{highscore:Healing|5}}` shows the top players of a skill right now:
+
+{{highscore:Healing|5}}
+
+## The game's numbers
+
+`{{value:autojoin.dungeon}}` shows one of the game's numbers: a dungeon costs {{value:autojoin.dungeon}} to auto join and a raid {{value:autojoin.raid}}; resting automatically costs {{value:autorest.cost}}. The names are autojoin.dungeon, autojoin.raid, autorest.cost, gems.combine, skilltrees.tiers and rookery.stable; more can be added.
+
+`{{table:autojoin}}` shows the auto join perks by Patreon tier:
+
+{{table:autojoin}}
+
 ## Showing a block without filling it
 
 Put it in code, between backticks, as this page does: `` `{{item:Rune Sword}}` ``.

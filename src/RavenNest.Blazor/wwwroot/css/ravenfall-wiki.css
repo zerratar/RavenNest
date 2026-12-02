@@ -1183,3 +1183,105 @@
 .rf-wikiblock__table td {
     vertical-align: middle !important;
 }
+
+/* ---- The editor's toolbar, item search and checks (WikiView.RenderEdit, rf-wiki-editor.js) ------------------- */
+.rf-wiki__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+    margin: 0 0 0.4rem;
+}
+
+.rf-wiki__toolbar > button,
+.rf-wiki__itemhits button {
+    min-width: 2.2rem;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid var(--rf-line-strong);
+    border-radius: var(--rf-radius-sm);
+    background: var(--rf-surface-2);
+    color: var(--rf-ink);
+    font: inherit;
+    font-size: var(--rf-size-small);
+    cursor: pointer;
+}
+
+.rf-wiki__toolbar > button:hover,
+.rf-wiki__itemhits button:hover {
+    border-color: var(--rf-line-gold);
+    color: var(--rf-gold);
+}
+
+.rf-wiki__itemsearch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-left: auto;
+    color: var(--rf-ink-muted);
+}
+
+.rf-wiki__itemsearch input {
+    width: 14rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: var(--rf-radius-sm);
+    border: 1px solid var(--rf-line-strong);
+    background: var(--rf-surface-2);
+    color: var(--rf-ink);
+    font: inherit;
+    font-size: var(--rf-size-small);
+}
+
+.rf-wiki__itemhits {
+    list-style: none;
+    margin: 0 0 0.5rem;
+    padding: 0.4rem;
+    border: 1px solid var(--rf-line);
+    border-radius: var(--rf-radius-sm);
+    background: var(--rf-surface-2);
+    font-size: var(--rf-size-small);
+}
+
+.rf-wiki__itemhits li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.15rem 0;
+}
+
+.rf-wiki__itemhits li > span {
+    flex: 1;
+    font-weight: 700;
+}
+
+.rf-wiki__checks {
+    list-style: none;
+    margin: 0 0 var(--rf-space-3);
+    padding: var(--rf-space-2) var(--rf-space-3);
+    border: 1px solid var(--rf-warn);
+    border-radius: var(--rf-radius-sm);
+    background: var(--rf-warn-wash);
+    font-size: var(--rf-size-small);
+}
+
+/* the game-data blocks (WikiBlocks.Game.cs) */
+.rf-wikiblock__tag {
+    display: inline-block;
+    margin-left: 0.3rem;
+    padding: 0 0.4rem;
+    border: 1px solid var(--rf-line-gold);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--rf-gold);
+    white-space: nowrap;
+}
+
+.rf-wikiitemlink__wrap {
+    max-width: 22rem;
+    white-space: normal;
+}
+
+.rf-wikiblock__highscore {
+    margin: 0 0 0.3rem;
+    padding-left: 1.6rem;
+}

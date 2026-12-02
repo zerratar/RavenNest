@@ -27,6 +27,7 @@ summary: The menu links the new pages: Quests, Taming, Skill trees, Gems, Battle
 ****Other skills%23Slayer|Slayer
 ****Other skills%23Sailing|Sailing
 ****Enchanting
+****Other skills%23The Rookery|Rookery
 ****Taming
 ***Skill trees|Skill Trees
 **Items

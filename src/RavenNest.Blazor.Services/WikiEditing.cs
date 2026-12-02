@@ -293,6 +293,40 @@ namespace RavenNest.Blazor.Services
             }
         }
 
+        // ---- checks before saving ------------------------------------------------------------------------------
+
+        private static readonly Regex PageLink = new(@"(`[^`\n]*`)|\[\[(?!\s*Item\s*:)([^\[\]|#]*)(?:#[^\[\]|]*)?(?:\|[^\[\]]*)?\]\]|\]\(/wiki/([^)#\s""]+)", RegexOptions.Compiled);
+        private static readonly Regex British = new(@"\b(armour|defence|colour|favourite|cancelled|levelling|centre|grey|behaviour|honour)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        /// <summary>
+        ///     What a writer should look at before saving (shown with the preview, never blocking): item names no item has,
+        ///     links to pages that do not exist, long dashes, British spellings.
+        /// </summary>
+        public IReadOnlyList<string> Check(string markdown)
+        {
+            var notes = new List<string>();
+            if (string.IsNullOrWhiteSpace(markdown)) return notes;
+            foreach (var name in blocks.UnknownItems(markdown))
+                notes.Add("No item is called \"" + name + "\".");
+            var missing = new List<string>();
+            foreach (Match m in PageLink.Matches(markdown))
+            {
+                if (m.Groups[1].Success) continue;
+                var target = (m.Groups[2].Success ? m.Groups[2].Value : Uri.UnescapeDataString(m.Groups[3].Value)).Trim().TrimStart(':');
+                if (target.Length == 0 || target.StartsWith("Special:", StringComparison.OrdinalIgnoreCase)) continue;
+                if (Find(target, out _, out _) == null && !missing.Contains(target)) missing.Add(target);
+            }
+            foreach (var t in missing) notes.Add("There is no page called \"" + t.Replace('_', ' ') + "\" yet.");
+            if (markdown.IndexOf('\u2014') >= 0 || markdown.IndexOf('\u2013') >= 0)
+                notes.Add("The text has long dashes; the wiki uses plain hyphens, commas or a new sentence.");
+            var words = British.Matches(markdown).Select(m => m.Value.ToLowerInvariant()).Distinct().ToList();
+            if (words.Count > 0) notes.Add("British spelling: " + string.Join(", ", words) + " (the wiki writes armor, defense, color, gray...).");
+            return notes;
+        }
+
+        /// <summary>Items for the editor's "insert an item".</summary>
+        public IReadOnlyList<RavenNest.Models.Item> SearchItems(string query) => blocks.SearchItems(query, 8);
+
         // ---- review ----------------------------------------------------------------------------------------------
 
         /// <summary>Every edit waiting for review, oldest first.</summary>

@@ -26,11 +26,9 @@ Alchemy levels earn skill points too: in the **Artisan** tree, Thrifty now and t
 
 ## Resources
 
-| Level Req | Picture | Item | Price | Ingredients | Ingredient In |
-|---|---|---|---|---|---|
-| 20 | ![String](/imgs/items/string.png) | String | 21 | [Hemp](/wiki/Resources#gathering) | [Tomes](#potions-and-tomes), [Rope and Sailcloth](/wiki/Crafting#other-materials) |
-| 30 | ![Wood Pulp](/imgs/items/wood-pulp.png) | Wood Pulp | 31 | [Logs](/wiki/Woodcutting) | Paper |
-| 40 | ![Paper](/imgs/items/paper.png) | Paper | 64 | [Resin](/wiki/Resources#gathering), Wood Pulp | [Tomes](#potions-and-tomes) |
+{{items:type=alchemy|levels=2-999}}
+
+String goes into the [tomes](#potions-and-tomes) and into [Rope and Sailcloth](/wiki/Crafting#other-materials), Wood Pulp into Paper, and Paper into the [tomes](#potions-and-tomes).
 
 Vials for potions are made with [Crafting](/wiki/Crafting#other-materials) (level 20, from Sand and Coal), not Alchemy.
 
@@ -38,41 +36,36 @@ Vials for potions are made with [Crafting](/wiki/Crafting#other-materials) (leve
 
 Some alchemy items are obtained as [Raid](/wiki/Raids) and [Dungeon](/wiki/Dungeons) rewards only, and can be used for teleportation.
 
-| Picture | Item | Ingredient In |
-|---|---|---|
-| ![Hearthstone](/imgs/items/hearthstone.png) | Hearthstone | Tome of Home |
-| ![Wanderers Gem](/imgs/items/wanderers-gem.png) | Wanderers Gem | Tome of Away |
-| ![Iron Emblem](/imgs/items/iron-emblem.png) | Iron Emblem | Tome of Ironhill |
-| ![Kyo Crystal](/imgs/items/kyo-crystal.png) | Kyo Crystal | Tome of Kyo |
-| ![Heim Rune](/imgs/items/heim-rune.png) | Heim Rune | Tome of Heim |
-| ![Atrias Feather](/imgs/items/atrias-feather.png) | Atrias Feather | Tome of Atria |
-| ![Eldaras Mark](/imgs/items/eldaras-mark.png) | Eldaras Mark | Tome of Eldara |
-| ![Realmstone](/imgs/items/realmstone.png) | Realmstone | Tome of Teleportation |
+{{items:type=alchemy|levels=1}}
+
+Each one goes into one tome: the Hearthstone into the Tome of Home, the Wanderers Gem into the Tome of Away, the Iron Emblem into the Tome of Ironhill, the Kyo Crystal into the Tome of Kyo, the Heim Rune into the Tome of Heim, the Atrias Feather into the Tome of Atria, the Eldaras Mark into the Tome of Eldara and the Realmstone into the Tome of Teleportation.
 
 ## Potions and tomes
 
-| Level Req | Picture | Item | Effects | Price | Ingredients |
-|---|---|---|---|---|---|
-| 10 | ![Health Potion](/imgs/items/health-potion.png) | Health Potion | Heals 15% of your maximum health at once. | 48 | [Yarrow](/wiki/Resources#gathering), [Vial](/wiki/Crafting#other-materials) |
-| 30 | ![Regen Potion](/imgs/items/regen-potion.png) | Regen Potion | Heals 25% of your maximum health over 15 seconds. | 79 | [Comfrey](/wiki/Resources#gathering), [Vial](/wiki/Crafting#other-materials) |
-| 50 | ![Defense Potion](/imgs/items/defense-potion.png) | Defense Potion | +20% Defense for 2 minutes. | 100 | [Sage](/wiki/Resources#gathering), [Vial](/wiki/Crafting#other-materials) |
-| 70 | ![Strength Potion](/imgs/items/strength-potion.png) | Strength Potion | +20% Strength for 2 minutes. | 121 | [Lavender](/wiki/Resources#gathering), [Vial](/wiki/Crafting#other-materials) |
-| 80 | ![Magic Potion](/imgs/items/magic-potion.png) | Magic Potion | +20% Magic Power for 2 minutes. | 142 | [Elderflower](/wiki/Resources#gathering), [Vial](/wiki/Crafting#other-materials) |
-| 80 | ![Tome of Home](/imgs/items/tome-of-home.png) | Tome of Home | Teleports you to Home. | 90 | Hearthstone, String, Paper |
-| 100 | ![Ranged Potion](/imgs/items/ranged-potion.png) | Ranged Potion | +20% Ranged Power for 2 minutes. | 163 | [Valerian](/wiki/Resources#gathering), [Vial](/wiki/Crafting#other-materials) |
-| 120 | ![Healing Potion](/imgs/items/healing-potion.png) | Healing Potion | +20% Healing Power for 2 minutes. | 184 | [Chamomile](/wiki/Resources#gathering), [Vial](/wiki/Crafting#other-materials) |
-| 150 | ![Tome of Away](/imgs/items/tome-of-away.png) | Tome of Away | Teleports you to Away. | 157 | Wanderers Gem, String, Paper |
-| 160 | ![Great Health Potion](/imgs/items/great-health-potion.png) | Great Health Potion | Heals 40% of your maximum health at once. | 226 | [Red Clover](/wiki/Resources#gathering), [Vial](/wiki/Crafting#other-materials) |
-| 200 | ![Great Defense Potion](/imgs/items/great-defense-potion.png) | Great Defense Potion | +40% Defense for 10 minutes. | 279 | [Mugwort](/wiki/Resources#gathering), [Vial](/wiki/Crafting#other-materials) |
-| 220 | ![Tome of Ironhill](/imgs/items/tome-of-ironhill.png) | Tome of Ironhill | Teleports you to Ironhill. | 231 | Iron Emblem, String, Paper |
-| 240 | ![Great Strength Potion](/imgs/items/great-strength-potion.png) | Great Strength Potion | +40% Strength for 10 minutes. | 331 | [Goldenrod](/wiki/Resources#gathering), [Vial](/wiki/Crafting#other-materials) |
-| 280 | ![Great Magic Potion](/imgs/items/great-magic-potion.png) | Great Magic Potion | +40% Magic Power for 10 minutes. | 384 | [Wormwood](/wiki/Resources#gathering), [Vial](/wiki/Crafting#other-materials) |
-| 290 | ![Tome of Kyo](/imgs/items/tome-of-kyo.png) | Tome of Kyo | Teleports you to Kyo. | 304 | Kyo Crystal, String, Paper |
-| 360 | ![Great Ranged Potion](/imgs/items/great-ranged-potion.png) | Great Ranged Potion | +40% Ranged Power for 10 minutes. | 457 | [Skullcap](/wiki/Resources#gathering), [Vial](/wiki/Crafting#other-materials) |
-| 360 | ![Tome of Heim](/imgs/items/tome-of-heim.png) | Tome of Heim | Teleports you to Heim. | 378 | Heim Rune, String, Paper |
-| 400 | ![Great Healing Potion](/imgs/items/great-healing-potion.png) | Great Healing Potion | +40% Healing Power for 10 minutes. | 562 | [Lemon Balm](/wiki/Resources#gathering), [Vial](/wiki/Crafting#other-materials) |
-| 430 | ![Tome of Atria](/imgs/items/tome-of-atria.png) | Tome of Atria | Teleports you to Atria. | 451 | Atrias Feather, String, Paper |
-| 500 | ![Tome of Eldara](/imgs/items/tome-of-eldara.png) | Tome of Eldara | Teleports you to Eldara. | 525 | Eldaras Mark, String, Paper |
-| 700 | ![Tome of Teleportation](/imgs/items/tome-of-teleportation.png) | Tome of Teleportation | Teleports you to the island you choose. | 735 | Realmstone, String, Paper |
+### Potions
+
+{{recipes:alchemy|name=potion}}
+
+| Potion | Effects |
+|---|---|
+| Health Potion | Heals 15% of your maximum health at once. |
+| Regen Potion | Heals 25% of your maximum health over 15 seconds. |
+| Defense Potion | +20% Defense for 2 minutes. |
+| Strength Potion | +20% Strength for 2 minutes. |
+| Magic Potion | +20% Magic Power for 2 minutes. |
+| Ranged Potion | +20% Ranged Power for 2 minutes. |
+| Healing Potion | +20% Healing Power for 2 minutes. |
+| Great Health Potion | Heals 40% of your maximum health at once. |
+| Great Defense Potion | +40% Defense for 10 minutes. |
+| Great Strength Potion | +40% Strength for 10 minutes. |
+| Great Magic Potion | +40% Magic Power for 10 minutes. |
+| Great Ranged Potion | +40% Ranged Power for 10 minutes. |
+| Great Healing Potion | +40% Healing Power for 10 minutes. |
+
+### Tomes
+
+{{recipes:alchemy|name=tome}}
+
+Each tome teleports you to the island in its name (Home, Away, Ironhill, Kyo, Heim, Atria or Eldara); the Tome of Teleportation takes you to the island you choose.
 
 See also: [[Resources#gathering|Gathering]], [[Cooking]]

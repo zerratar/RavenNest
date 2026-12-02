@@ -177,7 +177,7 @@ namespace RavenNest.Blazor.Services
         {
             // a data block reads as its argument ("{{item:Rune Sword}}" as "Rune Sword"), an item link as its text
             var t = Regex.Replace(markdown, @"\{\{\s*[a-zA-Z]+\s*:([^{}|\n]*)[^{}\n]*\}\}", "$1");
-            t = Regex.Replace(t, @"\[\[\s*Item\s*:([^\]|\n]+)(?:\|([^\]\n]+))?\]\]", m => m.Groups[2].Success ? m.Groups[2].Value : m.Groups[1].Value);
+            t = Regex.Replace(t, @"\[\[\s*(?:Item|Talent|Pet)\s*:([^\]|\n]+)(?:\|([^\]\n]+))?\]\]", m => m.Groups[2].Success ? m.Groups[2].Value : m.Groups[1].Value);
             t = Regex.Replace(t, @"!\[[^\]]*\]\([^)]*\)", " ");
             t = Regex.Replace(t, @"\[([^\]]*)\]\([^)]*\)", "$1");
             t = Regex.Replace(t, @"[*_`#>|]+|^:\s+|^-{3,}$", " ", RegexOptions.Multiline);

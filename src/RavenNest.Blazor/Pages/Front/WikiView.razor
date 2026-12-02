@@ -19,6 +19,7 @@
 @inject WikiService Wiki_
 @inject AuthService AuthService
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <div class="top-section">
     <div class="hero-text">
@@ -295,6 +296,8 @@
     private string editTitle, editText, editSummary, editCategories;
     private Guid? editBase;
     private string preview;
+    private string itemQuery;
+    private IReadOnlyList<string> checks = Array.Empty<string>();
     private bool saving;
     private string message;
     private bool messageBad;
@@ -401,6 +404,8 @@
             editKey = key;
             message = null;
             preview = null;
+            itemQuery = null;
+            checks = Array.Empty<string>();
             var current = Wiki_.Current(shown);
             editText = current?.Markdown ?? "";
             editBase = current?.Id;
@@ -785,10 +790,50 @@
                     <input type="text" maxlength="100" @bind="editTitle" placeholder="The page's name, like Fishing or Tower floors" />
                 </label>
             }
+            @* the toolbar works on the selection in the text (rf-wiki-editor.js); the item search puts live data in *@
+            <div class="rf-wiki__toolbar" role="toolbar" aria-label="Formatting">
+                <button type="button" title="Bold" @onclick='() => Js("wrap", "**", "**", "bold text")'><b>B</b></button>
+                <button type="button" title="Italic" @onclick='() => Js("wrap", "*", "*", "italic text")'><i>I</i></button>
+                <button type="button" title="Heading" @onclick='() => Js("lines", "## ")'>H</button>
+                <button type="button" title="Smaller heading" @onclick='() => Js("lines", "### ")'>H3</button>
+                <button type="button" title="Link to a page" @onclick='() => Js("wrap", "[[", "]]", "Page name")'><i class="fa-solid fa-link" aria-hidden="true"></i></button>
+                <button type="button" title="List" @onclick='() => Js("lines", "- ")'><i class="fa-solid fa-list-ul" aria-hidden="true"></i></button>
+                <button type="button" title="Command and what it does" @onclick='() => Js("insert", "`!command`\n:   What it does.")'>!cmd</button>
+                <button type="button" title="Table" @onclick='() => Js("insert", "| Column | Column |\n|---|---|\n| | |")'><i class="fa-solid fa-table" aria-hidden="true"></i></button>
+                <button type="button" title="Picture beside the text" @onclick='() => Js("insert", "![Caption](/imgs/items/item-name.png \"thumb\")")'><i class="fa-solid fa-image" aria-hidden="true"></i></button>
+                <button type="button" title="A table of items from the game" @onclick='() => Js("insert", "{{items:type=bow}}")'>{{items}}</button>
+                <label class="rf-wiki__itemsearch">
+                    <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+                    <input type="search" placeholder="Insert an item..." aria-label="Insert an item" @bind="itemQuery" @bind:event="oninput" />
+                </label>
+            </div>
+            @if (Wiki_.SearchItems(itemQuery) is var found && found.Count > 0)
+            {
+                <ul class="rf-wiki__itemhits">
+                    @foreach (var item in found)
+                    {
+                        <li>
+                            <span>@item.Name</span>
+                            <button type="button" title="Its card on a line of its own" @onclick='() => Js("insert", "{{item:" + item.Name + "}}")'>Card</button>
+                            <button type="button" title="Its name with a hover card, in the sentence" @onclick='() => Js("inline", "[[Item:" + item.Name + "]]")'>In text</button>
+                            <button type="button" title="What the vendor pays" @onclick='() => Js("inline", "{{price:" + item.Name + "}}")'>Price</button>
+                        </li>
+                    }
+                </ul>
+            }
             <label class="rf-wiki__field">
                 <span>Text</span>
-                <textarea class="rf-wiki__text" rows="24" spellcheck="true" @bind="editText"></textarea>
+                <textarea id="rf-wiki-text" class="rf-wiki__text" rows="24" spellcheck="true" @bind="editText"></textarea>
             </label>
+            @if (checks.Count > 0)
+            {
+                <ul class="rf-wiki__checks" role="status">
+                    @foreach (var note in checks)
+                    {
+                        <li><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> @note</li>
+                    }
+                </ul>
+            }
             <details class="rf-wiki__help">
                 <summary>How to write a page</summary>
                 <dl>
@@ -863,6 +908,20 @@
     private void Preview()
     {
         preview = Wiki_.Render(editText, shown == null ? null : Link(shown)).Html;
+        checks = Wiki_.Check(editText);
+    }
+
+    /// <summary>A toolbar button: rf-wiki-editor.js changes the text at the selection, and its change event updates editText.</summary>
+    private async Task Js(string action, params object[] args)
+    {
+        try
+        {
+            var all = new object[args.Length + 1];
+            all[0] = "rf-wiki-text";
+            Array.Copy(args, 0, all, 1, args.Length);
+            await JS.InvokeVoidAsync("rfWikiEditor." + action, all);
+        }
+        catch { }
     }
 
     private void Save()
@@ -876,6 +935,7 @@
             {
                 message = result.Error;
                 messageBad = true;
+                checks = Wiki_.Check(editText);
                 return;
             }
             editKey = null;

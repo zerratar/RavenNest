@@ -37,23 +37,25 @@ namespace RavenNest.Blazor.Services
     ///     here, every text encoded. A block inside code (`...` or a fenced block) is left as it is, so pages can show the
     ///     syntax.
     /// </summary>
-    public class WikiBlocks
+    public partial class WikiBlocks
     {
         private readonly GameData gameData;
         private readonly ItemService itemService;
+        private readonly HighScoreManager highScores;
 
         private Dictionary<string, RavenNest.Models.Item> byName;
         private DateTime builtAt;
 
-        public WikiBlocks(GameData gameData, ItemService itemService)
+        public WikiBlocks(GameData gameData, ItemService itemService, HighScoreManager highScores)
         {
             this.gameData = gameData;
             this.itemService = itemService;
+            this.highScores = highScores;
         }
 
         // code spans and fenced blocks first (left alone), then the blocks and item links
         private static readonly Regex Syntax = new(
-            @"(?<code>```[\s\S]*?```|`[^`\n]*`)|\{\{\s*(?<kind>[a-zA-Z]+)\s*:(?<arg>[^{}\n]*)\}\}|\[\[\s*Item\s*:(?<item>[^\]\|\n]+)(?:\|(?<label>[^\]\n]+))?\]\]",
+            @"(?<code>```[\s\S]*?```|`[^`\n]*`)|\{\{\s*(?<kind>[a-zA-Z]+)\s*:(?<arg>[^{}\n]*)\}\}|\[\[\s*(?<ns>Item|Talent|Pet)\s*:(?<item>[^\]\|\n]+)(?:\|(?<label>[^\]\n]+))?\]\]",
             RegexOptions.Compiled);
 
         /// <summary>
@@ -62,7 +64,7 @@ namespace RavenNest.Blazor.Services
         /// </summary>
         public string Expand(string markdown, List<string> html)
         {
-            if (string.IsNullOrEmpty(markdown) || (markdown.IndexOf("{{", StringComparison.Ordinal) < 0 && markdown.IndexOf("[[Item:", StringComparison.OrdinalIgnoreCase) < 0 && markdown.IndexOf("[[ Item", StringComparison.OrdinalIgnoreCase) < 0))
+            if (string.IsNullOrEmpty(markdown) || (markdown.IndexOf("{{", StringComparison.Ordinal) < 0 && markdown.IndexOf("[[", StringComparison.Ordinal) < 0))
                 return markdown;
             EnsureLookup();
             return Syntax.Replace(markdown, m =>
@@ -71,9 +73,11 @@ namespace RavenNest.Blazor.Services
                 string made;
                 try
                 {
-                    made = m.Groups["item"].Success
-                        ? ItemLink(m.Groups["item"].Value.Trim(), m.Groups["label"].Success ? m.Groups["label"].Value.Trim() : null)
-                        : Block(m.Groups["kind"].Value.Trim().ToLowerInvariant(), m.Groups["arg"].Value.Trim());
+                    var label = m.Groups["label"].Success ? m.Groups["label"].Value.Trim() : null;
+                    made = !m.Groups["item"].Success ? Block(m.Groups["kind"].Value.Trim().ToLowerInvariant(), m.Groups["arg"].Value.Trim())
+                        : m.Groups["ns"].Value.Equals("Talent", StringComparison.OrdinalIgnoreCase) ? TalentLink(m.Groups["item"].Value.Trim(), label)
+                        : m.Groups["ns"].Value.Equals("Pet", StringComparison.OrdinalIgnoreCase) ? PetLink(m.Groups["item"].Value.Trim(), label)
+                        : ItemLink(m.Groups["item"].Value.Trim(), label);
                 }
                 catch (Exception exc)
                 {
@@ -106,10 +110,46 @@ namespace RavenNest.Blazor.Services
             "recipe" => RecipeCard(arg),
             "items" => ItemTable(arg),
             "recipes" => RecipeTable(arg),
-            _ => null, // not ours: left as written
+            _ => GameBlock(kind, arg), // the rest (WikiBlocks.Game.cs), or not ours: left as written
         };
 
         // ---- looking items up ------------------------------------------------------------------------------------
+
+        /// <summary>Item names for the editor's search: the ones that start with the words first, then the rest.</summary>
+        public IReadOnlyList<RavenNest.Models.Item> SearchItems(string query, int count)
+        {
+            if (string.IsNullOrWhiteSpace(query) || query.Trim().Length < 2) return Array.Empty<RavenNest.Models.Item>();
+            var q = query.Trim();
+            return itemService.GetItems().Where(i => i?.Name != null && i.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
+                .OrderBy(i => i.Name.StartsWith(q, StringComparison.OrdinalIgnoreCase) ? 0 : 1).ThenBy(i => i.Name.Length).ThenBy(i => i.Name)
+                .Take(count).ToList();
+        }
+
+        /// <summary>The item names in a page's blocks and item links that no item has (for the editor's checks).</summary>
+        public IReadOnlyList<string> UnknownItems(string markdown)
+        {
+            var unknown = new List<string>();
+            if (string.IsNullOrEmpty(markdown)) return unknown;
+            EnsureLookup();
+            foreach (Match m in Syntax.Matches(markdown))
+            {
+                if (m.Groups["code"].Success) continue;
+                string name = null;
+                if (m.Groups["item"].Success)
+                {
+                    if (!m.Groups["ns"].Value.Equals("Item", StringComparison.OrdinalIgnoreCase)) continue;
+                    name = m.Groups["item"].Value.Trim();
+                }
+                else
+                {
+                    var kind = m.Groups["kind"].Value.Trim().ToLowerInvariant();
+                    if (kind is "item" or "price" or "stat" or "recipe") name = m.Groups["arg"].Value.Split('|')[0].Trim();
+                }
+                if (name != null && Find(name) == null && !unknown.Contains(name)) unknown.Add(name);
+            }
+            return unknown;
+        }
+
 
         private void EnsureLookup()
         {
@@ -445,7 +485,12 @@ namespace RavenNest.Blazor.Services
                     || string.Equals(i.Material.ToString(), w.Replace(" ", ""), StringComparison.OrdinalIgnoreCase)));
             }
             if (o.TryGetValue("category", out var category)) items = items.Where(i => string.Equals(i.Category.ToString(), category.Replace(" ", ""), StringComparison.OrdinalIgnoreCase));
-            if (o.TryGetValue("name", out var part)) items = items.Where(i => i.Name.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0);
+            if (o.TryGetValue("name", out var part))
+            {
+                // several with commas: name=Owls Eye,Windcallers
+                var names = part.Split(',').Select(w => w.Trim()).Where(w => w.Length > 0).ToList();
+                items = items.Where(i => names.Any(n => i.Name.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0));
+            }
             if (o.TryGetValue("levels", out var levels))
             {
                 var (from, to) = Levels(levels);

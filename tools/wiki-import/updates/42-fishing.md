@@ -12,42 +12,43 @@ categories: Resources, Skills
 `!fish [item name]`
 :   Changes the character's training to fishing and targets a specific fish to gather more of. Fish above your level are refused and your training stays as it is. Out at sea on your own boat, `!fish` drops anchor and you fish over the side.
 
-## Fish from the islands
+## Fish
 
-A higher level opens more kinds of fish and makes every catch a little likelier. After you catch a kind of fish, the same kind cannot be caught again until its wait is over (the Wait column).
+A higher level opens more kinds of fish and makes every catch a little likelier. After you catch a kind of fish, the same kind cannot be caught again until its wait is over (the Wait column below). The list has the fish from the islands and the ones that only bite [at sea](#fish-from-the-sea).
 
-| Level Req | Picture | Item | Vendor Price | Wait | Ingredient In |
-|---|---|---|---|---|---|
-| 1 | ![Raw Sprat](/imgs/items/raw-sprat.png) | Raw Sprat | 1 | 10 s | Sprat |
-| 5 | ![Raw Shrimp](/imgs/items/raw-shrimp.png) | Raw Shrimp | 5 | 20 s | Shrimp |
-| 20 | ![Raw Red Sea Bass](/imgs/items/raw-red-sea-bass.png) | Raw Red Sea Bass | 20 | 1 min | Red Sea Bass |
-| 50 | ![Raw Bass](/imgs/items/raw-bass.png) | Raw Bass | 50 | 2 min | Bass |
-| 70 | ![Raw Perch](/imgs/items/raw-perch.png) | Raw Perch | 70 | 3 min 20 s | Perch |
-| 100 | ![Raw Salmon](/imgs/items/raw-salmon.png) | Raw Salmon | 100 | 5 min | Salmon |
-| 130 | ![Raw Crab](/imgs/items/raw-crab.png) | Raw Crab | 130 | 8 min 20 s | Crab |
-| 170 | ![Raw Lobster](/imgs/items/raw-lobster.png) | Raw Lobster | 170 | 13 min 20 s | Lobster |
-| 220 | ![Raw Blue Lobster](/imgs/items/raw-blue-lobster.png) | Raw Blue Lobster | 220 | 23 min 20 s | Blue Lobster |
-| 280 | ![Raw Swordfish](/imgs/items/raw-swordfish.png) | Raw Swordfish | 280 | 30 min | Swordfish |
-| 350 | ![Raw Puffer Fish](/imgs/items/raw-puffer-fish.png) | Raw Puffer Fish | 350 | 1 h | Puffer Fish |
-| 420 | ![Raw Octopus](/imgs/items/raw-octopus.png) | Raw Octopus | 420 | 1 h | Octopus |
-| 500 | ![Raw Manta Ray](/imgs/items/raw-manta-ray.png) | Raw Manta Ray | 500 | 2 h | Manta Ray |
-| 700 | ![Raw Kraken](/imgs/items/raw-kraken.png) | Raw Kraken | 700 | 2 h | Kraken |
-| 900 | ![Raw Leviathan](/imgs/items/raw-leviathan.png) | Raw Leviathan | 900 | 4 h | Leviathans Royal Stew |
-| 999 | ![Raw Poseidons Guardian](/imgs/items/raw-poseidons-guardian.png) | Raw Poseidons Guardian | 999 | 6 h | Poseidons Guardian Feast |
+{{items:type=fishing}}
+
+Every raw fish cooks into the fish of the same name ([[Cooking]]), except Raw Leviathan, which goes into Leviathans Royal Stew, and Raw Poseidons Guardian, which goes into Poseidons Guardian Feast. A Message in a Bottle is opened with `!use bottle`.
+
+| Item | Wait |
+|---|---|
+| Raw Sprat | 10 s |
+| Message in a Bottle (at sea) | 1 h |
+| Raw Shrimp | 20 s |
+| Raw Mackerel (at sea) | 40 s |
+| Raw Red Sea Bass | 1 min |
+| Raw Bass | 2 min |
+| Raw Tuna (at sea) | 2 min 30 s |
+| Raw Perch | 3 min 20 s |
+| Raw Salmon | 5 min |
+| Raw Crab | 8 min 20 s |
+| Raw Marlin (at sea) | 10 min 50 s |
+| Raw Lobster | 13 min 20 s |
+| Raw Blue Lobster | 23 min 20 s |
+| Raw Anglerfish (at sea) | 26 min 40 s |
+| Raw Swordfish | 30 min |
+| Raw Puffer Fish | 1 h |
+| Raw Octopus | 1 h |
+| Raw Giant Squid (at sea) | 1 h 6 min |
+| Raw Manta Ray | 2 h |
+| Raw Kraken | 2 h |
+| Raw Sea Serpent (at sea) | 2 h 46 min |
+| Raw Leviathan | 4 h |
+| Raw Poseidons Guardian | 6 h |
 
 ## Fish from the sea
 
-Some fish only bite out at sea, from your own boat at anchor (or a friend's boat, as a guest): see [[Boats#Fishing at sea|fishing at sea]]. At sea you also catch the island fish your level allows, and no island asks for a level there.
-
-| Level Req | Picture | Item | Vendor Price | Wait | Ingredient In |
-|---|---|---|---|---|---|
-| 1 | ![Message in a Bottle](/imgs/items/message-in-a-bottle.png) | Message in a Bottle | 1 | 1 h | Opened with `!use bottle` |
-| 15 | ![Raw Mackerel](/imgs/items/raw-mackerel.png) | Raw Mackerel | 15 | 40 s | Mackerel |
-| 60 | ![Raw Tuna](/imgs/items/raw-tuna.png) | Raw Tuna | 60 | 2 min 30 s | Tuna |
-| 150 | ![Raw Marlin](/imgs/items/raw-marlin.png) | Raw Marlin | 150 | 10 min 50 s | Marlin |
-| 260 | ![Raw Anglerfish](/imgs/items/raw-anglerfish.png) | Raw Anglerfish | 260 | 26 min 40 s | Anglerfish |
-| 450 | ![Raw Giant Squid](/imgs/items/raw-giant-squid.png) | Raw Giant Squid | 450 | 1 h 6 min | Giant Squid |
-| 800 | ![Raw Sea Serpent](/imgs/items/raw-sea-serpent.png) | Raw Sea Serpent | 800 | 2 h 46 min | Sea Serpent |
+Some fish only bite out at sea, from your own boat at anchor (or a friend's boat, as a guest): see [[Boats#Fishing at sea|fishing at sea]]. These are the Message in a Bottle, Raw Mackerel, Raw Tuna, Raw Marlin, Raw Anglerfish, Raw Giant Squid and Raw Sea Serpent. At sea you also catch the island fish your level allows, and no island asks for a level there.
 
 ### Messages in bottles
 
