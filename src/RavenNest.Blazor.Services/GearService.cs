@@ -900,11 +900,15 @@ namespace RavenNest.Blazor.Services
                 armor += item.ArmorPower + armorBonus;
 
                 // gems go with the piece: a weapon's with its own style
-                if (GemManager.TryGetSlot(item, out var gemSlot)) gear.Add(Gems.SocketBonus(worn.Sockets, gemSlot));
+                // (an off-hand weapon's gems count in full, as a shield's do; only its own stats are at its share: the
+                // owner, 2026-12-02; the game's PlayerController does the same)
+                var gems = GemManager.TryGetSlot(item, out var gemSlot) ? Gems.SocketBonus(worn.Sockets, gemSlot) : null;
+                if (gems != null && held == 1.0) gear.Add(gems);
                 if (gearStyle.HasValue)
                 {
                     weaponExtras ??= new GearStats[4];
                     (weaponExtras[(int)gearStyle.Value] ??= new GearStats()).Add(gear, held);
+                    if (gems != null && held != 1.0) weaponExtras[(int)gearStyle.Value].Add(gems);
                 }
                 else
                 {
