@@ -14,6 +14,15 @@
     box-sizing: border-box;
 }
 
+/* the wiki uses the width of the screen: the site's sections stop at 1248px with 100px each side, which left the
+   pages a narrow column on a wide screen (the owner, 2026-12-02) */
+/* (as specific as ravenfall-front.css's ".rf-front .page-content .section:not(.patreon)", 78rem, and loaded after it) */
+.rf-front .page-content > .section.rf-wiki {
+    max-width: 2000px;
+    padding-left: clamp(0.75rem, 2.5vw, 3rem);
+    padding-right: clamp(0.75rem, 2.5vw, 3rem);
+}
+
 .rf-wiki {
     color: var(--rf-ink);
     font-family: var(--rf-font);
@@ -267,7 +276,7 @@
 
 @media (min-width: 1100px) {
     .rf-wiki__grid {
-        grid-template-columns: minmax(0, 1fr) 16rem;
+        grid-template-columns: minmax(0, 1fr) 18rem;
     }
 
     .rf-wiki__grid.is-wide {
@@ -486,7 +495,6 @@
 
 /* ---- The front page -------------------------------------------------------- */
 .rf-wiki__lead {
-    max-width: 48rem;
     font-size: 1.05rem;
 }
 
@@ -560,7 +568,6 @@
 
 /* ---- A page's text --------------------------------------------------------- */
 .rf-wiki__body {
-    max-width: 62rem;
     min-width: 0;
 }
 
@@ -861,7 +868,7 @@
 
 /* ---- Editing ----------------------------------------------------------------- */
 .rf-wiki__edit {
-    max-width: 62rem;
+    min-width: 0;
 }
 
 .rf-wiki__field {
