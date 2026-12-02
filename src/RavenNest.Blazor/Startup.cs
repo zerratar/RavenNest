@@ -599,6 +599,7 @@ namespace RavenNest.Blazor
             services.AddSingleton<AIAssistanceService>();
             services.AddSingleton<LoyaltyService>();
             services.AddSingleton<TownService>();
+            services.AddSingleton<WikiBlocks>();
             services.AddSingleton<WikiService>();
             services.AddSingleton<QuestPageService>();
 

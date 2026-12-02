@@ -38,11 +38,13 @@ namespace RavenNest.Blazor.Services
 
         private readonly GameData gameData;
         private readonly IServerSettingsProvider settings;
+        private readonly WikiBlocks blocks;
 
-        public WikiService(GameData gameData, IServerSettingsProvider settings)
+        public WikiService(GameData gameData, IServerSettingsProvider settings, WikiBlocks blocks)
         {
             this.gameData = gameData;
             this.settings = settings;
+            this.blocks = blocks;
         }
 
         public static string SlugOf(string title) => Normalize(title).Replace(' ', '_');
@@ -173,7 +175,10 @@ namespace RavenNest.Blazor.Services
         /// <summary>The Markdown as plain text, for search and snippets.</summary>
         public static string Plain(string markdown)
         {
-            var t = Regex.Replace(markdown, @"!\[[^\]]*\]\([^)]*\)", " ");
+            // a data block reads as its argument ("{{item:Rune Sword}}" as "Rune Sword"), an item link as its text
+            var t = Regex.Replace(markdown, @"\{\{\s*[a-zA-Z]+\s*:([^{}|\n]*)[^{}\n]*\}\}", "$1");
+            t = Regex.Replace(t, @"\[\[\s*Item\s*:([^\]|\n]+)(?:\|([^\]\n]+))?\]\]", m => m.Groups[2].Success ? m.Groups[2].Value : m.Groups[1].Value);
+            t = Regex.Replace(t, @"!\[[^\]]*\]\([^)]*\)", " ");
             t = Regex.Replace(t, @"\[([^\]]*)\]\([^)]*\)", "$1");
             t = Regex.Replace(t, @"[*_`#>|]+|^:\s+|^-{3,}$", " ", RegexOptions.Multiline);
             t = Regex.Replace(t, @"\|?-{3}\|", " ");
@@ -187,11 +192,13 @@ namespace RavenNest.Blazor.Services
             public List<(int Level, string Id, string Text)> Sections = new();
         }
 
-        // [[Page]], [[Page|text]] and [[Page#Section|text]]: the old wiki's links, which its writers are used to
-        private static readonly Regex WikiLink = new(@"\[\[([^\[\]|]+?)(?:\|([^\[\]]+?))?\]\]", RegexOptions.Compiled);
+        // [[Page]], [[Page|text]] and [[Page#Section|text]]: the old wiki's links, which its writers are used to. Code
+        // (`...` and fenced blocks) is left as it is, so a page can show the syntax.
+        private static readonly Regex WikiLink = new(@"(?<code>```[\s\S]*?```|`[^`\n]*`)|\[\[([^\[\]|]+?)(?:\|([^\[\]]+?))?\]\]", RegexOptions.Compiled);
 
         private static string WikiLinks(string markdown) => WikiLink.Replace(markdown, m =>
         {
+            if (m.Groups["code"].Success) return m.Value;
             var target = m.Groups[1].Value.Trim();
             var text = m.Groups[2].Success ? m.Groups[2].Value.Trim() : target.TrimStart(':');
             var hash = target.IndexOf('#');
@@ -218,6 +225,9 @@ namespace RavenNest.Blazor.Services
         {
             var result = new Rendered();
             if (string.IsNullOrWhiteSpace(markdown)) { result.Html = ""; return result; }
+            // the live data blocks ({{item:...}}, [[Item:...]], WikiBlocks) become placeholders first; their HTML goes in last
+            var made = new List<string>();
+            markdown = blocks.Expand(markdown, made);
             var doc = Markdown.Parse(WikiLinks(markdown), Pipeline);
             // links that could run script go nowhere; pictures come from this site only (an outside one becomes a link)
             foreach (var link in doc.Descendants<Markdig.Syntax.Inlines.LinkInline>().ToList())
@@ -244,7 +254,7 @@ namespace RavenNest.Blazor.Services
             if (!string.IsNullOrEmpty(pagePath)) html = html.Replace("href=\"#", "href=\"" + pagePath + "#");
             // tables scroll sideways on a phone instead of widening the page
             html = html.Replace("<table>", "<div class=\"rf-wiki__table\"><table>").Replace("</table>", "</table></div>");
-            result.Html = html;
+            result.Html = WikiBlocks.Fill(html, made);
             return result;
         }
 

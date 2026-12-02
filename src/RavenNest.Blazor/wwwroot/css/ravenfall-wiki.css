@@ -998,3 +998,188 @@
 .rf-wikiadmin__roles {
     margin-top: 0.75rem;
 }
+
+/* ---- Live data blocks (WikiBlocks: {{item:}}, [[Item:]], {{recipe:}}, {{items:}}, {{recipes:}}) ---------------- */
+.rf-wikiitem {
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--rf-space-2);
+    width: min(100%, 24rem);
+    margin: 0 0 var(--rf-space-3);
+    padding: var(--rf-space-3);
+    background: var(--rf-surface-2);
+    border: 1px solid var(--rf-line-strong);
+    border-radius: var(--rf-radius);
+    vertical-align: top;
+}
+
+.rf-wikiitem + .rf-wikiitem {
+    margin-left: var(--rf-space-3);
+}
+
+.rf-wikiitem__head {
+    display: flex;
+    align-items: center;
+    gap: var(--rf-space-3);
+}
+
+.rf-wikiitem__head > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.rf-wikiitem__pic {
+    flex: none;
+    width: 3.5rem;
+    height: 3.5rem;
+    object-fit: contain;
+    border-radius: var(--rf-radius-sm);
+    background: var(--rf-surface-3);
+}
+
+.rf-wikiitem__pic.is-empty {
+    display: inline-block;
+}
+
+.rf-wikiitem__name {
+    font-weight: 700;
+    font-size: 1.05rem;
+    text-decoration: none;
+}
+
+.rf-wikiitem__kind {
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+}
+
+.rf-wikiitem__desc {
+    margin: 0 !important;
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+    font-style: normal;
+}
+
+.rf-wikiitem__facts {
+    margin: 0;
+    font-size: var(--rf-size-small);
+}
+
+.rf-wikiitem__facts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--rf-space-3);
+    padding: 0.15rem 0;
+    border-bottom: 1px solid var(--rf-line);
+}
+
+.rf-wikiitem__facts dt {
+    margin: 0 !important;
+    font-weight: 400;
+    color: var(--rf-ink-muted);
+    white-space: nowrap;
+}
+
+.rf-wikiitem__facts dd {
+    margin: 0 !important;
+    text-align: right;
+    font-weight: 700;
+}
+
+.rf-wikiitem__more {
+    font-size: var(--rf-size-small);
+}
+
+/* an item named in a sentence, with its small card on hover or focus */
+.rf-wikiitemlink {
+    position: relative;
+    display: inline-block;
+}
+
+.rf-wikiitemlink > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-weight: 700;
+}
+
+.rf-wikiitemlink__pic,
+.rf-wikiblock__minipic {
+    width: 1.3em;
+    height: 1.3em;
+    object-fit: contain;
+    vertical-align: middle;
+}
+
+.rf-wikiitemlink__pic.is-empty,
+.rf-wikiblock__minipic.is-empty {
+    display: none;
+}
+
+.rf-wikiitemlink__tip {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: calc(100% + 0.3rem);
+    z-index: 8;
+    min-width: 14rem;
+    padding: 0.5rem 0.7rem;
+    flex-direction: column;
+    gap: 0.1rem;
+    background: var(--rf-surface-2);
+    border: 1px solid var(--rf-line-strong);
+    border-radius: var(--rf-radius-sm);
+    box-shadow: var(--rf-shadow-lg);
+    font-size: var(--rf-size-small);
+    font-weight: 400;
+    white-space: nowrap;
+    color: var(--rf-ink);
+}
+
+.rf-wikiitemlink__tip span {
+    color: var(--rf-ink-muted);
+}
+
+.rf-wikiitemlink:hover .rf-wikiitemlink__tip,
+.rf-wikiitemlink:focus-within .rf-wikiitemlink__tip {
+    display: flex;
+}
+
+.rf-wikiblock__mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    white-space: nowrap;
+}
+
+.rf-wikiblock__rowpic {
+    width: 2rem;
+    height: 2rem;
+    object-fit: contain;
+}
+
+.rf-wikiblock__rowpic.is-empty {
+    display: inline-block;
+}
+
+.rf-wikiblock__quiet {
+    color: var(--rf-ink-muted);
+}
+
+.rf-wikiblock__value {
+    font-weight: 700;
+}
+
+/* a block that could not be filled: plain for the reader, a clear message for the writer */
+.rf-wikiblock__problem {
+    display: inline-block;
+    padding: 0.05rem 0.5rem;
+    border: 1px dashed var(--rf-warn);
+    border-radius: var(--rf-radius-sm);
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+}
+
+.rf-wikiblock__table td {
+    vertical-align: middle !important;
+}
