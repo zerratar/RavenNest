@@ -176,10 +176,9 @@ namespace RavenNest.Blazor.Services.Knowledge
         ///     was written for the people who run the game. Spoilers only when asked for.
         ///
         ///     <para>
-        ///     Wiki facts come after everything else that passed, however well they scored. The
-        ///     wiki is not ours, has one editor and describes the game as it was; anything the
-        ///     server itself published or generated is the better source when both have something
-        ///     to say. (The sort keeps the order of the scores within each of the two groups.)
+        ///     Every source ranks by its score alone. Wiki facts used to come after everything
+        ///     else, when the wiki was Fandom's; it is the site's own now and kept at the released
+        ///     game, so a wiki page that answers the question best comes first.
         ///     </para>
         /// </remarks>
         public FactSearchResult Search(string query, FactSearchOptions options)
@@ -198,7 +197,6 @@ namespace RavenNest.Blazor.Services.Knowledge
                 var hits = index.Search(query, MinimumScore, int.MaxValue)
                     .Where(x => x.Item.Visibility != FactVisibility.Internal)
                     .Where(x => options.IncludeSpoilers || x.Item.Visibility != FactVisibility.Spoiler)
-                    .OrderBy(x => x.Item.Source == FactSource.Wiki ? 1 : 0)
                     .Take(limit)
                     .Select(x => new FactHit(x.Item, Math.Round(x.Score, 3)))
                     .ToList();
@@ -541,10 +539,10 @@ namespace RavenNest.Blazor.Services.Knowledge
             ReplaceGenerated(FactSource.Derived, generated, "the code");
         }
 
-        /// <summary>Replaces every imported wiki fact. See <see cref="ReplaceGenerated"/>.</summary>
-        public void ReplaceFromWiki(IEnumerable<Fact> imported)
+        /// <summary>Replaces every fact from the site's wiki. See <see cref="ReplaceGenerated"/>.</summary>
+        public void ReplaceFromWiki(IEnumerable<Fact> generated)
         {
-            ReplaceGenerated(FactSource.Wiki, imported, "the community wiki");
+            ReplaceGenerated(FactSource.Wiki, generated, WikiFacts.CreatedBy);
         }
 
         /// <summary>

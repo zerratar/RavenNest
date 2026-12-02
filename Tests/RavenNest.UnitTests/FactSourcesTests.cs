@@ -11,7 +11,7 @@ namespace RavenNest.UnitTests
 {
     /// <summary>
     ///     Where the generated facts come from (news, commands, the guides' data, how to play), and
-    ///     what the store does with them: stable ids, a link on every one, wiki facts last.
+    ///     what the store does with them: stable ids, a link on every one. The wiki's facts have their own tests (FactWikiTests).
     /// </summary>
     [TestClass]
     public class FactSourcesTests
@@ -119,29 +119,6 @@ namespace RavenNest.UnitTests
 
             Assert.AreEqual(stamp, File.GetLastWriteTimeUtc(file));
             Assert.AreEqual(before, File.ReadAllText(file));
-        }
-
-        // ---- wiki ------------------------------------------------------------------------------
-
-        [TestMethod]
-        public void WikiFacts_ComeAfterEverythingElse_AndArePossiblyOutdated()
-        {
-            var store = Store();
-            store.ReplaceGenerated(FactSource.Guide, HowToPlayFacts.Generate(), "the how to play page");
-            store.ReplaceFromWiki(new[]
-            {
-                new Fact { Title = "Enchanting", Body = "The enchanting cooldown lasts an hour, says the wiki.", Tags = new List<string> { "wiki", "enchanting" } }
-            });
-            store.Save(new Fact { Title = "Clan skills", Body = "A clan can train enchanting together.", Source = FactSource.Admin, Status = FactStatus.Published });
-
-            var hits = store.Search("enchanting cooldown", Quiet).Hits;
-
-            Assert.AreEqual(2, hits.Count);
-            Assert.AreEqual(FactSource.Admin, hits[0].Fact.Source);
-            Assert.AreEqual(FactSource.Wiki, hits[1].Fact.Source);
-            Assert.IsTrue(hits[1].Score > hits[0].Score, "The wiki fact scored better and still comes second.");
-            Assert.IsTrue(hits[1].Fact.IsPossiblyOutdated);
-            Assert.IsFalse(hits[0].Fact.IsPossiblyOutdated);
         }
 
         // ---- known issues ----------------------------------------------------------------------
