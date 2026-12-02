@@ -31,6 +31,15 @@ namespace RavenNest.BusinessLogic.Game
             public Mode Mode = Mode.Add;
         }
 
+        /// <summary>
+        ///     The climber's tiers as steps: the first part, the middle part of each floor and each floor's boss. Worked
+        ///     out from the floors that exist, so the titles earned before floors had parts (at steps 1, 5, 10, 15, 20,
+        ///     25, 30) keep their meaning and a new floor only needs its two titles' words.
+        /// </summary>
+        // (before the Catalog: static fields are set in the order they are written, and the Catalog reads this one;
+        // below it the climber had no tiers and every count of it threw, 2026-11-24 to 2026-12-02)
+        public static readonly long[] ClimberSteps = MakeClimberSteps();
+
         // First targets, set 2026-10-25, to be balanced. A gathering round comes every 10 seconds per player.
         private static readonly Definition[] Catalog =
         {
@@ -71,13 +80,6 @@ namespace RavenNest.BusinessLogic.Game
             // different Legendaries found (LegendaryManager): "Legendbearer" at one, "Keeper of Legends" at all of them
             new Definition { Key = LegendaryManager.Achievement, Targets = new long[] { 1, RavenNest.Combat.Legendary.Count }, Hidden = true, Mode = Mode.Highest },
         };
-
-        /// <summary>
-        ///     The climber's tiers as steps: the first part, the middle part of each floor and each floor's boss. Worked
-        ///     out from the floors that exist, so the titles earned before floors had parts (at steps 1, 5, 10, 15, 20,
-        ///     25, 30) keep their meaning and a new floor only needs its two titles' words.
-        /// </summary>
-        public static readonly long[] ClimberSteps = MakeClimberSteps();
 
         private static long[] MakeClimberSteps()
         {
@@ -162,7 +164,8 @@ namespace RavenNest.BusinessLogic.Game
                 {
                     var row = RowOf(character, key);
                     var progress = highest ? Math.Max(row.Progress, amount) : row.Progress + amount;
-                    if (progress == row.Progress) return;
+                    // (no early return when it did not change: a tier the progress reached but that was never given, as
+                    // the climber's while its tiers were missing, is given at the next count)
                     row.Progress = progress;
 
                     var tier = 0;
