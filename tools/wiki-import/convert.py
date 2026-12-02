@@ -602,6 +602,59 @@ def redirect_target(p):
     return norm_title(page) + ('#' + section.replace('_', ' ') if section else '')
 
 
+UPDATES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'updates')
+
+
+def apply_updates(out_pages):
+    # Our own changes on top of Fandom's pages (the release passes, docs/wiki-design.md): tools/wiki-import/updates/
+    # holds one Markdown file per changed or new page, with a small header:
+    #
+    #   ---
+    #   title: Commands
+    #   date: 2026-12-02T12:00:00Z
+    #   summary: Brought up to v0.9.7
+    #   categories: Ravenfall            (optional; a new page needs them)
+    #   aliases: Command list; Cmds      (optional: old names that lead here)
+    #   ---
+    #   the page's text
+    #
+    # Each file is a new revision by the Ravenfall Team after the page's Fandom history, so the history shows exactly
+    # what was changed and when. Files are applied in name order (prefix them 01-, 02- for several passes on a page).
+    if not os.path.isdir(UPDATES):
+        return
+    by_title = {p['title'].lower(): p for p in out_pages}
+    for name in sorted(os.listdir(UPDATES)):
+        if not name.endswith('.md'):
+            continue
+        text = open(os.path.join(UPDATES, name), encoding='utf-8').read().replace('\r\n', '\n')
+        m = re.match(r'^---\n(.*?)\n---\n(.*)$', text, re.S)
+        if not m:
+            raise SystemExit('updates/' + name + ': no header')
+        head = dict((k.strip(), v.strip()) for k, _, v in (l.partition(':') for l in m.group(1).split('\n') if ':' in l))
+        body = m.group(2).strip() + '\n'
+        title = norm_title(head['title'])
+        cats = [norm_title(c) for c in re.split(r'[;,]', head.get('categories', '')) if c.strip()]
+        page = by_title.get(title.lower())
+        if page is None:
+            if not cats:
+                raise SystemExit('updates/' + name + ': a new page needs categories')
+            page = {'title': title, 'slug': slug(title), 'categories': [], 'aliases': [], 'files': [], 'revisions': []}
+            out_pages.append(page)
+            by_title[title.lower()] = page
+        if cats:
+            page['categories'] = sorted(set(cats))
+        if head.get('aliases'):
+            page['aliases'] = sorted(set(page['aliases']) | {norm_title(a) for a in head['aliases'].split(';') if a.strip()})
+        page['revisions'].append({
+            'fandomId': 0,
+            'timestamp': head.get('date', '2026-12-02T12:00:00Z'),
+            'author': head.get('author', 'Ravenfall Team'),
+            'summary': head.get('summary', ''),
+            'markdown': body,
+        })
+        print('update', name, '->', title)
+
+
 def main(src, dst):
     pages = read_dump(src)
     templates = {}
@@ -667,6 +720,8 @@ def main(src, dst):
                 'revisions': [{'fandomId': r['id'], 'timestamp': r['timestamp'], 'author': r['author'],
                                'summary': r['summary'], 'markdown': r['text']} for r in p['revisions']],
             })
+
+    apply_updates(out_pages)
 
     uploads = {}
     for p in pages:
