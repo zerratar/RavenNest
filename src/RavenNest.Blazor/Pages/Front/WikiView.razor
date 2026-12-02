@@ -32,22 +32,24 @@
         @* ---- the wiki's header: its name, Explore and the menus, search, the page count ---- *@
         <div class="rf-wikihead">
             <a class="rf-wikihead__name" href="/wiki"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Ravenfall Wiki</a>
-            <nav class="rf-wikinav" aria-label="Wiki">
+            @* a click on an entry closes the menus (they open on hover and focus, and both stay after a click): hidden
+               until the mouse leaves them, and the focus goes to the new page's title *@
+            <nav class="rf-wikinav @(menusClosed ? "is-closed" : "")" aria-label="Wiki" @onmouseleave="() => menusClosed = false">
                 <ul class="rf-wikinav__top">
                     <li class="rf-wikinav__item has-menu is-top">
-                        <button type="button" class="rf-wikinav__link" aria-haspopup="true"><i class="fa-solid fa-compass" aria-hidden="true"></i> Explore <i class="fa-solid fa-caret-down rf-wikinav__caret" aria-hidden="true"></i></button>
+                        <button type="button" class="rf-wikinav__link" aria-haspopup="true" @onclick="() => menusClosed = false"><i class="fa-solid fa-compass" aria-hidden="true"></i> Explore <i class="fa-solid fa-caret-down rf-wikinav__caret" aria-hidden="true"></i></button>
                         <ul class="rf-wikinav__menu">
-                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" href="/wiki"><i class="fa-solid fa-house" aria-hidden="true"></i> Main Page</a></li>
-                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" href="/wiki/Special:AllPages">All Pages</a></li>
-                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" href="/wiki/Special:RecentChanges">Recent Changes</a></li>
-                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" href="/wiki/Special:Random">Random Page</a></li>
-                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" href="/wiki/Ravenfall_Wiki:Wiki_rules">Wiki Rules</a></li>
-                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" href="https://discord.gg/gtfDts7" target="_blank" rel="noopener">Discuss (Discord)</a></li>
+                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" @onclick="MenuClicked" href="/wiki"><i class="fa-solid fa-house" aria-hidden="true"></i> Main Page</a></li>
+                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" @onclick="MenuClicked" href="/wiki/Special:AllPages">All Pages</a></li>
+                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" @onclick="MenuClicked" href="/wiki/Special:RecentChanges">Recent Changes</a></li>
+                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" @onclick="MenuClicked" href="/wiki/Special:Random">Random Page</a></li>
+                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" @onclick="MenuClicked" href="/wiki/Ravenfall_Wiki:Wiki_rules">Wiki Rules</a></li>
+                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" @onclick="MenuClicked" href="https://discord.gg/gtfDts7" target="_blank" rel="noopener">Discuss (Discord)</a></li>
                         </ul>
                     </li>
                     @foreach (var item in Wiki_.Navigation())
                     {
-                        <WikiMenu Item="item" Top="true" />
+                        <WikiMenu Item="item" Top="true" OnPick="MenuClicked" OnOpen="() => menusClosed = false" />
                     }
                 </ul>
             </nav>
@@ -105,7 +107,7 @@
                 @* ---- the page's header: title, categories, Edit / History / more ---- *@
                 <div class="rf-wiki__pagehead">
                     <div>
-                        <h1 class="rf-wiki__title">@PageHeading</h1>
+                        <h1 class="rf-wiki__title" tabindex="-1" @ref="titleElement">@PageHeading</h1>
                         @if (PageSubline != null)
                         {
                             <p class="rf-wiki__subline">@PageSubline</p>
@@ -826,6 +828,23 @@
     };
 
     // ---- actions -------------------------------------------------------------------------------------------------
+
+    private ElementReference titleElement;
+    private bool menusClosed;
+    private bool focusTitle;
+
+    private void MenuClicked()
+    {
+        menusClosed = true;
+        focusTitle = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focusTitle) return;
+        focusTitle = false;
+        try { await titleElement.FocusAsync(preventScroll: true); } catch { }
+    }
 
     private void StopSeeing()
     {

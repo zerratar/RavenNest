@@ -8,7 +8,7 @@
 <li class="rf-wikinav__item @(Item.Children.Count > 0 ? "has-menu" : "") @(Top ? "is-top" : "")">
     @if (Item.Url != null)
     {
-        <a class="rf-wikinav__link" href="@Item.Url">
+        <a class="rf-wikinav__link" href="@Item.Url" @onclick="() => OnPick.InvokeAsync()">
             @Item.Label
             @if (Item.Children.Count > 0)
             {
@@ -18,7 +18,7 @@
     }
     else
     {
-        <button type="button" class="rf-wikinav__link" aria-haspopup="@(Item.Children.Count > 0 ? "true" : "false")">
+        <button type="button" class="rf-wikinav__link" aria-haspopup="@(Item.Children.Count > 0 ? "true" : "false")" @onclick="() => OnOpen.InvokeAsync()">
             @Item.Label
             @if (Item.Children.Count > 0)
             {
@@ -31,7 +31,7 @@
         <ul class="rf-wikinav__menu">
             @foreach (var child in Item.Children)
             {
-                <WikiMenu Item="child" />
+                <WikiMenu Item="child" OnPick="OnPick" OnOpen="OnOpen" />
             }
         </ul>
     }
@@ -40,4 +40,10 @@
 @code {
     [Parameter] public WikiService.NavItem Item { get; set; }
     [Parameter] public bool Top { get; set; }
+
+    /// <summary>A link in the menus was picked: the page closes them (WikiView.MenuClicked).</summary>
+    [Parameter] public EventCallback OnPick { get; set; }
+
+    /// <summary>An entry without a link was clicked: the menus open again (after a pick they stay closed until the mouse leaves).</summary>
+    [Parameter] public EventCallback OnOpen { get; set; }
 }

@@ -205,6 +205,15 @@
     display: block;
 }
 
+/* closed after a click until the mouse leaves the menus (WikiView.MenuClicked) */
+.rf-wikinav.is-closed .rf-wikinav__menu {
+    display: none !important;
+}
+
+.rf-wiki__title:focus {
+    outline: none;
+}
+
 .rf-wikinav__menu .rf-wikinav__link {
     font-weight: 400;
     font-size: var(--rf-size-body);
