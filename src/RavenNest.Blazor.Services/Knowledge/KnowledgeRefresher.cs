@@ -127,12 +127,37 @@ namespace RavenNest.Blazor.Services.Knowledge
             return RefreshAsync(byHand: true);
         }
 
+        /// <summary>
+        ///     Refreshes everything now because something outside the server said there is news:
+        ///     the community bot, when the owner announces a release (<see cref="KnowledgeRefreshGate"/>).
+        ///     GitHub is asked for the release list whatever the hour says, as for the button.
+        /// </summary>
+        /// <remarks>
+        ///     Unlike the button it waits for a refresh that is running rather than taking its
+        ///     report: that one may have started before the release went up, and the point of
+        ///     asking is the release.
+        /// </remarks>
+        /// <param name="reason">Why, for the log. Written by the caller, so it is cut and kept on one line.</param>
+        public Task<KnowledgeRefreshReport> RefreshOnRequestAsync(string reason)
+        {
+            reason = new string((reason ?? "").Where(x => !char.IsControl(x)).Take(200).ToArray()).Trim();
+            logger.LogInformation("A knowledge refresh was asked for through the community fact API" +
+                                  (reason.Length > 0 ? ": " + reason : "."));
+
+            return RefreshAsync(byHand: true, wait: true);
+        }
+
         /// <param name="byHand">Somebody asked for it, so the log says what it did.</param>
-        private async Task<KnowledgeRefreshReport> RefreshAsync(bool byHand)
+        /// <param name="wait">Wait for a refresh that is running and then run, rather than returning its report.</param>
+        private async Task<KnowledgeRefreshReport> RefreshAsync(bool byHand, bool wait = false)
         {
             // One at a time. A second caller (the timer while the button's run is still going)
             // gets the last report rather than a second run on top of the first.
-            if (!await running.WaitAsync(0))
+            if (wait)
+            {
+                await running.WaitAsync();
+            }
+            else if (!await running.WaitAsync(0))
             {
                 return LastReport ?? new KnowledgeRefreshReport { Problems = { "A refresh is already running." } };
             }

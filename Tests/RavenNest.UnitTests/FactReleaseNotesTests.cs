@@ -508,5 +508,56 @@ namespace RavenNest.UnitTests
             Assert.AreEqual(2, github.Requests.Count);
             StringAssert.EndsWith(github.Requests[1].RequestUri.Query, "page=2");
         }
+
+        // ---- asking for a refresh from outside ---------------------------------------------------
+
+        [TestMethod]
+        public async Task ARefreshAskedForFromOutside_Starts_ButNotTwiceInTwoMinutes()
+        {
+            var now = new DateTime(2026, 12, 2, 18, 45, 0, DateTimeKind.Utc);
+            var reasons = new List<string>();
+            var gate = new KnowledgeRefreshGate(reason => { lock (reasons) reasons.Add(reason); return Task.CompletedTask; }, () => now);
+
+            Assert.IsTrue(gate.TryStart("dev-news post", out var wait));
+            Assert.AreEqual(TimeSpan.Zero, wait);
+            await gate.Running;
+
+            now = now.AddSeconds(30);
+            Assert.IsFalse(gate.TryStart("again", out wait), "Finished, but asked for half a minute ago.");
+            Assert.AreEqual(TimeSpan.FromSeconds(90), wait);
+
+            now = now.AddSeconds(90);
+            Assert.IsTrue(gate.TryStart("3 minutes later", out wait));
+            await gate.Running;
+
+            CollectionAssert.AreEqual(new[] { "dev-news post", "3 minutes later" }, reasons);
+        }
+
+        [TestMethod]
+        public async Task ARefreshThatStillRuns_IsNotJoinedByASecond_AndAFailedOneDoesNotLockTheNextOut()
+        {
+            var now = new DateTime(2026, 12, 2, 18, 45, 0, DateTimeKind.Utc);
+            var started = 0;
+            var finish = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var gate = new KnowledgeRefreshGate(async reason =>
+            {
+                System.Threading.Interlocked.Increment(ref started);
+                await finish.Task;
+                throw new InvalidOperationException("GitHub was away.");
+            }, () => now);
+
+            Assert.IsTrue(gate.TryStart("first", out _));
+
+            now = now.AddMinutes(5);
+            Assert.IsFalse(gate.TryStart("second", out var wait), "Long enough ago, but the first has not finished.");
+            Assert.IsTrue(wait > TimeSpan.Zero);
+
+            finish.SetResult(true);
+            await gate.Running;
+
+            Assert.IsTrue(gate.TryStart("third", out _), "The first one failed. That is no reason to refuse.");
+            await gate.Running;
+            Assert.AreEqual(2, started);
+        }
     }
 }

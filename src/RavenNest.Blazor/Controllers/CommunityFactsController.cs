@@ -13,13 +13,16 @@ using RavenNest.Blazor.Services.Knowledge;
 namespace RavenNest.Controllers
 {
     /// <summary>
-    ///     The fact store for the Discord community bot: search, record a gap, propose a fact.
+    ///     The fact store for the Discord community bot: search, record a gap, propose a fact,
+    ///     ask for a refresh.
     /// </summary>
     /// <remarks>
     ///     The bot answers players from what is written down here, so this is the one way anything
     ///     outside the server process reaches the facts. It can read what an administrator has
     ///     published, and it can add to the two lists an administrator reads (the gaps and the
-    ///     review queue). It cannot publish, edit or remove anything.
+    ///     review queue). It cannot publish, edit or remove anything. It can ask for the generated
+    ///     facts to be generated again now (a release was announced), which changes nothing the
+    ///     next refresh would not have changed by itself.
     ///
     ///     <para>
     ///     Everything that carries text is a POST with a JSON body, so what a member wrote never
@@ -50,6 +53,7 @@ namespace RavenNest.Controllers
         private const int MaxBodyLength = 4000;
         private const int MaxNoteLength = 500;
         private const int MaxOriginLength = 64;
+        private const int MaxReasonLength = 200;
         private const int MaxLinkLength = 500;
         private const int MaxTags = 10;
         private const int MaxTagLength = 40;
@@ -78,15 +82,18 @@ namespace RavenNest.Controllers
 
         private readonly ILogger<CommunityFactsController> logger;
         private readonly FactService facts;
+        private readonly KnowledgeRefreshGate refreshGate;
         private readonly CommunitySettings settings;
 
         public CommunityFactsController(
             ILogger<CommunityFactsController> logger,
             FactService facts,
+            KnowledgeRefreshGate refreshGate,
             IOptions<CommunitySettings> settings)
         {
             this.logger = logger;
             this.facts = facts;
+            this.refreshGate = refreshGate;
             this.settings = settings?.Value;
         }
 
@@ -202,6 +209,37 @@ namespace RavenNest.Controllers
                 createdBy: "the community bot");
 
             return Json(new ProposeResponse { Id = fact.Id, Status = fact.Status.ToString() });
+        }
+
+        /// <summary>
+        ///     Starts a refresh of the generated facts and answers at once: 202 when it was
+        ///     started, 429 when one was asked for less than two minutes ago or is still running.
+        ///     The health endpoint's lastRefreshUtc says when it has finished.
+        /// </summary>
+        [HttpPost("refresh")]
+        public async Task<IActionResult> Refresh()
+        {
+            var refused = Refuse();
+            if (refused != null) return refused;
+
+            var request = await ReadAsync<RefreshRequest>();
+            if (request == null) return Bad("The body must be a JSON object.");
+
+            if (!Optional(request.Reason, MaxReasonLength, "reason", out var reason, out var error)) return Bad(error);
+
+            if (!refreshGate.TryStart(reason, out var wait))
+            {
+                var seconds = Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds));
+                Response.Headers["Retry-After"] = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+                var busy = Json(Error("A refresh was asked for a moment ago. Try again in " + seconds + " seconds."));
+                busy.StatusCode = 429;
+                return busy;
+            }
+
+            var queued = Json(new RefreshResponse { Queued = true });
+            queued.StatusCode = 202;
+            return queued;
         }
 
         [HttpGet("health")]
@@ -393,6 +431,16 @@ namespace RavenNest.Controllers
         {
             public Guid Id { get; set; }
             public string Status { get; set; }
+        }
+
+        public class RefreshRequest
+        {
+            public string Reason { get; set; }
+        }
+
+        public class RefreshResponse
+        {
+            public bool Queued { get; set; }
         }
 
         public class HealthResponse
