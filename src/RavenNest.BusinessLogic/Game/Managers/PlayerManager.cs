@@ -1714,7 +1714,10 @@ namespace RavenNest.BusinessLogic.Game
             var ownLevel = tradeSkill == RavenNest.Combat.CombatSkill.Cooking ? skills.CookingLevel : tradeSkill == RavenNest.Combat.CombatSkill.Alchemy ? skills.AlchemyLevel : skills.CraftingLevel;
             var making = RavenNest.Combat.TradeSkills.Making(SkillTreeManager.BuildOf(gameData, character.Id), tradeSkill, ownLevel);
 
-            for (var i = 0; i < amount; ++i)
+            // the amount asked for is items, as the game counts it (it takes what was made off what is left to make): a
+            // recipe that makes ten at a time is made once for "10"
+            var makes = (amount + Math.Max(1, recipe.Amount) - 1) / Math.Max(1, recipe.Amount);
+            for (var i = 0; i < makes; ++i)
             {
                 // try crafting one item at a time.
                 // if it was successful, it will be added to inventory there.
@@ -1799,12 +1802,17 @@ namespace RavenNest.BusinessLogic.Game
                 removedItems.Add((i, ingredient.Amount));
             }
 
+            // what one make yields: the recipe's amount (ten Golden Leaves from one Gold, two Raw Chicken Legs from one
+            // Raw Chicken; it was always one, the amount was never read, 2026-12-02); a failed make gives one of its item
+            var yield = Math.Max(1, recipe.Amount);
+
             bool AddItem(Guid itemId, bool success)
             {
+                var count = success ? yield : 1;
                 // TryAddItem, not AddItem: AddItem hands back the stack even when the data layer refused it, so the
                 // client was told it had an item that was never saved. A refused add puts the ingredients back and
                 // stops the crafting (ProduceItems breaks on null), instead of taking ingredients for nothing.
-                if (!inventory.TryAddItem(itemId, 1, out var stacks) || stacks.Count == 0 || stacks[0] == null)
+                if (!inventory.TryAddItem(itemId, count, out var stacks) || stacks.Count == 0 || stacks[0] == null)
                 {
                     logger.LogError($"Crafting delivered nothing for recipe '{recipe.Id}': item '{itemId}' could not be added, the ingredients are put back.");
                     PutBack();
@@ -1814,8 +1822,8 @@ namespace RavenNest.BusinessLogic.Game
                 var stack = stacks[0];
                 result.InventoryItemId = stack.Id;
                 result.ItemId = stack.ItemId;
-                result.StackAmount = stack.Amount ?? 1;
-                result.Amount = 1;
+                result.StackAmount = stack.Amount ?? count;
+                result.Amount = count;
                 result.Success = success;
                 return true;
             }
@@ -1842,12 +1850,12 @@ namespace RavenNest.BusinessLogic.Game
                 added = AddItem(isSuccess ? recipe.ItemId : recipe.FailedItemId.Value, isSuccess);
             }
 
-            // Second Helping (the Artisan skill tree, Cooking and Alchemy): now and then one more of what was made.
-            // Only of a make that worked; a refused add leaves the one that was made.
+            // Second Helping (the Artisan skill tree, Cooking and Alchemy): now and then one more of what was made (one
+            // more make's worth). Only of a make that worked; a refused add leaves what was made.
             if (added && result.Success && making.ExtraPortion > 0 && System.Random.Shared.NextDouble() < making.ExtraPortion
-                && inventory.TryAddItem(recipe.ItemId, 1, out var more) && more.Count > 0 && more[0] != null)
+                && inventory.TryAddItem(recipe.ItemId, yield, out var more) && more.Count > 0 && more[0] != null)
             {
-                result.Amount += 1;
+                result.Amount += yield;
                 result.StackAmount = more[0].Amount ?? result.StackAmount;
             }
 
