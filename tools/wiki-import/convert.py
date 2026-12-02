@@ -8,7 +8,7 @@
 # with pipe tables, definition lists and heading ids; no raw HTML). Redirects become aliases of their page, and the
 # categories, the authors and the files a page shows are listed with it. Templates, files, users and modules are
 # not pages of their own. See docs/wiki-design.md in the game repo.
-import json, re, sys
+import json, os, re, sys
 import xml.etree.ElementTree as ET
 
 NS = {'m': 'http://www.mediawiki.org/xml/export-0.11/'}
@@ -232,6 +232,50 @@ class Expander:
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# pictures: the website's own where it has the same thing (the game's item pictures, skill icons, island pictures),
+# so nothing has to be fetched from Fandom. A picture with no match keeps a /wiki/files/ address and shows its name.
+
+WWWROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'RavenNest.Blazor', 'wwwroot')
+
+# the ones a name cannot find by itself
+PICTURES = {
+    'RFlogo.png': '/imgs/logo.png',
+    'RFlogoSmall.png': '/imgs/logo.png',
+    'World cropped.jpg': '/imgs/world_x0y850z0.jpg',
+    'Combat.png': '/imgs/icons/skills/CombatLevel.png',
+    'Enchanting.png': '/imgs/icons/skills/enchanting.png',
+    'Healing.png': '/imgs/icons/skills/healing.png',
+    'Health.png': '/imgs/icons/skills/health.png',
+    'Ranged.png': '/imgs/icons/skills/ranged.png',
+    'Attack.png': '/imgs/icons/skills/Attack.png',
+    'Defense.png': '/imgs/icons/skills/Defense.png',
+    'Strength.png': '/imgs/icons/skills/Strength.png',
+    'Magic.png': '/imgs/icons/skills/Magic.png',
+    # the islands: in-game captures (the island camera, HUD hidden, 2026-12-02), not the dashboard's generated pictures
+    'HOME.png': '/imgs/islands/home.jpg',
+    'AWAY.png': '/imgs/islands/away.jpg',
+    'IRONHILL.png': '/imgs/islands/ironhill.jpg',
+    'KYO.png': '/imgs/islands/kyo.jpg',
+    'HEIM.png': '/imgs/islands/heim.jpg',
+    'Atria.png': '/imgs/islands/atria.jpg',
+    'Eldara.png': '/imgs/islands/eldara.jpg',
+    'GoatMan.png': '/imgs/items/goatman.png',
+}
+
+
+def picture(name):
+    if name in PICTURES and os.path.exists(os.path.join(WWWROOT, PICTURES[name].lstrip('/'))):
+        return PICTURES[name]
+    # an item picture by its name: "BatPet.png" and "Black Cat.png" are bat-pet.png and black-cat.png
+    base = os.path.splitext(name)[0]
+    words = re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', base).lower().replace('_', ' ').split()
+    for candidate in ('-'.join(words), '-'.join(words) + '-pet', '-'.join(w for w in words if w != 'pet') + '-pet'):
+        if os.path.exists(os.path.join(WWWROOT, 'imgs', 'items', candidate + '.png')):
+            return '/imgs/items/' + candidate + '.png'
+    return '/wiki/files/' + name.replace(' ', '_')
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # wikitext to Markdown
 
 def slug(title):
@@ -282,14 +326,18 @@ class Converter:
             parts = m.group(2).split('|')
             name = norm_title(parts[0])
             caption = ''
+            thumb = False
             for p in parts[1:]:
                 p = p.strip()
-                if re.match(r'^(thumb|thumbnail|frame|frameless|left|right|center|none|border|upright.*|\d*x?\d+px|link=.*|alt=.*|class=.*)$', p, re.I):
+                if re.match(r'^(thumb|thumbnail|frame)$', p, re.I):
+                    thumb = True
+                    continue
+                if re.match(r'^(frameless|left|right|center|none|border|upright.*|\d*x?\d+px|link=.*|alt=.*|class=.*)$', p, re.I):
                     continue
                 caption = p
             files.add(name)
             alt = re.sub(r'\[\[(?:[^|\]]*\|)?([^\]]*)\]\]', r'\1', caption).replace('[', '').replace(']', '') or name.rsplit('.', 1)[0]
-            return '![' + alt + '](/wiki/files/' + name.replace(' ', '_') + ')'
+            return '![' + alt + '](' + picture(name) + (' "thumb"' if thumb else '') + ')'
         s = re.sub(r'\[\[(File|Image):([^\]]*)\]\]', file, s, flags=re.I)
 
         # a page's categories are kept apart from its text (main() reads them from the wikitext)
@@ -451,12 +499,13 @@ class Converter:
                 link = re.search(r'link=([^|]*)', rest)
                 caption = re.sub(r'link=[^|]*\|?', '', rest).strip()
                 files.add(norm_title(name))
-                img = '![' + (re.sub(r'\[\[(?:[^|\]]*\|)?([^\]]*)\]\]', r'\1', caption) or name) + '](/wiki/files/' + norm_title(name).replace(' ', '_') + ')'
+                img = '![' + (re.sub(r'\[\[(?:[^|\]]*\|)?([^\]]*)\]\]', r'\1', caption) or name) + '](' + picture(norm_title(name)) + ')'
                 if link and link.group(1).strip():
                     img = '[' + img + '](' + self.link_target(link.group(1)) + ')'
                 cap = self.inline(caption, files) if caption else ''
-                lines.append('- ' + img + ((' ' + cap) if cap else ''))
-            return '\n' + '\n'.join(lines) + '\n'
+                lines.append('| ' + img + ' | ' + cap.replace('|', '\\|').strip() + ' |')
+            # a gallery is a small table, picture and name: compact where the pets and masks are listed
+            return ('\n\n| Picture | Name |\n|---|---|\n' + '\n'.join(lines) + '\n\n') if lines else ''
         text = re.sub(r'<gallery[^>]*>(.*?)</gallery>', gallery, text, flags=re.S)
         # preformatted and code blocks
         blocks = []
@@ -538,6 +587,8 @@ class Converter:
         md = re.sub(r'@@BLOCK(\d+)@@', lambda m: '```\n' + re.sub(r'<[^>]+>', '', blocks[int(m.group(1))]) + '\n```', md)
         md = re.sub(r'\[\[Category:[^\]]*\]\]', '', md)
         md = re.sub(r'\n{3,}', '\n\n', md)
+        # galleries one after another (the pets) are one table
+        md = re.sub(r'(\(/[^)\n]*\) \| [^\n]* \|)\n\n\| Picture \| Name \|\n\|---\|---\|\n', r'\1\n', md)
         return md.strip() + '\n'
 
 
@@ -576,6 +627,7 @@ def main(src, dst):
     used.discard('Ravenfall Wiki')
     used.discard('Community')
     articles = [p for p in articles if p['ns'] == 0 or norm_title(p['title'].split(':', 1)[1]) in used]
+    articles += [p for p in pages if p['ns'] == 4 and not p['redirect'] and p['revisions']]
 
     out_pages = []
     all_files = set()
@@ -605,6 +657,17 @@ def main(src, dst):
             'files': sorted(files),
             'revisions': revs,
         })
+    # Fandom's menu (MediaWiki:Wiki-navigation) as it is: the website reads the same lines ("*", "**", "#|" for no
+    # link, "Page|Label", %23 for #); wiki moderators keep editing it there
+    for p in pages:
+        if p['title'] == 'MediaWiki:Wiki-navigation' and p['revisions']:
+            out_pages.append({
+                'title': p['title'], 'slug': slug(p['title']), 'categories': [], 'aliases': [], 'files': [],
+                'protection': 2, 'raw': True,
+                'revisions': [{'fandomId': r['id'], 'timestamp': r['timestamp'], 'author': r['author'],
+                               'summary': r['summary'], 'markdown': r['text']} for r in p['revisions']],
+            })
+
     uploads = {}
     for p in pages:
         if p['ns'] == 6 and p['revisions']:
@@ -612,7 +675,7 @@ def main(src, dst):
     data = {
         'source': 'ravenfall.fandom.com (Fandom database dump, full history), CC BY-SA',
         'pages': out_pages,
-        'files': [{'name': f, 'uploader': uploads.get(f, '')} for f in sorted(all_files)],
+        'files': [{'name': f, 'uploader': uploads.get(f, ''), 'shownAs': picture(f)} for f in sorted(all_files)],
     }
     with open(dst, 'w', encoding='utf-8', newline='\n') as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)

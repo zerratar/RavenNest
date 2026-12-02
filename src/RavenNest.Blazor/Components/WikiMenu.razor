@@ -1,0 +1,43 @@
+@using RavenNest.Blazor.Services
+@*
+    One entry of the wiki's menu (WikiService.Navigation, written on MediaWiki:Wiki-navigation) with what is under it.
+    A top entry opens downwards and the ones below open to the side, as on Fandom. It opens on hover and on focus,
+    so a tap or the keyboard opens it too; an entry without a link is a button for that reason.
+*@
+
+<li class="rf-wikinav__item @(Item.Children.Count > 0 ? "has-menu" : "") @(Top ? "is-top" : "")">
+    @if (Item.Url != null)
+    {
+        <a class="rf-wikinav__link" href="@Item.Url">
+            @Item.Label
+            @if (Item.Children.Count > 0)
+            {
+                <i class="fa-solid @(Top ? "fa-caret-down" : "fa-chevron-right") rf-wikinav__caret" aria-hidden="true"></i>
+            }
+        </a>
+    }
+    else
+    {
+        <button type="button" class="rf-wikinav__link" aria-haspopup="@(Item.Children.Count > 0 ? "true" : "false")">
+            @Item.Label
+            @if (Item.Children.Count > 0)
+            {
+                <i class="fa-solid @(Top ? "fa-caret-down" : "fa-chevron-right") rf-wikinav__caret" aria-hidden="true"></i>
+            }
+        </button>
+    }
+    @if (Item.Children.Count > 0)
+    {
+        <ul class="rf-wikinav__menu">
+            @foreach (var child in Item.Children)
+            {
+                <WikiMenu Item="child" />
+            }
+        </ul>
+    }
+</li>
+
+@code {
+    [Parameter] public WikiService.NavItem Item { get; set; }
+    [Parameter] public bool Top { get; set; }
+}

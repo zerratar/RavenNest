@@ -47,6 +47,8 @@ namespace RavenNest.BusinessLogic.Data
                         Slug = p.GetProperty("slug").GetString(),
                         Categories = string.Join(";", p.GetProperty("categories").EnumerateArray().Select(x => x.GetString())),
                         Aliases = string.Join(";", p.GetProperty("aliases").EnumerateArray().Select(x => x.GetString())),
+                        // the menu (MediaWiki:Wiki-navigation) is for wiki moderators to change
+                        Protection = p.TryGetProperty("protection", out var protection) ? protection.GetInt32() : 0,
                     };
 
                     WikiRevision last = null;

@@ -28,5 +28,11 @@ namespace RavenNest.DataModels
 
         /// <summary>The Fandom revision id an imported revision came from; 0 for our own.</summary>
         [PersistentData] private long sourceId;
+
+        /// <summary>The page's categories this edit sets (';' between them) when it is published; null leaves them.</summary>
+        [PersistentData] private string categories;
+
+        /// <summary>The revision the editor started from (the page's current one then): what a reviewer compares with.</summary>
+        [PersistentData] private Guid? baseRevisionId;
     }
 }

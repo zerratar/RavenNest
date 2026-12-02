@@ -1,0 +1,27 @@
+@using RavenNest.Blazor.Services
+@*
+    What an edit changed on a wiki page (WikiService.Diff): removed lines red, added lines green, a few unchanged
+    lines round each change, "..." where more were left out.
+*@
+
+@if (Lines == null || Lines.All(l => l.Kind == WikiService.DiffKind.Same))
+{
+    <p class="rf-wiki__note">No change to the text.</p>
+}
+else
+{
+    <div class="rf-wiki__diff" role="table" aria-label="Changes">
+        @foreach (var line in Lines)
+        {
+            <div class="rf-wiki__diffline @(line.Kind == WikiService.DiffKind.Added ? "is-added" : line.Kind == WikiService.DiffKind.Removed ? "is-removed" : "")" role="row">
+                <span class="rf-wiki__diffmark" aria-hidden="true">@(line.Kind == WikiService.DiffKind.Added ? "+" : line.Kind == WikiService.DiffKind.Removed ? "-" : "")</span>
+                <span class="rf-wiki__diffsr">@(line.Kind == WikiService.DiffKind.Added ? "Added: " : line.Kind == WikiService.DiffKind.Removed ? "Removed: " : "")</span>
+                <span>@line.Text</span>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<WikiService.DiffLine> Lines { get; set; }
+}

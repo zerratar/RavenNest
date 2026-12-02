@@ -1,0 +1,191 @@
+@layout AdminLayout
+@page "/admin/wiki"
+@using RavenNest.Blazor.Services
+@inject AuthService AuthService
+@inject WikiService Wiki
+
+@*
+    Who may do what on the wiki (/wiki, the game's docs/wiki-design.md). Each person given access here keeps it until
+    it is changed or taken away; everyone else follows the switch at the top. Website administrators can always do
+    everything, and website moderators are wiki moderators unless given something else here.
+*@
+
+@if (isAdmin)
+{
+    <header class="rf-page-head">
+        <h1 class="rf-page-title">Wiki</h1>
+        <p class="rf-page-subtitle">
+            Who can edit the wiki, and how. <a href="/wiki">Open the wiki</a>
+            @if (waiting > 0)
+            {
+                <span> &middot; <a href="/wiki?action=review">@waiting @(waiting == 1 ? "edit waits" : "edits wait") for review</a></span>
+            }
+        </p>
+    </header>
+
+    @if (message != null)
+    {
+        <div class="rf-banner @(messageIsBad ? "rf-banner--bad" : "rf-banner--good")" role="status">
+            <p>@message</p>
+        </div>
+    }
+
+    <section class="rf-panel">
+        <label class="rf-switch">
+            <input type="checkbox" checked="@Wiki.OpenEditing" @onchange="ToggleOpen" />
+            <span class="rf-switch__track" aria-hidden="true"></span>
+            <span class="rf-switch__state">Anyone signed in may suggest edits: @(Wiki.OpenEditing ? "On" : "Off")</span>
+        </label>
+        <p class="rf-meta">
+            @if (Wiki.OpenEditing)
+            {
+                <span>Every signed-in player with a character can edit; their edits wait for a wiki moderator. People below keep what they are given, and blocked people cannot edit.</span>
+            }
+            else
+            {
+                <span>Only the people below can edit. Everyone else reads.</span>
+            }
+        </p>
+    </section>
+
+    <section class="rf-panel">
+        <h2 class="rf-panel__title">Give someone access</h2>
+        <div class="rf-wikiadmin__add">
+            <input class="rf-input" type="text" placeholder="Their Ravenfall user name" @bind="newName" />
+            <select class="rf-input" @bind="newRole">
+                @foreach (var r in Roles)
+                {
+                    <option value="@r">@WikiService.Describe(r)</option>
+                }
+            </select>
+            <button class="rf-btn rf-btn--small rf-btn--primary" @onclick="Add">Give access</button>
+        </div>
+        <ul class="rf-meta rf-wikiadmin__roles">
+            @foreach (var r in Roles)
+            {
+                <li><b>@WikiService.Describe(r)</b>: @WikiService.Explain(r).</li>
+            }
+            <li><b>Administrator</b> (every website administrator): @WikiService.Explain(WikiRole.Admin).</li>
+        </ul>
+    </section>
+
+    <section class="rf-panel">
+        <h2 class="rf-panel__title">See the wiki as someone else</h2>
+        <div class="rf-wikiadmin__add">
+            <select class="rf-input" value="@(Wiki.SeeingAs(session)?.ToString() ?? "")" @onchange="SeeAs">
+                <option value="">Yourself (administrator)</option>
+                <option value="@WikiRole.Reader">A reader</option>
+                <option value="@WikiRole.Contributor">A contributor</option>
+                <option value="@WikiRole.Editor">An editor</option>
+                <option value="@WikiRole.Moderator">A wiki moderator</option>
+            </select>
+        </div>
+        <p class="rf-meta">For you only, until you switch back or the server restarts: the wiki shows you what they see, and what you do there is done as one (a contributor's edit waits for review, under your name).</p>
+    </section>
+
+    <section class="rf-panel">
+        <h2 class="rf-panel__title">People with access</h2>
+        @if (people.Count == 0)
+        {
+            <p class="rf-meta">Nobody has been given wiki access yet.</p>
+        }
+        else
+        {
+            <table class="rf-table">
+                <thead>
+                    <tr><th>Name</th><th>Access</th><th>Edits</th><th>Since</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in people)
+                    {
+                        <tr>
+                            <td>@p.UserName</td>
+                            <td>
+                                <select class="rf-input" value="@p.Role" @onchange="e => Change(p.UserName, e)">
+                                    @foreach (var r in Roles)
+                                    {
+                                        <option value="@r">@WikiService.Describe(r)</option>
+                                    }
+                                </select>
+                            </td>
+                            <td>@p.Edits</td>
+                            <td>@p.Since.ToString("yyyy-MM-dd")</td>
+                            <td><button class="rf-btn rf-btn--small rf-btn--danger" @onclick="() => Remove(p.UserName)">Take away</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    private static readonly WikiRole[] Roles = { WikiRole.Contributor, WikiRole.Editor, WikiRole.Moderator, WikiRole.Blocked };
+
+    private bool isAdmin;
+    private RavenNest.Models.SessionInfo session;
+    private IReadOnlyList<WikiService.WikiPerson> people = Array.Empty<WikiService.WikiPerson>();
+    private int waiting;
+    private string newName;
+    private WikiRole newRole = WikiRole.Editor;
+    private string message;
+    private bool messageIsBad;
+
+    protected override void OnInitialized()
+    {
+        session = AuthService.GetSession();
+        isAdmin = session != null && session.Administrator;
+        if (isAdmin) Load();
+    }
+
+    private void Load()
+    {
+        people = Wiki.People();
+        waiting = Wiki.Waiting().Count;
+    }
+
+    private void Say(string text, bool bad)
+    {
+        message = text;
+        messageIsBad = bad;
+    }
+
+    private void ToggleOpen(ChangeEventArgs e)
+    {
+        var on = e.Value is bool value && value;
+        Wiki.SetOpenEditing(on, session.UserName);
+        Say(on ? "Every signed-in player can now suggest edits." : "Only the people listed can edit now.", false);
+    }
+
+    private void Add()
+    {
+        if (string.IsNullOrWhiteSpace(newName)) { Say("Write the person's user name first.", true); return; }
+        var error = Wiki.SetRole(session, newName, newRole);
+        if (error != null) { Say(error, true); return; }
+        Say(newName.Trim() + " is now " + WikiService.Describe(newRole).ToLowerInvariant() + " on the wiki.", false);
+        newName = "";
+        Load();
+    }
+
+    private void Change(string userName, ChangeEventArgs e)
+    {
+        if (!Enum.TryParse<WikiRole>(e.Value?.ToString(), out var role)) return;
+        var error = Wiki.SetRole(session, userName, role);
+        Say(error ?? userName + " is now " + WikiService.Describe(role).ToLowerInvariant() + " on the wiki.", error != null);
+        Load();
+    }
+
+    private void SeeAs(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString();
+        Wiki.SeeAs(session, Enum.TryParse<WikiRole>(value, out var role) ? role : null);
+        Say(string.IsNullOrEmpty(value) ? "You see the wiki as yourself again." : "The wiki now shows you what " + WikiService.Describe(role).ToLowerInvariant() + "s see.", false);
+    }
+
+    private void Remove(string userName)
+    {
+        var error = Wiki.SetRole(session, userName, null);
+        Say(error ?? userName + " has no wiki access of their own any more.", error != null);
+        Load();
+    }
+}

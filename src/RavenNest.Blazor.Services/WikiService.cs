@@ -2,6 +2,7 @@ using Markdig;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using RavenNest.BusinessLogic.Data;
+using RavenNest.BusinessLogic.Settings;
 using RavenNest.DataModels;
 using System;
 using System.Collections.Generic;
@@ -16,7 +17,7 @@ namespace RavenNest.Blazor.Services
     ///     old Fandom redirect, its history, the categories, search, and turning a revision's Markdown into HTML.
     ///     Step 1 is reading only; the pages and their history came from the Fandom wiki (WikiImport).
     /// </summary>
-    public class WikiService
+    public partial class WikiService
     {
         /// <summary>Fandom's own maintenance accounts: in the history, not among a page's writers.</summary>
         private static readonly HashSet<string> SystemAuthors = new(StringComparer.OrdinalIgnoreCase) { "FANDOM", "FANDOMbot", "An anonymous editor" };
@@ -30,13 +31,18 @@ namespace RavenNest.Blazor.Services
             .UseAutoLinks()
             .Build();
 
+        // a thumbnail ("thumb" as the picture's title, as Fandom's thumbs come in): beside the text, with its caption
+        private static readonly Regex Thumb = new(@"<img src=""([^""]+)"" alt=""([^""]*)"" title=""thumb"" />", RegexOptions.Compiled);
+
         private static readonly Regex Image = new(@"<img src=""/wiki/files/([^""]+)"" alt=""([^""]*)"" />", RegexOptions.Compiled);
 
         private readonly GameData gameData;
+        private readonly IServerSettingsProvider settings;
 
-        public WikiService(GameData gameData)
+        public WikiService(GameData gameData, IServerSettingsProvider settings)
         {
             this.gameData = gameData;
+            this.settings = settings;
         }
 
         public static string SlugOf(string title) => Normalize(title).Replace(' ', '_');
@@ -85,7 +91,7 @@ namespace RavenNest.Blazor.Services
             return r != null && page != null && r.PageId == page.Id ? r : null;
         }
 
-        /// <summary>Every revision of the page, newest first.</summary>
+        /// <summary>Every revision of the page, newest first (waiting and turned down ones too: the page shows them to whom they concern).</summary>
         public IReadOnlyList<WikiRevision> History(WikiPage page) =>
             page == null ? Array.Empty<WikiRevision>() : gameData.GetWikiRevisions(page.Id).OrderByDescending(x => x.Created).ToList();
 
@@ -105,7 +111,7 @@ namespace RavenNest.Blazor.Services
 
         /// <summary>The articles in a category, by title.</summary>
         public IReadOnlyList<WikiPage> InCategory(string category) =>
-            Pages.Where(x => !IsCategory(x) && Split(x.Categories).Any(c => string.Equals(c, category, StringComparison.OrdinalIgnoreCase)))
+            Pages.Where(x => IsArticle(x) && Split(x.Categories).Any(c => string.Equals(c, category, StringComparison.OrdinalIgnoreCase)))
                 .OrderBy(x => x.Title).ToList();
 
         /// <summary>The categories under another (Items has Equipment and Resources).</summary>
@@ -116,14 +122,14 @@ namespace RavenNest.Blazor.Services
         /// <summary>Every category an article is in, with its articles, largest first.</summary>
         public IReadOnlyList<(string Name, IReadOnlyList<WikiPage> Pages)> Categories()
         {
-            return Pages.Where(x => !IsCategory(x))
+            return Pages.Where(IsArticle)
                 .SelectMany(x => Split(x.Categories).Select(c => (c, x)))
                 .GroupBy(x => x.c, StringComparer.OrdinalIgnoreCase)
                 .Select(g => (g.Key, (IReadOnlyList<WikiPage>)g.Select(x => x.x).OrderBy(x => x.Title).ToList()))
                 .OrderByDescending(x => x.Item2.Count).ThenBy(x => x.Key).ToList();
         }
 
-        public IReadOnlyList<WikiPage> Articles() => Pages.Where(x => !IsCategory(x)).OrderBy(x => x.Title).ToList();
+        public IReadOnlyList<WikiPage> Articles() => Pages.Where(IsArticle).OrderBy(x => x.Title).ToList();
 
         public IReadOnlyList<WikiPage> RecentlyChanged(int count) => Pages.OrderByDescending(x => x.Updated).Take(count).ToList();
 
@@ -141,7 +147,7 @@ namespace RavenNest.Blazor.Services
                 .Where(w => w.Length > 0).Select(w => w.ToLowerInvariant()).ToArray();
             if (words.Length == 0) return Array.Empty<SearchHit>();
             var hits = new List<SearchHit>();
-            foreach (var page in Pages)
+            foreach (var page in Pages.Where(p => p.Title != NavigationTitle))
             {
                 var text = Plain(Current(page)?.Markdown ?? "");
                 var names = (page.Title + " " + (page.Aliases ?? "").Replace(';', ' ')).ToLowerInvariant();
@@ -181,12 +187,44 @@ namespace RavenNest.Blazor.Services
             public List<(int Level, string Id, string Text)> Sections = new();
         }
 
+        // [[Page]], [[Page|text]] and [[Page#Section|text]]: the old wiki's links, which its writers are used to
+        private static readonly Regex WikiLink = new(@"\[\[([^\[\]|]+?)(?:\|([^\[\]]+?))?\]\]", RegexOptions.Compiled);
+
+        private static string WikiLinks(string markdown) => WikiLink.Replace(markdown, m =>
+        {
+            var target = m.Groups[1].Value.Trim();
+            var text = m.Groups[2].Success ? m.Groups[2].Value.Trim() : target.TrimStart(':');
+            var hash = target.IndexOf('#');
+            var page = hash < 0 ? target : target.Substring(0, hash);
+            var section = hash < 0 ? "" : "#" + Regex.Replace(Regex.Replace(target.Substring(hash + 1).Trim().ToLowerInvariant(), @"[^\w\- ]", ""), " ", "-");
+            var url = page.Length == 0 ? section : "/wiki/" + Uri.EscapeDataString(SlugOf(page.TrimStart(':'))).Replace("%3A", ":") + section;
+            return "[" + text.Replace("[", "").Replace("]", "") + "](" + url + ")";
+        });
+
+        /// <summary>A link anyone may write: on this site, an anchor, or a web or mail address. Never script.</summary>
+        private static bool SafeUrl(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return false;
+            url = url.Trim();
+            if (url.StartsWith("//")) return false;
+            if (url.StartsWith("/") || url.StartsWith("#")) return true;
+            if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)) return true;
+            var colon = url.IndexOf(':');
+            return colon < 0;
+        }
+
         /// <summary>The revision's Markdown as HTML, with its sections. Pictures the website does not have yet show their name.</summary>
         public Rendered Render(string markdown, string pagePath = null)
         {
             var result = new Rendered();
             if (string.IsNullOrWhiteSpace(markdown)) { result.Html = ""; return result; }
-            var doc = Markdown.Parse(markdown, Pipeline);
+            var doc = Markdown.Parse(WikiLinks(markdown), Pipeline);
+            // links that could run script go nowhere; pictures come from this site only (an outside one becomes a link)
+            foreach (var link in doc.Descendants<Markdig.Syntax.Inlines.LinkInline>().ToList())
+            {
+                if (!SafeUrl(link.Url)) { link.Url = "#"; link.IsImage = false; continue; }
+                if (link.IsImage && !link.Url.Trim().StartsWith("/")) link.IsImage = false;
+            }
             foreach (var h in doc.Descendants<HeadingBlock>())
             {
                 if (h.Level < 2 || h.Level > 3) continue;
@@ -196,6 +234,9 @@ namespace RavenNest.Blazor.Services
                 if (!string.IsNullOrEmpty(id)) result.Sections.Add((h.Level, id, text));
             }
             var html = doc.ToHtml(Pipeline);
+            html = Thumb.Replace(html, m =>
+                "<span class=\"rf-wiki__thumb\"><img loading=\"lazy\" src=\"" + m.Groups[1].Value + "\" alt=\"" + m.Groups[2].Value + "\" />"
+                + (m.Groups[2].Value.Length > 0 ? "<span class=\"rf-wiki__caption\">" + m.Groups[2].Value + "</span>" : "") + "</span>");
             html = Image.Replace(html, m => FileExists(m.Groups[1].Value)
                 ? m.Value.Replace("<img ", "<img loading=\"lazy\" ")
                 : "<span class=\"rf-wiki__nofile\" title=\"This picture has not been brought over from the old wiki yet\">" + m.Groups[2].Value + "</span>");

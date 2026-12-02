@@ -146,6 +146,10 @@ namespace RavenNest.BusinessLogic.Settings
 
         public const string ClanImagesRequireReview = "ClanImages:RequireReview";
 
+        public const string WikiOpenEditing = "Wiki:OpenEditing";
+
+        public const string WikiEditsPerHour = "Wiki:EditsPerHour";
+
         public static readonly IReadOnlyList<ServerSettingDefinition> All = new List<ServerSettingDefinition>
         {
             new ServerSettingDefinition(
@@ -199,6 +203,23 @@ namespace RavenNest.BusinessLogic.Settings
                 ServerSettingKind.Toggle,
                 defaultValue: "false",
                 help: "Admin, Clan images lists everything uploaded, with Accept, Reject and Block."),
+
+            new ServerSettingDefinition(
+                WikiOpenEditing,
+                "Wiki",
+                "Anyone signed in may suggest edits",
+                "Every signed-in player with a character can edit the wiki, and each of their edits waits for a wiki moderator to accept it. Off: only the people given access on the Wiki page can edit.",
+                ServerSettingKind.Toggle,
+                defaultValue: "false",
+                help: "Admin, Wiki gives people access (contributor, editor, moderator) or blocks them."),
+
+            new ServerSettingDefinition(
+                WikiEditsPerHour,
+                "Wiki",
+                "Edits per person per hour",
+                "How many edits one person can save in an hour. Wiki moderators and administrators are not limited. Counted in memory, so a restart clears it.",
+                ServerSettingKind.Number,
+                defaultValue: "30"),
 
             new ServerSettingDefinition(
                 OpenAiModel,

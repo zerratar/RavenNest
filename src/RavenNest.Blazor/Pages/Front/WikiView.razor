@@ -1,198 +1,268 @@
 @page "/wiki"
 @page "/wiki/{*Address}"
 @*
-    The website's wiki (the game's docs/wiki-design.md), step 1: reading. /wiki is its front page, /wiki/<Page> a
-    page (the same addresses as on Fandom, old redirects included), ?action=history a page's history, ?oldid=<id> an
-    old version, /wiki?search=words the search and /wiki/Category:<Name> a category. The pages and their history
-    came from the Fandom wiki; each page credits its writers and stays CC BY-SA.
+    The website's wiki (the game's docs/wiki-design.md), laid out the way its readers and writers know it from
+    Fandom: the wiki's own header with Explore and the menus written on MediaWiki:Wiki-navigation, the page's title
+    with its categories and Edit / History, the contents box at the top right of the text, and beside the page its
+    tools and the wiki's recent activity.
+
+    Addresses are MediaWiki's: /wiki (the front page), /wiki/<Page> (old Fandom redirects included),
+    ?action=history|edit|info, ?oldid=<id> an old version, ?diff=<id> what a version changed, /wiki?action=create,
+    /wiki?action=review (edits waiting for a wiki moderator), /wiki?search=words, /wiki/Category:<Name>, and the
+    special pages Special:AllPages, Special:RecentChanges, Special:Random and Special:WhatLinksHere/<Page>.
+
+    Who may edit is set per person on the admin panel's Wiki page (WikiRole). The first pages and their history came
+    from the Fandom wiki; each page credits its writers and stays CC BY-SA.
 *@
 @using RavenNest.Blazor.Services
 @using RavenNest.DataModels
 @inject WikiService Wiki_
+@inject AuthService AuthService
 @inject NavigationManager Navigation
 
 <div class="top-section">
     <div class="hero-text">
-        <h1>@Heading</h1>
+        <h1>Ravenfall Wiki</h1>
     </div>
 </div>
 
 <div class="white-section-break"></div>
 <div class="page-content">
     <div class="section rf-wiki">
-        <form class="rf-wiki__search" method="get" action="/wiki" @onsubmit="Search" @onsubmit:preventDefault>
-            <a class="rf-wiki__home" href="/wiki"><i class="fa-solid fa-book" aria-hidden="true"></i> Wiki</a>
-            <input type="search" name="search" placeholder="Search the wiki" aria-label="Search the wiki" @bind="query" />
-            <button type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Search</span></button>
-        </form>
-
-        @if (!string.IsNullOrWhiteSpace(SearchQuery))
-        {
-            var hits = Wiki_.Search(SearchQuery);
-            <p class="rf-wiki__note">@hits.Count @(hits.Count == 1 ? "page has" : "pages have") "@SearchQuery".</p>
-            <ul class="rf-wiki__hits">
-                @foreach (var hit in hits)
-                {
-                    <li>
-                        <a href="@Link(hit.Page)">@hit.Page.Title</a>
-                        <p>@hit.Snippet</p>
-                    </li>
-                }
-            </ul>
-        }
-        else if (string.IsNullOrWhiteSpace(Address))
-        {
-            <p class="rf-wiki__lead">
-                Everything about Ravenfall, written by its players. This wiki began on Fandom; its pages and their
-                whole history live here now, with the people who wrote them credited on every page.
-            </p>
-            <div class="rf-wiki__cats">
-                @foreach (var (name, pages) in Wiki_.Categories())
-                {
-                    <section class="rf-wiki__cat">
-                        <h2><a href="/wiki/Category:@WikiService.SlugOf(name)">@name</a></h2>
-                        <ul>
-                            @foreach (var p in pages)
-                            {
-                                <li><a href="@Link(p)">@p.Title</a></li>
-                            }
+        @* ---- the wiki's header: its name, Explore and the menus, search, the page count ---- *@
+        <div class="rf-wikihead">
+            <a class="rf-wikihead__name" href="/wiki"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Ravenfall Wiki</a>
+            <nav class="rf-wikinav" aria-label="Wiki">
+                <ul class="rf-wikinav__top">
+                    <li class="rf-wikinav__item has-menu is-top">
+                        <button type="button" class="rf-wikinav__link" aria-haspopup="true"><i class="fa-solid fa-compass" aria-hidden="true"></i> Explore <i class="fa-solid fa-caret-down rf-wikinav__caret" aria-hidden="true"></i></button>
+                        <ul class="rf-wikinav__menu">
+                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" href="/wiki"><i class="fa-solid fa-house" aria-hidden="true"></i> Main Page</a></li>
+                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" href="/wiki/Special:AllPages">All Pages</a></li>
+                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" href="/wiki/Special:RecentChanges">Recent Changes</a></li>
+                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" href="/wiki/Special:Random">Random Page</a></li>
+                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" href="/wiki/Ravenfall_Wiki:Wiki_rules">Wiki Rules</a></li>
+                            <li class="rf-wikinav__item"><a class="rf-wikinav__link" href="https://discord.gg/gtfDts7" target="_blank" rel="noopener">Discuss (Discord)</a></li>
                         </ul>
-                    </section>
-                }
-            </div>
-            <h2 class="rf-wiki__subhead">Recently changed</h2>
-            <ul class="rf-wiki__recent">
-                @foreach (var p in Wiki_.RecentlyChanged(8))
-                {
-                    <li><a href="@Link(p)">@p.Title</a> <span>@p.Updated.ToString("yyyy-MM-dd")</span></li>
-                }
-            </ul>
-            <p class="rf-wiki__license">Text is available under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA</a>.</p>
-        }
-        else if (shown == null)
-        {
-            <p class="rf-wiki__note">There is no page called "@Title" yet.</p>
-            var hits = Wiki_.Search(Title);
-            if (hits.Count > 0)
-            {
-                <p>Pages that mention it:</p>
-                <ul class="rf-wiki__hits">
-                    @foreach (var hit in hits.Take(10))
+                    </li>
+                    @foreach (var item in Wiki_.Navigation())
                     {
-                        <li><a href="@Link(hit.Page)">@hit.Page.Title</a><p>@hit.Snippet</p></li>
+                        <WikiMenu Item="item" Top="true" />
                     }
                 </ul>
-            }
-        }
-        else if (Action == "history")
-        {
-            <p class="rf-wiki__note"><a href="@Link(shown)"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to the page</a></p>
-            <table class="rf-wiki__history">
-                <thead><tr><th>When</th><th>Who</th><th>What</th><th></th></tr></thead>
-                <tbody>
-                    @foreach (var r in Wiki_.History(shown))
-                    {
-                        <tr>
-                            <td>@r.Created.ToString("yyyy-MM-dd HH:mm")</td>
-                            <td>@r.AuthorName</td>
-                            <td>@(string.IsNullOrEmpty(r.Summary) ? "" : r.Summary)@(r.SourceId != 0 ? " (Fandom)" : "")</td>
-                            <td>
-                                @if (r.Id == shown.CurrentRevisionId)
-                                {
-                                    <span class="rf-wiki__current">Current</span>
-                                }
-                                else
-                                {
-                                    <a href="@(Link(shown) + "?oldid=" + r.Id)">View</a>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        }
-        else
-        {
-            var revision = OldId != null && Guid.TryParse(OldId, out var oid) ? Wiki_.Revision(shown, oid) : Wiki_.Current(shown);
-            var rendered = Wiki_.Render(revision?.Markdown, Link(shown));
-            if (redirectedFrom != null)
-            {
-                <p class="rf-wiki__note">(Redirected from @redirectedFrom)</p>
-            }
-            if (revision != null && revision.Id != shown.CurrentRevisionId)
-            {
-                <p class="rf-wiki__old">
-                    This is an old version, written by @revision.AuthorName on @revision.Created.ToString("yyyy-MM-dd").
-                    <a href="@Link(shown)">See the page as it is now.</a>
-                </p>
-            }
-            <div class="rf-wiki__layout">
-                @if (rendered.Sections.Count >= 3)
+            </nav>
+            <div class="rf-wikihead__end">
+                <form class="rf-wiki__search" method="get" action="/wiki" @onsubmit="Search" @onsubmit:preventDefault>
+                    <input type="search" name="search" placeholder="Search the wiki" aria-label="Search the wiki" @bind="query" />
+                    <button type="submit" aria-label="Search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                </form>
+                <a class="rf-wikihead__count" href="/wiki/Special:AllPages" title="All pages"><b>@stats.Articles</b> pages</a>
+                <a class="rf-wikihead__icon" href="/wiki/Special:RecentChanges" title="Recent changes" aria-label="Recent changes"><i class="fa-solid fa-wave-square" aria-hidden="true"></i></a>
+                @if (role >= WikiRole.Contributor)
                 {
-                    <nav class="rf-wiki__toc" aria-label="Contents">
-                        <h2>Contents</h2>
-                        <ol>
-                            @foreach (var s in rendered.Sections)
-                            {
-                                <li class="@(s.Level == 3 ? "is-sub" : "")"><a href="@(Link(shown) + "#" + s.Id)">@s.Text</a></li>
-                            }
-                        </ol>
-                    </nav>
+                    <a class="rf-wikihead__icon" href="/wiki?action=create" title="New page" aria-label="New page"><i class="fa-solid fa-plus" aria-hidden="true"></i></a>
                 }
-                <article class="rf-wiki__body">
-                    @((MarkupString)rendered.Html)
+            </div>
+        </div>
 
-                    @if (WikiService.IsCategory(shown))
-                    {
-                        var name = WikiService.CategoryName(shown);
-                        var subs = Wiki_.SubCategories(name);
-                        if (subs.Count > 0)
+        @if (Wiki_.SeeingAs(session) is WikiRole seeing)
+        {
+            <p class="rf-wiki__msg">
+                You are seeing the wiki as <b>@WikiService.Describe(seeing).ToLowerInvariant()</b> (from the Wiki admin page): what you do here is done as one.
+                <button class="rf-wiki__linkbtn" @onclick="StopSeeing">Back to administrator</button>
+            </p>
+        }
+        @if (role >= WikiRole.Contributor || role == WikiRole.Blocked)
+        {
+            <p class="rf-wiki__role">
+                <span class="rf-wiki__chip">@WikiService.Describe(role)</span>
+                <span>@WikiService.Explain(role)</span>
+                @if (WikiService.CanReview(role))
+                {
+                    <a href="/wiki?action=review">Edits waiting for review: @Wiki_.Waiting().Count</a>
+                }
+                else if (role == WikiRole.Contributor && Wiki_.WaitingOf(session.UserId).Count is int mine && mine > 0)
+                {
+                    <span>You have @mine @(mine == 1 ? "edit" : "edits") waiting.</span>
+                }
+            </p>
+        }
+        @if (Done == "saved")
+        {
+            <p class="rf-wiki__msg is-good" role="status">Saved. Thank you!</p>
+        }
+        else if (Done == "waiting")
+        {
+            <p class="rf-wiki__msg is-good" role="status">Thank you! Your edit waits for a wiki moderator, who will publish it.</p>
+        }
+        @if (message != null && mode != Mode.Edit && mode != Mode.Create)
+        {
+            <p class="rf-wiki__msg @(messageBad ? "is-bad" : "is-good")" role="status">@message</p>
+        }
+
+        <div class="rf-wiki__grid @(mode == Mode.Edit || mode == Mode.Create ? "is-wide" : "")">
+            <main class="rf-wiki__main">
+                @* ---- the page's header: title, categories, Edit / History / more ---- *@
+                <div class="rf-wiki__pagehead">
+                    <div>
+                        <h1 class="rf-wiki__title">@PageHeading</h1>
+                        @if (PageSubline != null)
                         {
-                            <h2>Categories in @name</h2>
+                            <p class="rf-wiki__subline">@PageSubline</p>
+                        }
+                        else if (shown != null && WikiService.Split(shown.Categories) is var cats && cats.Count > 0)
+                        {
+                            <details class="rf-wiki__catmenu">
+                                <summary>In @cats.Count @(cats.Count == 1 ? "category" : "categories") <i class="fa-solid fa-caret-down" aria-hidden="true"></i></summary>
+                                <ul>
+                                    @foreach (var c in cats)
+                                    {
+                                        <li><a href="/wiki/Category:@WikiService.SlugOf(c)">@c</a></li>
+                                    }
+                                </ul>
+                            </details>
+                        }
+                    </div>
+                    @if (shown != null && (mode == Mode.View || mode == Mode.History || mode == Mode.Diff || mode == Mode.Info))
+                    {
+                        <div class="rf-wiki__bar">
+                            @if (Wiki_.CanEdit(role, shown))
+                            {
+                                <a class="rf-wiki__btn is-primary" href="@(Link(shown) + "?action=edit")"><i class="fa-solid fa-pen" aria-hidden="true"></i> Edit</a>
+                            }
+                            <a class="rf-wiki__btn" href="@(Link(shown) + "?action=history")"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> History</a>
+                            <details class="rf-wiki__more">
+                                <summary class="rf-wiki__btn" aria-label="More"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></summary>
+                                <div class="rf-wiki__moremenu">
+                                    <a href="@(Link(shown) + "?action=info")">Page information</a>
+                                    <a href="@("/wiki/Special:WhatLinksHere/" + shown.Slug)">What links here</a>
+                                    <a href="@(Link(shown) + "?oldid=" + shown.CurrentRevisionId)">Permanent link</a>
+                                    @if (WikiService.CanReview(role))
+                                    {
+                                        <label class="rf-wiki__protect">
+                                            <span>Who can edit</span>
+                                            <select value="@shown.Protection" @onchange="Protect">
+                                                <option value="0">Everyone who may edit</option>
+                                                <option value="1">Editors and moderators</option>
+                                                <option value="2">Wiki moderators</option>
+                                            </select>
+                                        </label>
+                                    }
+                                    @if (role >= WikiRole.Admin)
+                                    {
+                                        <button class="rf-wiki__linkbtn is-danger" @onclick="DeletePage">@(confirmDelete ? "Really delete this page?" : "Delete page")</button>
+                                    }
+                                </div>
+                            </details>
+                        </div>
+                    }
+                </div>
+
+                @switch (mode)
+                {
+                    case Mode.Review:
+                        @RenderReview()
+                        break;
+                    case Mode.Search:
+                        @RenderSearch(SearchQuery)
+                        break;
+                    case Mode.Edit:
+                    case Mode.Create:
+                        @RenderEdit()
+                        break;
+                    case Mode.Home:
+                        @RenderHome()
+                        break;
+                    case Mode.Missing:
+                        <p class="rf-wiki__note">There is no page called "@Title" yet.</p>
+                        @if (role >= WikiRole.Contributor)
+                        {
+                            <p><a class="rf-wiki__btn is-primary" href="@("/wiki?action=create&title=" + Uri.EscapeDataString(Title))">Write it</a></p>
+                        }
+                        @RenderSearch(Title)
+                        break;
+                    case Mode.AllPages:
+                        <ul class="rf-wiki__allpages">
+                            @foreach (var (title, url, oldName) in Wiki_.AllPages())
+                            {
+                                <li class="@(oldName ? "is-old" : "")"><a href="@url">@title</a></li>
+                            }
+                        </ul>
+                        <p class="rf-wiki__note">Names in italics are old names that lead to another page.</p>
+                        break;
+                    case Mode.RecentChanges:
+                        @RenderRecentChanges()
+                        break;
+                    case Mode.WhatLinksHere:
+                        @if (target == null)
+                        {
+                            <p class="rf-wiki__note">There is no page called "@targetName".</p>
+                        }
+                        else
+                        {
+                            var links = Wiki_.LinksTo(target);
+                            <p class="rf-wiki__note">The pages that link to <a href="@Link(target)">@target.Title</a>:</p>
+                            @if (links.Count == 0)
+                            {
+                                <p class="rf-wiki__note">None.</p>
+                            }
                             <ul>
-                                @foreach (var c in subs)
+                                @foreach (var p in links)
                                 {
-                                    <li><a href="/wiki/Category:@WikiService.SlugOf(c)">@c</a></li>
+                                    <li><a href="@Link(p)">@p.Title</a></li>
                                 }
                             </ul>
                         }
-                        <h2>Pages in @name</h2>
-                        <ul>
-                            @foreach (var p in Wiki_.InCategory(name))
+                        break;
+                    case Mode.History:
+                        @RenderHistory()
+                        break;
+                    case Mode.Diff:
+                        @RenderDiff()
+                        break;
+                    case Mode.Info:
+                        @RenderInfo()
+                        break;
+                    default:
+                        @RenderPage()
+                        break;
+                }
+            </main>
+
+            @* ---- beside the page: its tools and the wiki's recent activity ---- *@
+            @if (mode != Mode.Edit && mode != Mode.Create)
+            {
+                <aside class="rf-wiki__rail">
+                    @if (shown != null)
+                    {
+                        <section class="rf-wiki__railbox">
+                            <h2>Page tools</h2>
+                            <ul>
+                                <li><a href="@("/wiki/Special:WhatLinksHere/" + shown.Slug)">What links here</a></li>
+                                <li><a href="@(Link(shown) + "?action=history")">Page history</a></li>
+                                <li><a href="@(Link(shown) + "?action=info")">Page information</a></li>
+                                <li><a href="@(Link(shown) + "?oldid=" + shown.CurrentRevisionId)">Permanent link</a></li>
+                            </ul>
+                        </section>
+                    }
+                    <section class="rf-wiki__railbox">
+                        <h2><i class="fa-solid fa-wave-square" aria-hidden="true"></i> Recent wiki activity</h2>
+                        <ul class="rf-wiki__activity">
+                            @foreach (var r in Wiki_.RecentActivity(6))
                             {
-                                <li><a href="@Link(p)">@p.Title</a></li>
+                                var p = Wiki_.PageOf(r);
+                                if (p == null || p.Deleted) continue;
+                                <li>
+                                    <a href="@Link(p)">@p.Title</a>
+                                    <span>@r.AuthorName &middot; @WikiService.Ago(r.Created)</span>
+                                </li>
                             }
                         </ul>
-                    }
-                </article>
-            </div>
-            <footer class="rf-wiki__foot">
-                @{
-                    var cats = WikiService.Split(shown.Categories);
-                }
-                @if (cats.Count > 0)
-                {
-                    <p class="rf-wiki__chips">
-                        @foreach (var c in cats)
-                        {
-                            <a href="/wiki/Category:@WikiService.SlugOf(c)">@c</a>
-                        }
-                    </p>
-                }
-                <p>
-                    @{
-                        var writers = Wiki_.Writers(shown);
-                    }
-                    @if (writers.Count > 0)
-                    {
-                        <span>Written by @string.Join(", ", writers)@(Wiki_.Imported(shown) ? " on the Ravenfall Fandom wiki" : "").</span>
-                    }
-                    Last changed @shown.Updated.ToString("yyyy-MM-dd").
-                    <a href="@(Link(shown) + "?action=history")">History</a>.
-                    Text under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA</a>.
-                </p>
-            </footer>
-        }
+                        <a class="rf-wiki__railmore" href="/wiki/Special:RecentChanges">See more</a>
+                    </section>
+                </aside>
+            }
+        </div>
     </div>
 </div>
 
@@ -201,41 +271,623 @@
     [SupplyParameterFromQuery(Name = "search")] public string SearchQuery { get; set; }
     [SupplyParameterFromQuery(Name = "action")] public string Action { get; set; }
     [SupplyParameterFromQuery(Name = "oldid")] public string OldId { get; set; }
+    [SupplyParameterFromQuery(Name = "diff")] public string Diff { get; set; }
     [SupplyParameterFromQuery(Name = "from")] public string From { get; set; }
+    [SupplyParameterFromQuery(Name = "title")] public string NewTitle { get; set; }
+    [SupplyParameterFromQuery(Name = "done")] public string Done { get; set; }
 
+    private enum Mode { Home, Search, Review, Create, Edit, History, Diff, Info, View, Missing, AllPages, RecentChanges, WhatLinksHere }
+
+    private RavenNest.Models.SessionInfo session;
+    private WikiRole role;
+    private Mode mode;
     private WikiPage shown;
+    private WikiPage target;
+    private string targetName;
     private string redirectedFrom;
     private string query;
+    private WikiService.WikiStats stats = new();
+
+    // the edit form
+    private string editKey;
+    private string editTitle, editText, editSummary, editCategories;
+    private Guid? editBase;
+    private string preview;
+    private bool saving;
+    private string message;
+    private bool messageBad;
+    private bool confirmDelete;
 
     private string Title => (Address ?? "").Replace('_', ' ');
 
-    private string Heading =>
-        !string.IsNullOrWhiteSpace(SearchQuery) ? "Search the wiki"
-        : string.IsNullOrWhiteSpace(Address) ? "Ravenfall Wiki"
-        : shown == null ? Title
-        : Action == "history" ? shown.Title + ": history"
-        : shown.Title;
+    private string PageHeading => mode switch
+    {
+        Mode.Review => "Edits waiting for review",
+        Mode.Create => "A new page",
+        Mode.Search => "Search results",
+        Mode.Home => "Main Page",
+        Mode.AllPages => "All pages",
+        Mode.RecentChanges => "Recent changes",
+        Mode.WhatLinksHere => "What links here",
+        Mode.Missing => Title,
+        Mode.History => shown.Title + ": history",
+        Mode.Edit => "Editing " + (shown?.Title ?? Title),
+        Mode.Info => "Information for \"" + shown.Title + "\"",
+        Mode.Diff => shown.Title + ": changes",
+        _ => shown?.Title ?? Title,
+    };
+
+    private string PageSubline => mode switch
+    {
+        Mode.AllPages or Mode.RecentChanges or Mode.WhatLinksHere or Mode.Review or Mode.Search => "Special page",
+        Mode.Home => "Everything about Ravenfall, written by its players",
+        _ => null,
+    };
+
+    protected override void OnInitialized()
+    {
+        session = AuthService.GetSession();
+        role = Wiki_.RoleOf(session);
+    }
 
     protected override void OnParametersSet()
     {
-        string section = null;
+        confirmDelete = false;
         redirectedFrom = null;
-        shown = string.IsNullOrWhiteSpace(Address) ? null : Wiki_.Find(Address, out redirectedFrom, out section);
+        target = null;
+        shown = null;
         query = SearchQuery;
-        // an old name: to the page's own address (and the section it meant), saying where the reader came from
-        if (shown != null && redirectedFrom != null)
+        stats = Wiki_.Stats();
+
+        var address = (Address ?? "").Trim();
+        if (address.StartsWith("Special:", StringComparison.OrdinalIgnoreCase))
         {
-            Navigation.NavigateTo(Link(shown) + "?from=" + Uri.EscapeDataString(redirectedFrom) + (string.IsNullOrEmpty(section) ? "" : "#" + section), replace: true);
-            return;
+            var special = address.Substring(8);
+            var slash = special.IndexOf('/');
+            var name = (slash < 0 ? special : special.Substring(0, slash)).ToLowerInvariant();
+            var arg = slash < 0 ? null : special.Substring(slash + 1);
+            switch (name)
+            {
+                case "random":
+                    var random = Wiki_.RandomArticle();
+                    Navigation.NavigateTo(random == null ? "/wiki" : Link(random), replace: true);
+                    return;
+                case "allpages":
+                    mode = Mode.AllPages;
+                    return;
+                case "recentchanges":
+                    mode = Mode.RecentChanges;
+                    return;
+                case "whatlinkshere":
+                    mode = Mode.WhatLinksHere;
+                    targetName = (arg ?? "").Replace('_', ' ');
+                    target = string.IsNullOrWhiteSpace(arg) ? null : Wiki_.Find(arg, out _, out _);
+                    return;
+                case "search":
+                    Navigation.NavigateTo("/wiki?search=" + Uri.EscapeDataString(arg ?? ""), replace: true);
+                    return;
+            }
+        }
+
+        if (address.Length > 0)
+        {
+            shown = Wiki_.Find(address, out redirectedFrom, out var section);
+            // an old name: to the page's own address (and the section it meant), saying where the reader came from
+            if (shown != null && redirectedFrom != null && Action == null)
+            {
+                Navigation.NavigateTo(Link(shown) + "?from=" + Uri.EscapeDataString(redirectedFrom) + (string.IsNullOrEmpty(section) ? "" : "#" + section), replace: true);
+                return;
+            }
         }
         redirectedFrom = string.IsNullOrWhiteSpace(From) ? null : From;
+
+        mode = Action == "review" && address.Length == 0 ? Mode.Review
+            : Action == "create" && address.Length == 0 ? Mode.Create
+            : !string.IsNullOrWhiteSpace(SearchQuery) ? Mode.Search
+            : address.Length == 0 ? Mode.Home
+            : Action == "edit" ? (shown == null ? Mode.Create : Mode.Edit)
+            : shown == null ? Mode.Missing
+            : Action == "history" ? Mode.History
+            : Action == "info" ? Mode.Info
+            : Diff != null ? Mode.Diff
+            : Mode.View;
+
+        // the edit form starts from the page as it is now, once per page
+        var key = mode + "|" + (shown?.Id.ToString() ?? NewTitle ?? Title);
+        if ((mode == Mode.Edit || mode == Mode.Create) && key != editKey)
+        {
+            editKey = key;
+            message = null;
+            preview = null;
+            var current = Wiki_.Current(shown);
+            editText = current?.Markdown ?? "";
+            editBase = current?.Id;
+            editTitle = shown?.Title ?? NewTitle ?? Title;
+            editCategories = shown == null ? "" : string.Join(", ", WikiService.Split(shown.Categories));
+            editSummary = shown == null ? "New page" : "";
+        }
+        else if (mode != Mode.Edit && mode != Mode.Create)
+        {
+            editKey = null;
+            if (mode != Mode.Review && mode != Mode.History) message = null;
+        }
     }
 
     private static string Link(WikiPage p) => "/wiki/" + p.Slug;
+
+    /// <summary>Waiting and turned down edits are for wiki moderators and their writer.</summary>
+    private bool Visible(WikiRevision r) =>
+        r.Status == (int)WikiRevisionStatus.Published || WikiService.CanReview(role) || (session != null && r.AuthorUserId == session.UserId);
+
+    // ---- the parts of the page -----------------------------------------------------------------------------------
+
+    private RenderFragment RenderHome() => __builder =>
+    {
+        <p class="rf-wiki__lead">
+            Everything about Ravenfall, written by its players. This wiki began on Fandom; its pages and their
+            whole history live here now, with the people who wrote them credited on every page. Use the menus above
+            to find your way, or search.
+        </p>
+        <div class="rf-wiki__cats">
+            @foreach (var (name, pages) in Wiki_.Categories())
+            {
+                <section class="rf-wiki__cat">
+                    <h2><a href="/wiki/Category:@WikiService.SlugOf(name)">@name</a></h2>
+                    <ul>
+                        @foreach (var p in pages)
+                        {
+                            <li><a href="@Link(p)">@p.Title</a></li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+        var loose = Wiki_.Articles().Where(p => WikiService.Split(p.Categories).Count == 0 && p.Title != "Ravenfall Wiki").ToList();
+        if (loose.Count > 0)
+        {
+            <h2 class="rf-wiki__subhead">Other pages</h2>
+            <ul>
+                @foreach (var p in loose)
+                {
+                    <li><a href="@Link(p)">@p.Title</a></li>
+                }
+            </ul>
+        }
+        <p class="rf-wiki__license">Text is available under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA</a>.</p>
+    };
+
+    private RenderFragment RenderSearch(string words) => __builder =>
+    {
+        var hits = Wiki_.Search(words);
+        if (mode == Mode.Search)
+        {
+            <p class="rf-wiki__note">@hits.Count @(hits.Count == 1 ? "page has" : "pages have") "@words".</p>
+        }
+        else if (hits.Count > 0)
+        {
+            <p>Pages that mention it:</p>
+        }
+        <ul class="rf-wiki__hits">
+            @foreach (var hit in hits.Take(mode == Mode.Search ? 100 : 10))
+            {
+                <li>
+                    <a href="@Link(hit.Page)">@hit.Page.Title</a>
+                    <p>@hit.Snippet</p>
+                </li>
+            }
+        </ul>
+    };
+
+    private RenderFragment RenderPage() => __builder =>
+    {
+        var revision = OldId != null && Guid.TryParse(OldId, out var oid) ? Wiki_.Revision(shown, oid) : Wiki_.Current(shown);
+        if (revision != null && !Visible(revision)) revision = Wiki_.Current(shown);
+        if (redirectedFrom != null)
+        {
+            <p class="rf-wiki__note">(Redirected from @redirectedFrom)</p>
+        }
+        if (revision != null && revision.Id != shown.CurrentRevisionId)
+        {
+            <p class="rf-wiki__old">
+                This is @(revision.Status == (int)WikiRevisionStatus.Waiting ? "an edit waiting for review" : "an old version"),
+                written by @revision.AuthorName on @revision.Created.ToString("yyyy-MM-dd").
+                <a href="@Link(shown)">See the page as it is now.</a>
+            </p>
+        }
+        if (shown.Protection > 0 && role >= WikiRole.Contributor)
+        {
+            <p class="rf-wiki__note"><i class="fa-solid fa-lock" aria-hidden="true"></i> @WikiService.ProtectionText(shown.Protection)</p>
+        }
+        if (shown.Title == WikiService.NavigationTitle)
+        {
+            <p class="rf-wiki__note">
+                The wiki's menus, written as on Fandom: <code>*</code> a menu, <code>**</code> an entry in it,
+                <code>***</code> one below that; <code>#|Name</code> an entry that is not a link, <code>Page|Name</code>
+                a link (<code>Page%23Section</code> for a section).
+            </p>
+            <pre class="rf-wiki__raw">@revision?.Markdown</pre>
+        }
+        else
+        {
+            var rendered = Wiki_.Render(revision?.Markdown, Link(shown));
+            <article class="rf-wiki__body">
+                @if (rendered.Sections.Count >= 3)
+                {
+                    <details class="rf-wiki__toc" open>
+                        <summary>Contents</summary>
+                        <ol>
+                            @foreach (var s in rendered.Sections)
+                            {
+                                <li class="@(s.Level == 3 ? "is-sub" : "")"><a href="@(Link(shown) + "#" + s.Id)">@s.Text</a></li>
+                            }
+                        </ol>
+                    </details>
+                }
+                @((MarkupString)rendered.Html)
+
+                @if (WikiService.IsCategory(shown))
+                {
+                    var name = WikiService.CategoryName(shown);
+                    var subs = Wiki_.SubCategories(name);
+                    if (subs.Count > 0)
+                    {
+                        <h2>Categories in @name</h2>
+                        <ul>
+                            @foreach (var c in subs)
+                            {
+                                <li><a href="/wiki/Category:@WikiService.SlugOf(c)">@c</a></li>
+                            }
+                        </ul>
+                    }
+                    <h2>Pages in @name</h2>
+                    <ul>
+                        @foreach (var p in Wiki_.InCategory(name))
+                        {
+                            <li><a href="@Link(p)">@p.Title</a></li>
+                        }
+                    </ul>
+                }
+            </article>
+        }
+        var cats = WikiService.Split(shown.Categories);
+        var writers = Wiki_.Writers(shown);
+        <div class="rf-wiki__foot">
+            @if (cats.Count > 0)
+            {
+                <p class="rf-wiki__chips">
+                    <span>Categories:</span>
+                    @foreach (var c in cats)
+                    {
+                        <a href="/wiki/Category:@WikiService.SlugOf(c)">@c</a>
+                    }
+                </p>
+            }
+            <p>
+                @if (writers.Count > 0)
+                {
+                    <span>Written by @string.Join(", ", writers)@(Wiki_.Imported(shown) ? " (first on the Ravenfall Fandom wiki)" : "").</span>
+                }
+                Last changed @shown.Updated.ToString("yyyy-MM-dd").
+                Text under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA</a>.
+            </p>
+        </div>
+    };
+
+    private RenderFragment RenderHistory() => __builder =>
+    {
+        <div class="rf-wiki__table">
+            <table class="rf-wiki__history">
+                <thead><tr><th>When (UTC)</th><th>Who</th><th>What</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in Wiki_.History(shown).Where(Visible))
+                    {
+                        <tr>
+                            <td>@r.Created.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@r.AuthorName</td>
+                            <td>
+                                @r.Summary@(r.SourceId != 0 ? " (Fandom)" : "")
+                                @if (r.Status == (int)WikiRevisionStatus.Waiting)
+                                {
+                                    <span class="rf-wiki__chip">waiting</span>
+                                }
+                                else if (r.Status == (int)WikiRevisionStatus.Rejected)
+                                {
+                                    <span class="rf-wiki__chip is-bad">turned down</span>
+                                }
+                            </td>
+                            <td class="rf-wiki__links">
+                                @if (r.Id == shown.CurrentRevisionId)
+                                {
+                                    <span class="rf-wiki__current">Current</span>
+                                }
+                                else
+                                {
+                                    <a href="@(Link(shown) + "?oldid=" + r.Id)">View</a>
+                                }
+                                <a href="@(Link(shown) + "?diff=" + r.Id)">Changes</a>
+                                @if (WikiService.CanReview(role) && r.Id != shown.CurrentRevisionId && r.Status == (int)WikiRevisionStatus.Published)
+                                {
+                                    <button class="rf-wiki__linkbtn" @onclick="() => Restore(r.Id)">Restore</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    };
+
+    private RenderFragment RenderDiff() => __builder =>
+    {
+        var changed = Guid.TryParse(Diff, out var diffId) ? Wiki_.Revision(shown, diffId) : null;
+        if (changed == null || !Visible(changed))
+        {
+            <p class="rf-wiki__note">That version is not of this page.</p>
+            return;
+        }
+        var before = Wiki_.Before(changed);
+        <p class="rf-wiki__note">
+            What @changed.AuthorName changed on @changed.Created.ToString("yyyy-MM-dd HH:mm") UTC@(string.IsNullOrEmpty(changed.Summary) ? "" : ": \"" + changed.Summary + "\"")
+            @(before == null ? " (the first version)" : "")
+        </p>
+        <WikiDiff Lines="@WikiService.Diff(before?.Markdown, changed.Markdown)" />
+    };
+
+    private RenderFragment RenderInfo() => __builder =>
+    {
+        var history = Wiki_.History(shown).Where(r => r.Status == (int)WikiRevisionStatus.Published).ToList();
+        var first = history.LastOrDefault();
+        var last = history.FirstOrDefault();
+        var links = Wiki_.LinksTo(shown);
+        var aliases = WikiService.Split(shown.Aliases).Select(a => a.Split('#')[0]).ToList();
+        <div class="rf-wiki__table">
+            <table class="rf-wiki__history rf-wiki__info">
+                <tbody>
+                    <tr><th>Title</th><td>@shown.Title</td></tr>
+                    <tr><th>Address</th><td>@Link(shown)</td></tr>
+                    <tr><th>Old names that lead here</th><td>@(aliases.Count == 0 ? "None" : string.Join(", ", aliases))</td></tr>
+                    <tr><th>Categories</th><td>@(string.IsNullOrEmpty(shown.Categories) ? "None" : shown.Categories.Replace(";", ", "))</td></tr>
+                    <tr><th>Who can edit</th><td>@(WikiService.ProtectionText(shown.Protection) ?? "Everyone who may edit the wiki.")</td></tr>
+                    <tr><th>First written</th><td>@(first == null ? "" : first.Created.ToString("yyyy-MM-dd") + " by " + first.AuthorName)</td></tr>
+                    <tr><th>Last changed</th><td>@(last == null ? "" : last.Created.ToString("yyyy-MM-dd HH:mm") + " UTC by " + last.AuthorName)</td></tr>
+                    <tr><th>Edits</th><td>@history.Count</td></tr>
+                    <tr><th>Writers</th><td>@history.Select(r => r.AuthorName).Distinct().Count()</td></tr>
+                    <tr><th>Length</th><td>@((Wiki_.Current(shown)?.Markdown?.Length ?? 0).ToString("N0")) characters</td></tr>
+                    <tr><th>Pages that link here</th><td><a href="@("/wiki/Special:WhatLinksHere/" + shown.Slug)">@links.Count</a></td></tr>
+                </tbody>
+            </table>
+        </div>
+    };
+
+    private RenderFragment RenderRecentChanges() => __builder =>
+    {
+        var changes = Wiki_.RecentChanges(100, WikiService.CanReview(role));
+        <div class="rf-wiki__table">
+            <table class="rf-wiki__history">
+                <thead><tr><th>When (UTC)</th><th>Page</th><th>Who</th><th>What</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in changes)
+                    {
+                        var p = Wiki_.PageOf(r);
+                        if (p == null) continue;
+                        <tr>
+                            <td>@r.Created.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td><a href="@Link(p)">@p.Title</a></td>
+                            <td>@r.AuthorName</td>
+                            <td>
+                                @r.Summary@(r.SourceId != 0 ? " (Fandom)" : "")
+                                @if (r.Status == (int)WikiRevisionStatus.Waiting)
+                                {
+                                    <span class="rf-wiki__chip">waiting</span>
+                                }
+                            </td>
+                            <td class="rf-wiki__links">
+                                <a href="@(Link(p) + "?diff=" + r.Id)">Changes</a>
+                                <a href="@(Link(p) + "?action=history")">History</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    };
+
+    private RenderFragment RenderReview() => __builder =>
+    {
+        if (!WikiService.CanReview(role))
+        {
+            <p class="rf-wiki__note">Only wiki moderators review edits.</p>
+            return;
+        }
+        var waiting = Wiki_.Waiting();
+        if (waiting.Count == 0)
+        {
+            <p class="rf-wiki__note">Nothing is waiting.</p>
+        }
+        foreach (var r in waiting)
+        {
+            var p = Wiki_.PageOf(r);
+            var before = Wiki_.Before(r);
+            <section class="rf-wiki__review">
+                <h2>
+                    @if (p != null && !p.Deleted)
+                    {
+                        <a href="@Link(p)">@p.Title</a>
+                    }
+                    else
+                    {
+                        <span>@p?.Title <span class="rf-wiki__chip">new page</span></span>
+                    }
+                </h2>
+                <p class="rf-wiki__note">
+                    By @r.AuthorName, @r.Created.ToString("yyyy-MM-dd HH:mm") UTC.
+                    @if (!string.IsNullOrEmpty(r.Summary))
+                    {
+                        <span>"@r.Summary"</span>
+                    }
+                    @if (p != null && before != null && before.Id != p.CurrentRevisionId)
+                    {
+                        <b> The page has changed since this edit was started: compare carefully.</b>
+                    }
+                    @if (r.Categories != null && p != null && r.Categories != p.Categories)
+                    {
+                        <span> Categories: @(string.IsNullOrEmpty(r.Categories) ? "none" : r.Categories.Replace(";", ", ")).</span>
+                    }
+                </p>
+                <WikiDiff Lines="@WikiService.Diff(before?.Markdown, r.Markdown)" />
+                <p class="rf-wiki__actions">
+                    <button class="rf-wiki__btn is-primary" @onclick="() => Accept(r.Id)">Accept and publish</button>
+                    <button class="rf-wiki__btn is-danger" @onclick="() => Reject(r.Id)">Turn down</button>
+                </p>
+            </section>
+        }
+    };
+
+    private RenderFragment RenderEdit() => __builder =>
+    {
+        if (!Wiki_.CanEdit(role, shown))
+        {
+            <p class="rf-wiki__note">
+                @if (session == null || !session.Authenticated)
+                {
+                    <span><a href="/login/redirect/wiki">Log in</a> to edit the wiki.</span>
+                }
+                else if (role == WikiRole.Blocked)
+                {
+                    <span>You cannot edit the wiki.</span>
+                }
+                else if (shown != null && shown.Protection > 0 && role >= WikiRole.Contributor)
+                {
+                    <span>@WikiService.ProtectionText(shown.Protection)</span>
+                }
+                else
+                {
+                    <span>Editing the wiki is open to the people the Ravenfall team has given access. Ask on Discord if you would like to help.</span>
+                }
+            </p>
+            return;
+        }
+        <div class="rf-wiki__edit">
+            @if (message != null)
+            {
+                <p class="rf-wiki__msg @(messageBad ? "is-bad" : "is-good")" role="status">@message</p>
+            }
+            @if (role == WikiRole.Contributor)
+            {
+                <p class="rf-wiki__note">Your edit is published once a wiki moderator has looked at it.</p>
+            }
+            @if (shown == null)
+            {
+                <label class="rf-wiki__field">
+                    <span>Title</span>
+                    <input type="text" maxlength="100" @bind="editTitle" placeholder="The page's name, like Fishing or Tower floors" />
+                </label>
+            }
+            <label class="rf-wiki__field">
+                <span>Text</span>
+                <textarea class="rf-wiki__text" rows="24" spellcheck="true" @bind="editText"></textarea>
+            </label>
+            <details class="rf-wiki__help">
+                <summary>How to write a page</summary>
+                <dl>
+                    <dt><code>## Heading</code>, <code>### Smaller heading</code></dt><dd>Sections; they make the contents box.</dd>
+                    <dt><code>**bold**</code>, <code>*italic*</code>, <code>`!command`</code></dt><dd>Bold, italic and a command.</dd>
+                    <dt><code>[[Islands]]</code>, <code>[[Islands#Heim|Heim]]</code></dt><dd>A link to another page, or to a section of it with your own text.</dd>
+                    <dt><code>[text](https://...)</code></dt><dd>A link to another website.</dd>
+                    <dt><code>- item</code>, <code>1. item</code></dt><dd>Lists.</dd>
+                    <dt><code>| Item | Level |</code> then <code>|---|---|</code> then rows</dt><dd>A table.</dd>
+                    <dt><code>`!sail`</code> on one line, <code>:   What it does</code> on the next</dt><dd>A command with its explanation, as on the Commands page.</dd>
+                    <dt><code>![Bat pet](/imgs/items/bat-pet.png)</code></dt><dd>A picture from the website (item pictures are under /imgs/items/).</dd>
+                    <dt><code>![The island of Home](/imgs/islands/home.jpg "thumb")</code></dt><dd>A picture beside the text with its caption under it.</dd>
+                </dl>
+            </details>
+            @if (shown?.Title != WikiService.NavigationTitle)
+            {
+                <label class="rf-wiki__field">
+                    <span>Categories <small>(separated by commas)</small></span>
+                    <input type="text" @bind="editCategories" placeholder="Skills, Items" />
+                </label>
+            }
+            <label class="rf-wiki__field">
+                <span>What you changed</span>
+                <input type="text" maxlength="300" @bind="editSummary" placeholder="Added the floor 6 guardians" />
+            </label>
+            <p class="rf-wiki__actions">
+                <button class="rf-wiki__btn is-primary" @onclick="Save" disabled="@saving">@(role >= WikiRole.Editor ? "Publish" : "Send for review")</button>
+                <button class="rf-wiki__btn" @onclick="Preview">Preview</button>
+                <a class="rf-wiki__btn" href="@(shown == null ? "/wiki" : Link(shown))">Cancel</a>
+            </p>
+            @if (preview != null)
+            {
+                <h2 class="rf-wiki__subhead">Preview</h2>
+                <article class="rf-wiki__body rf-wiki__preview">@((MarkupString)preview)</article>
+            }
+        </div>
+    };
+
+    // ---- actions -------------------------------------------------------------------------------------------------
+
+    private void StopSeeing()
+    {
+        Wiki_.SeeAs(session, null);
+        role = Wiki_.RoleOf(session);
+    }
 
     private void Search()
     {
         if (string.IsNullOrWhiteSpace(query)) Navigation.NavigateTo("/wiki");
         else Navigation.NavigateTo("/wiki?search=" + Uri.EscapeDataString(query.Trim()));
+    }
+
+    private void Preview()
+    {
+        preview = Wiki_.Render(editText, shown == null ? null : Link(shown)).Html;
+    }
+
+    private void Save()
+    {
+        if (saving) return;
+        saving = true;
+        try
+        {
+            var result = Wiki_.Save(session, shown, editTitle, editText, editSummary, shown?.Title == WikiService.NavigationTitle ? null : editCategories, editBase);
+            if (!result.Ok)
+            {
+                message = result.Error;
+                messageBad = true;
+                return;
+            }
+            editKey = null;
+            Navigation.NavigateTo(result.Waiting
+                ? (shown != null ? Link(shown) + "?done=waiting" : "/wiki?done=waiting")
+                : Link(result.Page) + "?done=saved");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void Accept(Guid id) => Say(Wiki_.Accept(session, id), "Published.");
+
+    private void Reject(Guid id) => Say(Wiki_.Reject(session, id), "Turned down.");
+
+    private void Restore(Guid id) => Say(Wiki_.Restore(session, shown, id), "Restored: that version is the page's text again.");
+
+    private void Say(WikiService.EditResult result, string good)
+    {
+        message = result.Ok ? good : result.Error;
+        messageBad = !result.Ok;
+    }
+
+    private void Protect(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var level)) Wiki_.SetProtection(session, shown, level);
+    }
+
+    private void DeletePage()
+    {
+        if (!confirmDelete) { confirmDelete = true; return; }
+        if (Wiki_.Delete(session, shown)) Navigation.NavigateTo("/wiki");
     }
 }
