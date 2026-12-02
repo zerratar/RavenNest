@@ -274,10 +274,6 @@
                     {
                         <span class="rf-badge rf-badge--warn">Known issue@(fact.KnownIssueUntilUtc != null ? " until " + fact.KnownIssueUntilUtc.Value.ToLocalTime().ToString("d MMM") : "")</span>
                     }
-                    @if (fact.Source == FactSource.Wiki)
-                    {
-                        <span class="rf-badge rf-badge--warn">Possibly outdated</span>
-                    }
                     @if (fact.TimesUsed > 0)
                     {
                         <span class="rf-meta">used @fact.TimesUsed time@(fact.TimesUsed == 1 ? "" : "s")</span>
@@ -488,7 +484,7 @@
 
     private static string GeneratedNote(Fact fact) => fact.Source switch
     {
-        FactSource.Wiki => "Imported from the community wiki. Change the wiki page, or write a fact of your own, which ranks above it.",
+        FactSource.Wiki => "From the site's wiki (/wiki), as its page says now. Edit the wiki page to change this.",
         FactSource.News => "A section of a news post. Edit the post to change this.",
         FactSource.Command => "From the bot's commands.json.",
         FactSource.Guide => "From the how to play page (HowToPlayFacts.cs).",
