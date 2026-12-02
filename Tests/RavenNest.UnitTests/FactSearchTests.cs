@@ -341,5 +341,38 @@ namespace RavenNest.UnitTests
 
             Assert.AreEqual(1, store.Search("moonblossom", Quiet).Hits.Count);
         }
+
+        [TestMethod]
+        public void WordsNextToEachOther_ComeBeforeTheSameWordsApart()
+        {
+            // Three parts of one table. Each has "rune" and "sword" as often as the others; one has the Rune Sword.
+            var index = new Bm25Index<string>(new[]
+            {
+                "weapons part 1 | Rune Axe | Attack 70 | Bronze Sword | Attack 1 | Rune Spear | Attack 70 | Iron Sword | Attack 10 |",
+                "weapons part 2 | Rune Katana | Attack 70 | Steel Sword | Attack 20 | Rune Sword | Attack 70 | Black Axe | Attack 30 |",
+                "weapons part 3 | Rune Bow | Ranged 70 | Mithril Sword | Attack 40 | Rune Staff | Magic 70 | Dragon Sword | Attack 90 |"
+            }, x => x, x => x.Substring(0, 14));
+
+            var hits = index.Search("what does a rune sword need", 0.1, 10);
+
+            Assert.AreEqual(3, hits.Count);
+            StringAssert.Contains(hits[0].Item, "| Rune Sword |");
+        }
+
+        [TestMethod]
+        public void NeighboringWords_DoNotLiftAWeakerScoreOverAStrongerOne()
+        {
+            var index = new Bm25Index<string>(new[]
+            {
+                "Pets: the stable holds your battle pets. A golden egg hatches there, and a leaf is no pet.",
+                "Cooking: a Golden Leaf is cooked from a gold nugget.",
+                "Mining: gold nuggets come from rocks."
+            }, x => x);
+
+            var hits = index.Search("golden leaf", 0.1, 10);
+
+            StringAssert.StartsWith(hits[0].Item, "Cooking");
+            Assert.IsTrue(hits.Zip(hits.Skip(1), (a, b) => Math.Round(a.Score, 2) >= Math.Round(b.Score, 2)).All(x => x), "Still in the order of the scores.");
+        }
     }
 }

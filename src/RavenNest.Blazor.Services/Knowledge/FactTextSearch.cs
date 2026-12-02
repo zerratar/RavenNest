@@ -157,6 +157,13 @@ namespace RavenNest.Blazor.Services.Knowledge
     ///     </para>
     ///
     ///     <para>
+    ///     So does the one that has the question's words next to each other. BM25 counts words,
+    ///     not where they stand: of three parts of a table of weapons, each full of "rune" and of
+    ///     "sword", only one has the row "Rune Sword", and it used to come third. Each pair of
+    ///     neighboring words of the question that a document also has as neighbors counts.
+    ///     </para>
+    ///
+    ///     <para>
     ///     Results are ordered by the score a caller sees, then by the unscaled rank. Ordered by
     ///     rank alone, a list could show 0.83 above 1.00.
     ///     </para>
@@ -166,8 +173,11 @@ namespace RavenNest.Blazor.Services.Knowledge
         private const double K1 = 1.2;
         private const double B = 0.75;
 
-        private readonly List<(T Item, Dictionary<string, int> Terms, int Length, HashSet<string> Title)> docs =
-            new List<(T, Dictionary<string, int>, int, HashSet<string>)>();
+        private readonly List<(T Item, Dictionary<string, int> Terms, int Length, HashSet<string> Title, int[] Words)> docs =
+            new List<(T, Dictionary<string, int>, int, HashSet<string>, int[])>();
+
+        /// <summary>A number for every word, so a document's words in their order take little room.</summary>
+        private readonly Dictionary<string, int> wordNumbers = new Dictionary<string, int>(StringComparer.Ordinal);
 
         private static readonly HashSet<string> NoTitle = new HashSet<string>(StringComparer.Ordinal);
 
@@ -198,7 +208,14 @@ namespace RavenNest.Blazor.Services.Knowledge
                     ? NoTitle
                     : new HashSet<string>(FactWords.Tokenize(title(item)), StringComparer.Ordinal);
 
-                docs.Add((item, terms, tokens.Count, titleTerms));
+                var words = new int[tokens.Count];
+                for (var i = 0; i < tokens.Count; i++)
+                {
+                    if (!wordNumbers.TryGetValue(tokens[i], out var number)) wordNumbers[tokens[i]] = number = wordNumbers.Count;
+                    words[i] = number;
+                }
+
+                docs.Add((item, terms, tokens.Count, titleTerms, words));
             }
 
             averageLength = docs.Count == 0 ? 1 : Math.Max(1, docs.Average(x => (double)x.Length));
@@ -224,8 +241,23 @@ namespace RavenNest.Blazor.Services.Knowledge
         /// </summary>
         public List<(T Item, double Score)> Search(string query, double minScore, int max)
         {
-            var queryTerms = FactWords.Tokenize(query).Distinct(StringComparer.Ordinal).ToList();
+            var queryWords = FactWords.Tokenize(query);
+            var queryTerms = queryWords.Distinct(StringComparer.Ordinal).ToList();
             if (queryTerms.Count == 0 || docs.Count == 0) return new List<(T, double)>();
+
+            // The question's neighboring words, for the documents that have them as neighbors too.
+            var pairs = new HashSet<(int, int)>();
+            for (var i = 0; i + 1 < queryWords.Count; i++)
+            {
+                if (queryWords[i] != queryWords[i + 1] &&
+                    wordNumbers.TryGetValue(queryWords[i], out var first) &&
+                    wordNumbers.TryGetValue(queryWords[i + 1], out var second))
+                {
+                    pairs.Add((first, second));
+                }
+            }
+
+            var pairCount = Math.Max(1, queryWords.Count - 1);
 
             // The best a document could score: every question word the documents know, each
             // appearing once in a document of average length.
@@ -234,7 +266,7 @@ namespace RavenNest.Blazor.Services.Knowledge
 
             var ranked = new List<(T Item, double Score, double Rank)>();
 
-            foreach (var (item, terms, length, titleTerms) in docs)
+            foreach (var (item, terms, length, titleTerms, words) in docs)
             {
                 double score = 0;
                 var matched = 0;
@@ -263,7 +295,22 @@ namespace RavenNest.Blazor.Services.Knowledge
                 var titleBonus = 1 + inTitle / (double)queryTerms.Count +
                                  (titleTerms.Count > 0 ? inTitle / (double)titleTerms.Count : 0);
 
-                ranked.Add((item, normalized, score * (0.5 + 0.5 * coverage) * titleBonus));
+                var together = 0;
+                if (matched > 1 && pairs.Count > 0)
+                {
+                    var found = new HashSet<(int, int)>();
+                    for (var i = 0; i + 1 < words.Length && found.Count < pairs.Count; i++)
+                    {
+                        var pair = (words[i], words[i + 1]);
+                        if (pairs.Contains(pair)) found.Add(pair);
+                    }
+
+                    together = found.Count;
+                }
+
+                var phraseBonus = 1 + together / (double)pairCount;
+
+                ranked.Add((item, normalized, score * (0.5 + 0.5 * coverage) * titleBonus * phraseBonus));
             }
 
             return ranked
