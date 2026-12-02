@@ -1,0 +1,221 @@
+---
+title: Quests
+date: 2026-12-02T14:05:00Z
+summary: New page: daily, weekly and seasonal quests, the daily streak, quest chains, the village stories, stream quests, streamer quests, achievements and titles, experience books
+categories: Ravenfall
+aliases: Quest; Quest chains; Daily quests; Achievements; Titles
+---
+Quests give you something to aim for beyond training. Every character has its own daily and weekly quests and can follow quest chains with a story. The whole stream works together on stream quests and on the village's stories, and the streamer can post quests of their own. Achievements count your lifetime milestones and give you titles to wear on your name tag.
+
+Everything counts by itself while you play: there is nothing to click in the game. Progress is kept on the server, so it follows your character from stream to stream. The barkeep's quest giver in the tavern talks about your quests too, and quest marks show who has something for you.
+
+## Commands
+
+`!quest`
+`!quests`
+:   Shows the quests you have taken with their progress, today's three offers and this week's quest, and what each pays. While you are on a quest chain, a plain `!quest` answers with the chain's step only.
+
+`!quest list`
+:   Shows everything at once: your quests, today's offers, the weekly quest, the seasonal quest and your chain.
+
+`!quest accept <1-3>`
+`!quest accept weekly`
+`!quest accept seasonal`
+:   Takes one of today's three offers, the weekly quest or today's seasonal quest.
+
+`!quest abandon <number>`
+`!quest abandon chain`
+:   Gives up a quest you have taken. A daily you give up is gone for the day. A chain you give up starts again from its first step next time.
+
+`!quest chains`
+`!quest chains 2`
+:   Lists the chain you are on and the chains you can begin now, eight at a time. It also counts the ones you have finished, the ones given in the tower's towns and the sequels that are still locked.
+
+`!quest begin <name>`
+:   Begins a quest chain. The name can be the chain's short name (`!quest begin cat`), part of its title or its number in `!quest chains`.
+
+`!quest deliver`
+:   Hands in the items the chain's step asks for, as many as you have. The rest can follow later.
+
+`!quest answer <number>`
+:   Answers a chain's riddle or choice. A wrong answer can be tried again.
+
+`!quest stream`
+:   Shows the stream quest under way, or today's offers.
+
+`!quest stream start <1-3>`
+`!quest stream stop`
+:   Starts or stops a stream quest. Streamer and moderators only.
+
+`!quest village`
+:   Shows the step the village's story is on.
+
+`!quest give`
+:   Brings the items the village's story asks for from your inventory to the village.
+
+`!quest vote <number>`
+:   Votes on the village story's choice when the streamer lets chat decide.
+
+`!title`
+`!titles`
+:   Lists the titles you have earned.
+
+`!title <number>`
+`!title off`
+:   Wears a title from the list on your name tag, or none.
+
+`!achievements`
+:   Shows the achievements you have reached and the ones you are closest to.
+
+## Daily and weekly quests
+
+Every day you are offered **three daily quests**, picked for your character: gather a number of rounds of a gathering skill, gain experience in one of your best skills or one of your weakest, craft, cook or brew, defeat enemies, win a raid or a dungeon, gain Taming experience, or (once you have been in the tower when one of its guardians fell) defeat monsters in [[The Tower]] or clear a part of it. You can have up to three dailies taken at once.
+
+Every week there is also **one weekly quest**, a bigger version of the same kinds of tasks. It pays about as much as six dailies, and every finished weekly also gives a **Tome of Forgetting** (a free respec of your [[Skill trees]]).
+
+Rewards grow with your character: the coins with your average skill level, and the experience is a share of the next level of the quest's skill (a daily pays 15% of a level). Daily offers end at midnight (UTC) and the weekly quest on Monday (UTC); a quest that is not finished by then is gone.
+
+### The daily streak
+
+Finishing a daily on days in a row builds a streak: **10% more coins and experience for every day, up to 50% after five days**. Miss a day and the streak starts over.
+
+### Seasonal quests
+
+During the holiday events there is also one seasonal quest a day, outside the three daily slots: Halloween (October 15 to November 5) and Christmas (December 1 to January 6). It pays about one and a half dailies. See [[Seasonal Tokens]] for the other holiday events.
+
+## Quest chains
+
+A quest chain is a short story told one step at a time. Its steps ask for all kinds of things: bring items (`!quest deliver`), gather or kill, sail to an island, win a raid or a dungeon, or answer a riddle (`!quest answer`). You can be on **one chain at a time**, and each chain can be finished once.
+
+A chain pays about ten dailies in coins and half a level of experience in its skill, a **Tome of Forgetting**, and a title. The long chains for high levels (marked "long" below) ask for rare items and big amounts later on, and pay twice as much. Some chains are sequels and open once you have finished the first one. When a viewer finishes some of the chains, the streamer's [[Village]] gets a decor piece from the story.
+
+| Chain | Begin with | Notes |
+|---|---|---|
+| The barkeep's lost cat | `!quest begin cat` | |
+| Captain Whiskers | `!quest begin whiskers` | After The barkeep's lost cat |
+| The one that got away | `!quest begin fish` | |
+| The one that came back | `!quest begin bigfish` | Long. After The one that got away |
+| The village founder | `!quest begin founder` | |
+| The thing that knocks | `!quest begin knock` | Long. After The village founder |
+| The shipwright | `!quest begin shipwright` | Ends with your own Rowboat (see [[Boats]]) |
+| The very late mail | `!quest begin postman` | After The shipwright |
+| The speckled egg | `!quest begin speckled` | Ends with a Dragon Spark Egg (see [[Battle pets]]) |
+| The kennel master | `!quest begin kennel` | Teaches taming. Ends with a Wolf Pup Egg |
+| The oak that said ow | `!quest begin oak` | Long |
+| The critic | `!quest begin critic` | Cooking |
+| The nine day hiccup | `!quest begin hiccup` | Alchemy |
+| The suspiciously tall knight | `!quest begin tallknight` | Crafting |
+| The magpie's ransom | `!quest begin magpie` | Asks for raw gems (see [[Gems]]) |
+| The ballad of you | `!quest begin ballad` | Long. Raids and dungeons |
+| The best drink in the tower | `!quest begin taster` | Long. Its steps are in all three of the tower's towns |
+| The Pumpkin King | `!quest begin pumpkin` | Halloween only |
+
+| Picture | Reward |
+|---|---|
+| ![Rowboat](/imgs/items/rowboat.png) | Rowboat |
+| ![Dragon Spark Egg](/imgs/items/dragon-spark-egg.png) | Dragon Spark Egg |
+| ![Wolf Pup Egg](/imgs/items/wolf-pup-egg.png) | Wolf Pup Egg |
+| ![Tome of Forgetting](/imgs/items/tome-of-forgetting.png) | Tome of Forgetting |
+
+### Chains in the tower's towns
+
+The people in the towns of [[The Tower]] have chains of their own. They are not begun with `!quest begin`: go to the town (`!tower town`) and talk to them with `!tower talk <name>`. Each ends with an item found nowhere else.
+
+| Town | Person | Chain | Reward |
+|---|---|---|---|
+| Mossgate | Warden Elm | The warden's watch | ![Wardens Thornband](/imgs/items/wardens-thornband.png) Wardens Thornband |
+| Mossgate | Bramble | Bramble's remedies | ![Bramble Charm](/imgs/items/bramble-charm.png) Bramble Charm |
+| Mossgate | Pip | Where is Nibbles? | ![Holy Hand Grenade](/imgs/items/holy-hand-grenade.png) Holy Hand Grenade |
+| Rimeholt | Hilda Embersmith | Hilda's forge | ![Embersmith Band](/imgs/items/embersmith-band.png) Embersmith Band |
+| Rimeholt | Old Tove | The old man and the ice | ![Frostbeard Amulet](/imgs/items/frostbeard-amulet.png) Frostbeard Amulet |
+| Rimeholt | Ylva | Where is Sir Quacksalot? | ![Rubber Duck](/imgs/items/rubber-duck.png) Rubber Duck |
+| Galewharf | Captain Brisa Windlass | Brisa's sails | ![Windlass Band](/imgs/items/windlass-band.png) Windlass Band |
+| Galewharf | Tinker Volt | Lightning in a bottle | ![Bottled Lightning](/imgs/items/bottled-lightning.png) Bottled Lightning |
+| Galewharf | Tessa | Where is Woolly? | ![Woollys Bell](/imgs/items/woollys-bell.png) Woollys Bell |
+
+## Experience books
+
+A quest that would pay experience in a skill you already have at level 999 gives an experience book instead, worth what the quest would have paid: a **Small** book for a daily, a **Medium** one for a quest chain and a **Large** one for a weekly. A book belongs to a group of skills, and you can read it for any skill of its group:
+
+| Book | Skills |
+|---|---|
+| Combat | Attack, Defense, Strength, Vitality, Ranged, Magic, Healing |
+| Gathering | Woodcutting, Mining, Fishing, Farming, Gathering |
+| Artisan | Crafting, Cooking, Alchemy |
+| Adventure | Slayer, Sailing, Taming |
+
+`!use gathering book fishing`
+:   Reads a Gathering book for Fishing.
+
+![Small Gathering Book](/imgs/items/small-gathering-book.png "thumb")
+
+## Stream quests
+
+A stream quest is one goal the whole stream works on together. Every day the streamer is offered three, and starts one from the quest window, a quest board in the world or with `!quest stream start`. Only one runs at a time.
+
+The kinds are: gather wood, ore, fish or wheat, defeat enemies, make things (craft, cook or brew), gain levels, win raids, clear dungeons, and hold waves in hero mode (only once the stream has opened [[Ravebridge]]). The target grows with the number of players in the stream, and there is a time limit of one or two hours.
+
+Done in time, the [[Village]] gets coins (and for a gathering quest, as much again of what was gathered), and everyone who helped shares a pot of coins by how much each added (at least 100 coins each), with 10 loyalty points with the streamer. The player who added the most may find a pet egg. Out of time, the quest simply ends.
+
+## Streamer quests
+
+Streamers can write quests of their own in the quest window, with their own name and description:
+
+- **Bounties** pay each viewer who reaches the target, up to a number of winners the streamer sets. Up to three run at once.
+- **Stream goals** are worked on by everyone together. The reward is shared by how much each viewer added, and an item reward goes to the top helpers. A stream goal takes the stream quest's place while it runs.
+
+The reward is set aside when the quest is posted: coins from the village treasury or one of the streamer's characters, items from the stash or a character, and loyalty points from a weekly budget of 2,500. Whatever is left when the quest ends goes back where it came from. A quest runs for 10 minutes to 7 days. `!quest` shows the streamer's quests running on the stream, with your own progress on the bounties.
+
+## The village's stories
+
+The streamer, as the village's leader, has stories of their own in the quest window's Village tab. Viewers do the work: kill, bring items with `!quest give`, gather (gatherers sometimes find the story's things, and the finder is named in chat), fill the stream with players, or win raids and dungeons. The streamer talks to the people and makes the choices, or lets chat vote with `!quest vote`. One story runs at a time, and the helpers share the coins at the end.
+
+| Story | Where it starts | What it opens |
+|---|---|---|
+| The sleeping runestone | The runestone in the Ironhill cave | A blessing chosen for the village for good: +5% combat, crafting or gathering experience; the title the Runebreaker |
+| Insufficient bananas | The monkey chief at the banana island's jetty | The [[Mangrove]] island, +5% fishing and gathering experience, the title the Monkey Friend |
+| The road west | The awakened runestone (after The sleeping runestone) | [[Ravebridge]] |
+
+Each story also gives the village a decor piece.
+
+## The quest tracker
+
+The stream quest, the village story's step (with chat's votes) and the streamer's goals and bounties are always on screen in the quest tracker. **F7**, or the button in the quest window's header, shows or hides it. You can move it, fold it, and pick its background, text size and what it shows under Settings.
+
+## Achievements and titles
+
+Achievements are lifetime milestones counted by the same tracker as quests, with nothing to accept. Most have three tiers (bronze, silver and gold), and every tier earns a title. Finished quest chains earn titles too.
+
+| Achievement | Counts | Titles |
+|---|---|---|
+| Woodcutter | Rounds of Woodcutting | the Woodcutter, the Lumberjack, the Forest's Bane |
+| Miner | Rounds of Mining | the Miner, the Prospector, the Earthshaker |
+| Angler | Rounds of Fishing | the Angler, the Master Angler, the Fisher King |
+| Farmer | Rounds of Farming | the Farmer, the Green Thumb, the Harvest Lord |
+| Forager | Rounds of Gathering | the Forager, the Herbalist, the Wildwalker |
+| Slayer | Enemies defeated | the Brave, the Slayer, the Unstoppable |
+| Raider | Raids won | the Raider, the Raid Leader, the Warlord |
+| Delver | Dungeons cleared | the Delver, the Dungeon Diver, the Abyss Walker |
+| Crafter | Items crafted | the Crafter, the Artisan, the Master Smith |
+| Cook | Meals cooked | the Cook, the Chef, the Grand Chef |
+| Alchemist | Potions brewed | the Brewer, the Alchemist, the Philosopher |
+| Quester | Daily quests finished | the Helpful, the Adventurer, the Legend |
+| Helper | Stream quests helped | the Team Player, the Village Hero, the Pillar of the Stream |
+| Generous | Decor given to the village | the Kind, the Generous, the Patron |
+| Ferryman | Guests carried in your own boat | the Ferryman, the Sea Captain |
+| All-rounder | Your lowest skill reaching 50, 200 and 999 | the Well-Rounded, the Master of All, the Maxed |
+| Storyteller | Quest chains finished (1, 3, 5) | the Curious, the Storyteller, the Living Saga |
+| Climber | How high you have climbed in [[The Tower]] | the Climber, the Spire Walker, the Bane of Viridia and on |
+| Last Blow | Last blows on a tower floor boss (1, 3, 10) | the Finisher, the Last Word, the Curtain Call |
+
+A few achievements are hidden and only show once you have them. They are for the sillier things that happen in Ravenfall.
+
+**Streamers** can also earn titles by updating quickly: the first stream in the world on a new version earns **the Trailblazer**, and every stream that starts on it within ten minutes of the release is an **Early Bird**. Both have higher titles for doing it again (the Pathfinder and the Vanguard, the Dawn Patrol and the Ever Ready). The village's stories give the streamer titles too.
+
+Pick the title you wear with `!title`. It shows on your name tag in the game.
+
+## On the website
+
+The [quests page](/quests) shows your quests for today, the chains, your achievements and your stream's stories.
+
+See also: [[Village]], [[The Tower]], [[Skill trees]], [[Battle pets]], [[Commands]]
