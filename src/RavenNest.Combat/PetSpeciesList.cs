@@ -304,7 +304,7 @@ namespace RavenNest.Combat
                     s => s.Skills = new[] { "lick-wounds", "wool-coat", "soothing-aura", "purify" }),
                 Animal("tiger", PetRole.Damage, PetStrike.Bite, Element.Fire, N("Tiger Cub", "Tiger", "Tyger Burning Bright"), new[] { "Tiger" }, "Tiger Egg", 50, 180,
                     H(0.5, 0.75, 1.0), "Rare and harder dungeons, raids and quests",
-                    "Tyger, tyger, burning bright. The poem never says what it burns. It burns your enemies."),
+                    "Tyger, tyger, burning bright. The poem never says what it burns. It burns your enemies. Named for Tyger, who kept Ravenfall's fire burning."),
                 Animal("eagle", PetRole.Damage, PetStrike.Bite, Element.Lightning, N("Storm Eaglet", "Storm Eagle", "Thunderbird"), new[] { "Eagle" }, "Storm Eagle Egg", 40, 150,
                     H(0.55, 0.8, 1.05), "Raids, tower floors from the thirteenth up, and quests",
                     "One of the few pets here that is supposed to come out of an egg. Dives like lightning and, later, with it."),

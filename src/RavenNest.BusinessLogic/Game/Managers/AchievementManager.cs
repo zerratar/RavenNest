@@ -71,6 +71,9 @@ namespace RavenNest.BusinessLogic.Game
             new Definition { Key = "quitter", Targets = new long[] { 10 }, Hidden = true },
             // knocked out by Nibbles the Vicious, the bunny of floor 1, part 1 (run away!)
             new Definition { Key = "nibbled", Targets = new long[] { 1 }, Hidden = true },
+            // both named cows' bells handed in on Ravebridge ("The cows that know too much", QuestManager.ClaimRavebridge):
+            // "Not the Bell!", for RavenMMO, who is not a cow (2026-12-03)
+            new Definition { Key = QuestTracker.NotTheBellAchievement, Targets = new long[] { 1 }, Hidden = true },
             // a rare find in a Treasure Map's treasure (BottleManager): "the Treasure Hunter"
             new Definition { Key = BottleManager.TreasureAchievement, Targets = new long[] { 1 }, Hidden = true, Mode = Mode.Highest },
             // five odd finds while gathering (OddFinds: an Old Boot, a Pet Rock...): "the Hoarder"

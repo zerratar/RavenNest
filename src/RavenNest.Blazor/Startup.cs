@@ -550,6 +550,8 @@ namespace RavenNest.Blazor
             services.AddHostedService<RavenNest.BusinessLogic.Game.MarketplaceExpiryWatcher>();
             services.AddHostedService<RavenNest.BusinessLogic.Game.StreamerShop.StreamerShopExpiryWatcher>();
             services.AddHostedService<RavenNest.BusinessLogic.Game.GameReleaseWatcher>();
+            // the thank-you boards: the Patreon supporters, synced once a day (only production refreshes the token)
+            services.AddHostedService<RavenNest.BusinessLogic.Game.PatreonSupporterWatcher>();
 
             // Server settings and the AI service on top of them. Both are singletons and both read
             // their values fresh on every call, so changing a key in the admin panel takes effect on

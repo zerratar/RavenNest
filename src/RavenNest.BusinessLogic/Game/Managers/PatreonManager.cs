@@ -19,7 +19,7 @@ using System.Threading.Tasks;
 
 namespace RavenNest.BusinessLogic.Game
 {
-    public class PatreonManager : IPatreonManager
+    public partial class PatreonManager : IPatreonManager
     {
         private readonly GameData gameData;
         private readonly ILogger<PatreonManager> logger;

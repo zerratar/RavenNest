@@ -1,0 +1,165 @@
+@layout AdminLayout
+@page "/admin/patrons"
+@inject AuthService AuthService
+@inject RavenNest.Blazor.Services.PatreonService PatreonService
+
+@*
+    The thank-you boards' supporters (2026-12-03): the daily Patreon sync, and the patrons it could not put on a
+    Ravenfall account (no linked Patreon, no Twitch connected on Patreon). Attach one by its Twitch name and it shows on
+    the boards under that name; the Patreon name below is for this page only and never shown anywhere else. Amounts are
+    never shown, here either: they only order the boards.
+*@
+<header class="rf-page-head">
+    <h1 class="rf-page-title">Patrons</h1>
+    <p class="rf-page-subtitle">
+        Who the thank-you boards credit: the credits page, the tavern's board and the Founders' Wall. Only Twitch names
+        of Ravenfall accounts are shown; patrons without an account are left off until one is attached here.
+    </p>
+</header>
+
+@if (!isAdmin)
+{
+    <p class="rf-meta">Admins only.</p>
+}
+else
+{
+    <div class="rf-panel">
+        <p class="rf-meta">
+            Last sync: @(last.When != null ? last.When.Value.ToString("yyyy-MM-dd HH:mm") + " UTC, " + last.Result : "not since the server started")
+        </p>
+        <div class="rf-actions">
+            <button type="button" class="rf-btn rf-btn--small" disabled="@syncing" @onclick="SyncNow">@(syncing ? "Syncing..." : "Sync now")</button>
+        </div>
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <p class="rf-meta">@message</p>
+        }
+    </div>
+
+    <div class="rf-panel">
+        <h2 class="rf-panel__title">Not on an account (@rows.Count(r => r.Account == null))</h2>
+        <div class="rf-scroll-x">
+            <table class="rf-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Patreon name (admin only)</th>
+                        <th scope="col">Tier</th>
+                        <th scope="col">Since</th>
+                        <th scope="col">Now</th>
+                        <th scope="col">Attach to Twitch name</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in rows.Where(r => r.Account == null))
+                    {
+                        <tr>
+                            <td>@r.PatreonName</td>
+                            <td>@TierName(r.Tier)</td>
+                            <td>@(r.Since > 0 ? r.Since.ToString() : "-")</td>
+                            <td>@(r.Active ? "Patron" : "Former")</td>
+                            <td>
+                                <input class="rf-input" placeholder="Twitch name" @bind="names[r.Id]" />
+                                <button type="button" class="rf-btn rf-btn--small" @onclick="() => Attach(r.Id)">Attach</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="rf-panel">
+        <h2 class="rf-panel__title">On the boards (@rows.Count(r => r.Account != null && !r.Hidden)) and hidden (@rows.Count(r => r.Account != null && r.Hidden))</h2>
+        <div class="rf-scroll-x">
+            <table class="rf-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Shown as</th>
+                        <th scope="col">Patreon name (admin only)</th>
+                        <th scope="col">Tier</th>
+                        <th scope="col">Since</th>
+                        <th scope="col">Now</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in rows.Where(r => r.Account != null))
+                    {
+                        <tr>
+                            <td><b>@r.Account</b>@(r.ByAdmin && r.FromSync ? " (attached by hand)" : "")</td>
+                            <td>@r.PatreonName</td>
+                            <td>@TierName(r.Tier)</td>
+                            <td>@(r.Since > 0 ? r.Since.ToString() : "-")</td>
+                            <td>@(r.Active ? "Patron" : "Former")</td>
+                            <td>
+                                @if (r.Hidden)
+                                {
+                                    <button type="button" class="rf-btn rf-btn--small" @onclick="() => Hide(r.Id, false)">Show</button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="rf-btn rf-btn--small" @onclick="() => Hide(r.Id, true)">Hide</button>
+                                }
+                                @if (r.FromSync)
+                                {
+                                    <button type="button" class="rf-btn rf-btn--small" @onclick="() => Detach(r.Id)">Take off the account</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private bool isAdmin;
+    private bool syncing;
+    private string message;
+    private (string Result, DateTime? When) last;
+    private IReadOnlyList<RavenNest.Blazor.Services.PatreonService.SupporterRow> rows = Array.Empty<RavenNest.Blazor.Services.PatreonService.SupporterRow>();
+    private readonly Dictionary<Guid, string> names = new Dictionary<Guid, string>();
+
+    protected override void OnInitialized()
+    {
+        var session = AuthService.GetSession();
+        isAdmin = session != null && session.Administrator;
+        if (isAdmin) Load();
+    }
+
+    private void Load()
+    {
+        rows = PatreonService.GetSupporterRows();
+        last = PatreonService.LastSync();
+        foreach (var r in rows) if (!names.ContainsKey(r.Id)) names[r.Id] = "";
+    }
+
+    private async Task SyncNow()
+    {
+        syncing = true;
+        message = await PatreonService.SyncNowAsync();
+        syncing = false;
+        Load();
+    }
+
+    private void Attach(Guid id)
+    {
+        message = PatreonService.AttachSupporter(id, names.TryGetValue(id, out var n) ? n : "");
+        Load();
+    }
+
+    private void Detach(Guid id)
+    {
+        message = PatreonService.AttachSupporter(id, "");
+        Load();
+    }
+
+    private void Hide(Guid id, bool hidden)
+    {
+        PatreonService.SetSupporterHidden(id, hidden);
+        Load();
+    }
+
+    private static string TierName(int tier) => tier > 0 ? ((RavenNest.DataModels.Patreon)Math.Min(tier, 5)).ToString() : "-";
+}

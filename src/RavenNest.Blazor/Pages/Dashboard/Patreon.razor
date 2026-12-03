@@ -37,7 +37,7 @@ else
         </div>
     }
 
-    @if (patreonTierIndex > 0 || linkedToPatreon)
+    @if (patreonTierIndex > 0 || linkedToPatreon || thanksListed || thanksHidden)
     {
         <section class="rf-panel">
             <div class="rf-patron">
@@ -140,6 +140,30 @@ else
                 </ul>
             }
 
+            @if (thanksListed || thanksHidden)
+            {
+                @* the thank-you boards (2026-12-03): the patron's own choice to be on them or not *@
+                <h3 class="rf-panel__title rf-patron__heading">Thank you</h3>
+                @if (thanksHidden)
+                {
+                    <p class="rf-meta">Your name is kept off the thank-you boards.</p>
+                    <div class="rf-actions">
+                        <button type="button" class="rf-btn rf-btn--small" @onclick="() => SetThanksHidden(false)">Show my name again</button>
+                    </div>
+                }
+                else
+                {
+                    <p class="rf-meta">
+                        Your Twitch name is on the thank-you boards: the <a href="/credits">credits page</a>, the board in
+                        the tavern and the Founders' Wall in Home. Only your name, tier and the year you started are
+                        shown, never what you pledge.
+                    </p>
+                    <div class="rf-actions">
+                        <button type="button" class="rf-btn rf-btn--small" @onclick="() => SetThanksHidden(true)">Hide my name</button>
+                    </div>
+                }
+            }
+
             @if (linkedToPatreon)
             {
                 <div class="rf-patron__unlink">
@@ -181,6 +205,14 @@ else
     private int patreonTierIndex;
     private bool reloadAfterRender;
     private bool confirmingUnlink;
+    private bool thanksListed;
+    private bool thanksHidden;
+
+    private void SetThanksHidden(bool hidden)
+    {
+        PatreonService.SetHiddenFromThanks(hidden);
+        (thanksListed, thanksHidden) = PatreonService.GetThanksState();
+    }
 
     /// <summary>
     ///     The most plots a town can hold: one per ten town levels, up to the maximum town level.
@@ -203,6 +235,7 @@ else
         // Shared with the Bot page, which gates the chatbot controls on it, so the tier this page
         // lists perks against and the tier that grants them cannot disagree.
         patreonTierIndex = PatreonService.GetEffectiveTier();
+        (thanksListed, thanksHidden) = PatreonService.GetThanksState();
         patreonFullName = session.UserName;
         patreonProfilePicture = "/api/twitch/logo/" + session.TwitchUserId;
         if (session.Patreon != null)

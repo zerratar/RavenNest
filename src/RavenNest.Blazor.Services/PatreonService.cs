@@ -10,6 +10,7 @@ using RavenNest.DataModels;
 using RavenNest.Sessions;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -112,6 +113,98 @@ namespace RavenNest.Blazor.Services
         }
 
         public bool CanUseChatbotFeatures() => GetEffectiveTier() >= (int)ChatbotMinimumTier;
+
+        // ---- the thank-you boards (PatreonManager.Supporters.cs) ----
+
+        /// <summary>Everyone the boards thank, the highest tier first (Twitch names only, no amounts).</summary>
+        public IReadOnlyList<RavenNest.Models.PatreonThanks> GetThanks() => patreonManager.Thanks();
+
+        /// <summary>Is the signed-in account on the boards: (on them, kept off them by its own choice).</summary>
+        public (bool Listed, bool Hidden) GetThanksState()
+        {
+            var session = GetSession();
+            if (session == null) return (false, false);
+            var hidden = patreonManager.IsHiddenFromThanks(session.UserId);
+            var listed = !hidden && patreonManager.Thanks().Any(x => x.UserId == session.UserId);
+            return (listed, hidden);
+        }
+
+        public void SetHiddenFromThanks(bool hidden)
+        {
+            var session = GetSession();
+            if (session == null) return;
+            patreonManager.SetHiddenFromThanks(session.UserId, hidden);
+        }
+
+        // ---- admin: /admin/patrons ----
+
+        /// <summary>One supporter row for the admin page (the Patreon name shows here only).</summary>
+        public sealed class SupporterRow
+        {
+            public Guid Id { get; set; }
+            public string PatreonName { get; set; }
+            public string Account { get; set; }
+            public bool ByAdmin { get; set; }
+            public int Tier { get; set; }
+            public int Since { get; set; }
+            public bool Active { get; set; }
+            public bool Hidden { get; set; }
+            public bool FromSync { get; set; }
+            /// <summary>Sorting only; never shown.</summary>
+            internal long Lifetime { get; set; }
+        }
+
+        private bool IsAdmin => GetSession()?.Administrator == true;
+
+        public IReadOnlyList<SupporterRow> GetSupporterRows()
+        {
+            if (!IsAdmin) return Array.Empty<SupporterRow>();
+            return gameData.GetPatreonSupporters()
+                .Select(r =>
+                {
+                    var user = r.UserId != null ? gameData.GetUser(r.UserId.Value) : null;
+                    return new SupporterRow
+                    {
+                        Id = r.Id,
+                        PatreonName = r.PatreonName,
+                        Account = user != null ? (!string.IsNullOrWhiteSpace(user.DisplayName) ? user.DisplayName : user.UserName) : null,
+                        ByAdmin = r.UserSetByAdmin,
+                        Tier = r.Tier,
+                        Since = r.Since?.Year ?? 0,
+                        Active = r.Active,
+                        Hidden = r.Hidden,
+                        FromSync = !string.IsNullOrEmpty(r.MemberId),
+                        Lifetime = r.LifetimeCents,
+                    };
+                })
+                .OrderBy(r => r.Account != null).ThenByDescending(r => r.Tier).ThenByDescending(r => r.Lifetime)
+                .ToList();
+        }
+
+        /// <summary>Attach a row to the account with this Twitch name (empty takes it off). Returns what happened.</summary>
+        public string AttachSupporter(Guid supporterId, string twitchName)
+        {
+            if (!IsAdmin) return "Admins only.";
+            if (string.IsNullOrWhiteSpace(twitchName))
+                return patreonManager.SetSupporterAccount(supporterId, null) ? "Taken off the account." : "No such row.";
+            var user = gameData.GetUserByUsername(twitchName.Trim());
+            if (user == null) return "No Ravenfall account named " + twitchName.Trim() + ".";
+            return patreonManager.SetSupporterAccount(supporterId, user.Id) ? "Attached to " + user.UserName + "." : "No such row.";
+        }
+
+        public void SetSupporterHidden(Guid supporterId, bool hidden)
+        {
+            if (!IsAdmin) return;
+            patreonManager.SetSupporterHidden(supporterId, hidden);
+        }
+
+        public (string Result, DateTime? When) LastSync() => (patreonManager.LastSyncResult, patreonManager.LastSyncTime);
+
+        public async Task<string> SyncNowAsync()
+        {
+            if (!IsAdmin) return "Admins only.";
+            return await PatreonSupporterWatcher.SyncOnceAsync(patreonManager, logger);
+        }
 
         public (string, bool) GetChatbotSettings()
         {

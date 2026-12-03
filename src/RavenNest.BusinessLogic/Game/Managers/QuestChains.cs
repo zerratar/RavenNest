@@ -421,6 +421,73 @@ namespace RavenNest.BusinessLogic.Game
                 },
             },
 
+            // The community's own in the tower towns (2026-12-03, the owner: thank the people who helped Ravenfall).
+            // Old Madgarou (Mossgate) keeps the lamps lit and has done since before the tower; a tribute to Madgarou.
+            new Chain
+            {
+                Key = "lamplight", Town = "mossgate", RewardSkill = Skill.Woodcutting, RewardItem = "Madgarous Lantern",
+                Steps = new[]
+                {
+                    Gather(Skill.Woodcutting, 50),
+                    Deliver("Coal", 20),
+                    TowerKill(null, 60),
+                    Talk("madgarou"),
+                },
+            },
+
+            // Lenszel (Rimeholt) looks after everyone who makes it up the ledge, the newest climbers first; a tribute to Lenszel.
+            new Chain
+            {
+                Key = "welcome", Town = "rimeholt", RewardSkill = Skill.Healing, RewardItem = "Lenszels Lens",
+                Steps = new[]
+                {
+                    TowerKill(null, 40),
+                    Gather(Skill.Gathering, 40),
+                    Answer(3, 0),
+                    Talk("lenszel"),
+                },
+            },
+
+            // Trip the First (Galewharf) sends you on a trip; a tribute to Trip (TripTheFirst), of the early team.
+            new Chain
+            {
+                Key = "voyage", Town = "galewharf", RewardSkill = Skill.Sailing, RewardItem = "Trips Compass",
+                Steps = new[]
+                {
+                    Visit("Kyo"),
+                    Visit("Heim"),
+                    Visit("Away"),
+                    Talk("trip"),
+                },
+            },
+
+            // Dusty Dave (Lingerwick) tests what you know of Ravenfall before he lends a book; a tribute to DustyDave961,
+            // who kept the wiki going for years. Three questions about the game's own jokes; a wrong answer can be tried again.
+            new Chain
+            {
+                Key = "archive", Town = "lingerwick", RewardSkill = Skill.Magic, RewardItem = "Dusty Tome",
+                Steps = new[]
+                {
+                    Answer(3, 2),
+                    Answer(3, 1),
+                    Answer(3, 3),
+                    Talk("dave"),
+                },
+            },
+
+            // RavenMMO, the Retired Judge (Mistwillow), is not a cow. He would like some grass and wheat. For a friend.
+            new Chain
+            {
+                Key = "notacow", Town = "mistwillow", RewardSkill = Skill.Farming, RewardItem = "Powdered Wig",
+                Steps = new[]
+                {
+                    Answer(2, 0),
+                    Gather(Skill.Farming, 40),
+                    Deliver("Wheat", 25),
+                    Talk("judge"),
+                },
+            },
+
             // The barkeep found a speckled egg in the pantry, warm as fresh bread. It is not a hen's. (2026-11-09)
             new Chain
             {

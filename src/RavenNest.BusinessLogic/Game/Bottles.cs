@@ -29,7 +29,7 @@ namespace RavenNest.BusinessLogic.Game
         ///     The ordinary notes: UI_BOTTLE_NOTE_1 to UI_BOTTLE_NOTE_48 in the game, all as likely. The game must have
         ///     this many (one it lacks reads as its first note).
         /// </summary>
-        public const int NoteCount = 48;
+        public const int NoteCount = 50;
 
         /// <summary>The rare notes (UI_BOTTLE_NOTE_101 and on): together this share of the notes, all as likely.</summary>
         public const double RareNoteChance = 0.08;

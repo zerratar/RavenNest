@@ -53,6 +53,14 @@ namespace RavenNest.Controllers
             return "this is api, yes.";
         }
 
+        /// <summary>
+        ///     The thank-you boards' names (the tavern's board and the Founders' Wall in the game, the credits page):
+        ///     Twitch names, tiers, the year the support began and whether it goes on, the highest tier first. Public; no
+        ///     Patreon names and no amounts.
+        /// </summary>
+        [HttpGet("thanks")]
+        public System.Collections.Generic.IReadOnlyList<RavenNest.Models.PatreonThanks> GetThanks() => patreonManager.Thanks();
+
         [HttpPost]
         public async Task<string> OnWebHookReceived()
         {

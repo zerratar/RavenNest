@@ -7275,3 +7275,63 @@ a.rf-badge:hover {
 .rf-tower__records .rf-card {
     min-width: 0;
 }
+
+/* the thank-you page (/credits, 2026-12-03): the people who helped build Ravenfall, then the patrons by tier */
+.rf-thanks__people {
+    list-style: none;
+    margin: 0 0 1.5rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: 0.75rem;
+}
+
+.rf-thanks__people li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.rf-thanks__people span {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.rf-thanks__people b {
+    font-size: 1.15rem;
+}
+
+.rf-thanks__tier {
+    margin: 1.25rem 0 0.5rem;
+    font-weight: 800;
+}
+
+.rf-thanks__tier--5 { color: #c9a4ff; }
+.rf-thanks__tier--4 { color: #ff8f6b; }
+.rf-thanks__tier--3 { color: #ff6b6b; }
+.rf-thanks__tier--2 { color: #6ec6ff; }
+.rf-thanks__tier--1 { color: #8fdcc0; }
+
+.rf-thanks__names {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.35rem 1rem;
+}
+
+.rf-thanks__names li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+}
+
+.rf-thanks__now {
+    color: #ff6b8b;
+}
+
+.rf-thanks__end {
+    margin-top: 2rem;
+}

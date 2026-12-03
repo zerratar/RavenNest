@@ -1,34 +1,80 @@
 ﻿@page "/credits"
-@using RavenNest.Blazor.Services.Models
-@using Microsoft.AspNetCore.WebUtilities
-@using RavenNest.Blazor.Services
-@inject NavigationManager NavigationManager
-@inject AuthService AuthService
+@page "/thanks"
+@inject RavenNest.Blazor.Services.PatreonService PatreonService
 
-<h1>We wan't to thank everyone for participating in this journey.</h1>
-<h3>Unfortunately we can't list everyone. But those whom had shown to be of great help to this game.</h3>
+@*
+    The thank-you page (the owner, 2026-12-03: "They help Ravenfall be where it is today"). The people who helped build
+    Ravenfall over the years, then everyone who supports or has supported it on Patreon, by the Twitch name of their
+    Ravenfall account (never the Patreon name, never an amount), grouped by the highest tier they had and ordered within
+    it (PatreonManager.Thanks). The same list feeds the tavern's board and the Founders' Wall in the game. Patrons can
+    take their name off on their Patreon page.
+*@
+<div class="top-section">
+    <div class="hero-text">
+        <h1>Thank you</h1>
+    </div>
+</div>
 
-<h3>Past Team Members</h3>
-<ul>
-  <li>TripTheFirst</li>
-</ul>
+<div class="white-section-break"></div>
+<div class="page-content">
+    <div class="section rf-thanks">
+        <p class="rf-lead">
+            Ravenfall would not be what it is without the people on this page. Some have helped build it, answer
+            questions and keep the community going for years; others have kept the lights on through Patreon. Some of
+            them you might even meet in the game.
+        </p>
 
-<h3>Ambassadors</h3>
-<ul>
-  <li>ABC</li>
-</ul>
+        <h2 class="rf-tower__band">The people who helped build it</h2>
+        <ul class="rf-thanks__people">
+            <li class="rf-card"><b>TripTheFirst</b><span class="rf-table__quiet">Trip, from the team in the early days</span></li>
+            <li class="rf-card"><b>Madgarou</b><span class="rf-table__quiet">A helping hand in the community for years, and a patron since 2020</span></li>
+            <li class="rf-card"><b>DustyDave961</b><span class="rf-table__quiet">Kept the wiki going for years (also known as DumbDave961)</span></li>
+            <li class="rf-card"><b>Lenszel</b><span class="rf-table__quiet">Has done more for the community than anyone can count</span></li>
+            <li class="rf-card"><b>RavenMMO</b><span class="rf-table__quiet">Has helped out more than words can say. Not a cow.</span></li>
+        </ul>
 
-<h3>Patreons</h3>
-<ul>
-  <li>ABC</li>
-</ul>
+        <h2 class="rf-tower__band">Our patrons</h2>
+        <p class="rf-tower__rules">
+            Everyone who supports Ravenfall on <a href="https://www.patreon.com/ravenfall" target="_blank">Patreon</a>,
+            now or before. A <span class="rf-thanks__now">&#9829;</span> marks a patron today. Names show when a Patreon
+            is linked to a Ravenfall account (or its Twitch is connected on Patreon); a patron can hide their name on
+            their <a href="/patreon">Patreon page</a>.
+        </p>
+        @if (thanks.Count == 0)
+        {
+            <p class="rf-table__quiet">The list is being gathered. Check back soon.</p>
+        }
+        @foreach (var group in thanks.GroupBy(t => t.Tier).OrderByDescending(g => g.Key))
+        {
+            <h3 class="rf-thanks__tier rf-thanks__tier--@(group.Key)">@(group.Key > 0 ? group.First().TierName : "Supporters")</h3>
+            <ul class="rf-thanks__names">
+                @foreach (var t in group)
+                {
+                    <li>
+                        <b>@t.Name</b>@if (t.Active)
+                        {
+                            <span class="rf-thanks__now" title="A patron today">&#9829;</span>
+                        }
+                        @if (t.Since > 0)
+                        {
+                            <span class="rf-table__quiet">since @t.Since</span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
 
-<h4>And every Twitch subscriber, follower, player, discord user. We love you all.</h4>
+        <p class="rf-lead rf-thanks__end">
+            And every Twitch subscriber, follower, streamer, player and Discord member. We love you all.
+        </p>
+    </div>
+</div>
 
 @code {
+    private IReadOnlyList<RavenNest.Models.PatreonThanks> thanks = Array.Empty<RavenNest.Models.PatreonThanks>();
 
-  protected override void OnInitialized()
-  {
-  }
-
+    protected override void OnInitialized()
+    {
+        thanks = PatreonService.GetThanks();
+    }
 }

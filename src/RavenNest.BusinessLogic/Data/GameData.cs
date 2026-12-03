@@ -137,6 +137,7 @@ namespace RavenNest.BusinessLogic.Data
         private readonly EntitySet<TowerClear> towerClears;
         private readonly EntitySet<TowerClimber> towerClimbers;
         private readonly EntitySet<TowerClearFighter> towerClearFighters;
+        private readonly EntitySet<PatreonSupporter> patreonSupporters;
         private readonly EntitySet<CharacterLegendary> characterLegendaries;
         private readonly EntitySet<LegendaryFind> legendaryFinds;
         private readonly EntitySet<ClanPost> clanPosts;
@@ -263,6 +264,7 @@ namespace RavenNest.BusinessLogic.Data
                 typeof(TowerClear),
                 typeof(TowerClimber),
                 typeof(TowerClearFighter),
+                typeof(PatreonSupporter),
                 typeof(CharacterLegendary),
                 typeof(LegendaryFind),
                 typeof(ClanPost),
@@ -472,6 +474,7 @@ namespace RavenNest.BusinessLogic.Data
                     towerClearFighters = new EntitySet<TowerClearFighter>(ctx.TowerClearFighter.ToList());
                     towerClearFighters.RegisterLookupGroup(nameof(TowerClear), x => x.ClearId);
                     towerClearFighters.RegisterLookupGroup(nameof(Character), x => x.CharacterId);
+                    patreonSupporters = new EntitySet<PatreonSupporter>(ctx.PatreonSupporter.ToList());
                     characterLegendaries = new EntitySet<CharacterLegendary>(ctx.CharacterLegendary.ToList());
                     characterLegendaries.RegisterLookupGroup(nameof(Character), x => x.CharacterId);
                     legendaryFinds = new EntitySet<LegendaryFind>(ctx.LegendaryFind.ToList());
@@ -609,7 +612,7 @@ namespace RavenNest.BusinessLogic.Data
                         userProperties, vendorTransaction,
                         userBankItems,
                         clanBankItems, clanBankLog, clanBankLimits, clanJoinRequests, clanPageSettings, clanPosts, clanPostReports,
-                        characterSkillBuilds, streamTowers, towerClears, towerClimbers, towerClearFighters,
+                        characterSkillBuilds, streamTowers, towerClears, towerClimbers, towerClearFighters, patreonSupporters,
                         characterLegendaries, legendaryFinds,
                         streamerShopListings, streamerShopTransactions,
                         clanImages,
@@ -3249,6 +3252,7 @@ namespace RavenNest.BusinessLogic.Data
         public AddEntityResult Add(TowerClear item) => Update(() => towerClears.Add(item));
         public AddEntityResult Add(TowerClimber item) => Update(() => towerClimbers.Add(item));
         public AddEntityResult Add(TowerClearFighter item) => Update(() => towerClearFighters.Add(item));
+        public AddEntityResult Add(PatreonSupporter item) => Update(() => patreonSupporters.Add(item));
         public AddEntityResult Add(CharacterLegendary item) => Update(() => characterLegendaries.Add(item));
         public AddEntityResult Add(LegendaryFind item) => Update(() => legendaryFinds.Add(item));
         public AddEntityResult Add(ClanPost item) => Update(() => clanPosts.Add(item));
@@ -3847,6 +3851,8 @@ namespace RavenNest.BusinessLogic.Data
         public IReadOnlyList<TowerClearFighter> GetTowerClearFighters() => towerClearFighters.Entities.ToList();
         public IReadOnlyList<TowerClearFighter> GetTowerClearFighters(Guid clearId) => towerClearFighters[nameof(TowerClear), clearId].ToList();
         public IReadOnlyList<TowerClearFighter> GetCharacterTowerFights(Guid characterId) => towerClearFighters[nameof(Character), characterId].ToList();
+        public IReadOnlyList<PatreonSupporter> GetPatreonSupporters() => patreonSupporters.Entities.ToList();
+        public PatreonSupporter GetPatreonSupporter(Guid id) => patreonSupporters.Entities.FirstOrDefault(x => x.Id == id);
         public CharacterLegendary GetCharacterLegendary(Guid characterId) => characterLegendaries[nameof(Character), characterId].FirstOrDefault();
         public IReadOnlyList<LegendaryFind> GetLegendaryFinds(Guid characterId) => legendaryFinds[nameof(Character), characterId].ToList();
         public IReadOnlyList<LegendaryFind> GetLegendaryFinds() => legendaryFinds.Entities.ToList();
@@ -5749,6 +5755,11 @@ namespace RavenNest.BusinessLogic.Data
         // the tower's third town, Galewharf (band 3, the Storm Spire)
         public Item WindlassBand;
         public Item BottledLightning;
+        public Item MadgarousLantern;
+        public Item LenszelsLens;
+        public Item TripsCompass;
+        public Item DustyTome;
+        public Item PowderedWig;
         public Item WoollysBell;
 
         // the tower's fourth town, Lingerwick (band 4, the Dread Citadel)
@@ -5902,6 +5913,8 @@ namespace RavenNest.BusinessLogic.Data
         public Item BirdsNest;
         public Item LookalikePotato;
         public Item VeryGoodStick;
+        public Item JudgesGavel;
+        public Item TrippingPebble;
 
         /// <summary>An odd find by its name (OddFinds), or null.</summary>
         public Item OddFind(string name)
@@ -5914,6 +5927,8 @@ namespace RavenNest.BusinessLogic.Data
                 case RavenNest.BusinessLogic.Game.OddFinds.BirdsNest: return BirdsNest;
                 case RavenNest.BusinessLogic.Game.OddFinds.LookalikePotato: return LookalikePotato;
                 case RavenNest.BusinessLogic.Game.OddFinds.VeryGoodStick: return VeryGoodStick;
+                case RavenNest.BusinessLogic.Game.OddFinds.JudgesGavel: return JudgesGavel;
+                case RavenNest.BusinessLogic.Game.OddFinds.TrippingPebble: return TrippingPebble;
                 default: return null;
             }
         }
@@ -5956,6 +5971,7 @@ namespace RavenNest.BusinessLogic.Data
         public Item Bread;
         public Item Skewers;
         public Item ChocolateChipCookies;
+        public Item GrandmasCookies;
         public Item BurnedGrilledCheese;
         public Item Prings;
 

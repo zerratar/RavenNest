@@ -665,8 +665,8 @@ namespace RavenNest.Combat.Tests
             Assert.Equal("lingerwick", town.Key);
             Assert.Equal("Tower_Lingerwick", town.Layout);
             Assert.Same(town, Tower.Town("lingerwick"));
-            Assert.Equal(new[] { "morrow", "wick", "dot", "barnaby" }, town.People.Select(p => p.Key));
-            Assert.Equal(3, town.People.Count(p => p.Chain != null));
+            Assert.Equal(new[] { "morrow", "wick", "dot", "barnaby", "dave" }, town.People.Select(p => p.Key));
+            Assert.Equal(4, town.People.Count(p => p.Chain != null));
             Assert.Contains(town.People, p => p.Key == band.SigilAsker);
             // the town below is still Galewharf's
             Assert.Equal("galewharf", Tower.TownFor(30).Key);
@@ -726,7 +726,7 @@ namespace RavenNest.Combat.Tests
             Assert.Equal("bellowsend", town.Key);
             Assert.Equal("Tower_Bellowsend", town.Layout);
             Assert.Same(town, Tower.Town("bellowsend"));
-            Assert.Equal(new[] { "borin", "dagny", "nugget", "magda" }, town.People.Select(p => p.Key));
+            Assert.Equal(new[] { "borin", "dagny", "nugget", "magda", "cyberjoel" }, town.People.Select(p => p.Key));
             Assert.Equal(3, town.People.Count(p => p.Chain != null));
             Assert.Contains(town.People, p => p.Key == band.SigilAsker);
             Assert.Equal("lingerwick", Tower.TownFor(40).Key);
@@ -777,8 +777,8 @@ namespace RavenNest.Combat.Tests
             Assert.Equal("mistwillow", town.Key);
             Assert.Equal("Tower_Mistwillow", town.Layout);
             Assert.Same(town, Tower.Town("mistwillow"));
-            Assert.Equal(new[] { "daigo", "oolong", "mochi", "sumire" }, town.People.Select(p => p.Key));
-            Assert.Equal(3, town.People.Count(p => p.Chain != null));
+            Assert.Equal(new[] { "daigo", "oolong", "mochi", "sumire", "judge" }, town.People.Select(p => p.Key));
+            Assert.Equal(4, town.People.Count(p => p.Chain != null));
             Assert.Contains(town.People, p => p.Key == band.SigilAsker);
             Assert.Equal("bellowsend", Tower.TownFor(50).Key);
 

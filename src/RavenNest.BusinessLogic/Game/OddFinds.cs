@@ -24,8 +24,12 @@ namespace RavenNest.BusinessLogic.Game
         public const string BirdsNest = "Birds Nest";
         public const string LookalikePotato = "Lookalike Potato";
         public const string VeryGoodStick = "Very Good Stick";
+        /// <summary>RavenMMO's gavel, from his judging days (2026-12-03): half the farmers' odd finds.</summary>
+        public const string JudgesGavel = "Gavel of RavenMMO";
+        /// <summary>The pebble Trip the First tripped over (2026-12-03): half the gatherers' odd finds.</summary>
+        public const string TrippingPebble = "Tripping Pebble";
 
-        public static readonly string[] Names = { OldBoot, Quackers, PetRock, BirdsNest, LookalikePotato, VeryGoodStick };
+        public static readonly string[] Names = { OldBoot, Quackers, PetRock, BirdsNest, LookalikePotato, VeryGoodStick, JudgesGavel, TrippingPebble };
 
         /// <summary>The chance of an odd find in one gathering round.</summary>
         public const double ChancePerRound = 1.0 / 3000;
@@ -49,8 +53,8 @@ namespace RavenNest.BusinessLogic.Game
                 case Skill.Fishing: return island == Island.Kyo && roll < QuackersOnKyo ? Quackers : OldBoot;
                 case Skill.Mining: return PetRock;
                 case Skill.Woodcutting: return BirdsNest;
-                case Skill.Farming: return LookalikePotato;
-                case Skill.Gathering: return VeryGoodStick;
+                case Skill.Farming: return roll < 0.5 ? JudgesGavel : LookalikePotato;
+                case Skill.Gathering: return roll < 0.5 ? TrippingPebble : VeryGoodStick;
                 default: return null;
             }
         }

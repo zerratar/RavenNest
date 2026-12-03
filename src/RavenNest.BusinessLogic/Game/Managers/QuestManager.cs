@@ -25,6 +25,9 @@ namespace RavenNest.BusinessLogic.Game
         internal static QuestManager Listener;
         internal static StreamQuestManager StreamListener;
         internal static AchievementManager Achievements;
+
+        /// <summary>The hidden achievement for the Ravebridge quest that takes Commaster's and RavenMMO's cowbells.</summary>
+        public const string NotTheBellAchievement = "notthebell";
         internal static StreamerQuestManager StreamerListener;
         internal static VillageStoryManager Stories;
         internal static TowerManager Tower;
@@ -621,6 +624,8 @@ namespace RavenNest.BusinessLogic.Game
                 });
                 var resources = gameData.GetResources(character);
                 if (resources != null && coins > 0) resources.Coins += coins;
+                // both cows' bells taken: RavenMMO's too, and he is not a cow
+                if (key == "cows") QuestTracker.Achievements?.Add(character, QuestTracker.NotTheBellAchievement, 1);
                 // a story quest, paid once, now and then comes with an egg: the island's training dummies have been busy
                 RavenNest.Combat.PetSpecies egg = null;
                 try

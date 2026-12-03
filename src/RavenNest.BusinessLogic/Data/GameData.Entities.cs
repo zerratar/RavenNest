@@ -354,6 +354,13 @@ namespace RavenNest.BusinessLogic.Data
                         .SetStats(armor: 54, weaponAim: 80, weaponPower: 80, rangedAim: 80, rangedPower: 80, magicAim: 80, magicPower: 80),
                     BeckoningCat = GetOrCreateItem(i, "Beckoning Cat", "A little cat with one paw raised, from Mochi's grandmother's shop. This one is porcelain. Almost certainly.", ItemCategory.QuestItem, ItemType.None),
 
+                    // the community's own in the tower towns (2026-12-03): one keepsake from each tribute chain
+                    MadgarousLantern = GetOrCreateItem(i, "Madgarous Lantern", "A lantern from Old Madgarou's own hook. It has been lit for as long as anyone remembers, and it has never run out of oil. Nobody has ever seen him fill it.", ItemCategory.QuestItem, ItemType.None),
+                    LenszelsLens = GetOrCreateItem(i, "Lenszels Lens", "A polished glass lens from Lenszel, who always notices the newcomer standing at the edge. Carry it in the tower and you notice the hidden things sooner too.", ItemCategory.QuestItem, ItemType.None),
+                    TripsCompass = GetOrCreateItem(i, "Trips Compass", "Trip the First's old compass. It points to wherever Trip last tripped, which is everywhere.", ItemCategory.QuestItem, ItemType.None),
+                    DustyTome = GetOrCreateItem(i, "Dusty Tome", "A book from Dusty Dave's archive, thick with dust and footnotes. If it is not in Dave's books, it did not happen.", ItemCategory.QuestItem, ItemType.None),
+                    PowderedWig = GetOrCreateItem(i, "Powdered Wig", "The retired judge's own wig, slightly chewed. He insists he did not chew it. He is not a cow.", ItemCategory.QuestItem, ItemType.None),
+
                     LuckyWhisker = GetOrCreateItem(i, "Lucky Whisker", "One of Mittens' whiskers, shed at some point in the last two hundred years. Little Dot says it is lucky. Mittens says nothing.", ItemCategory.QuestItem, ItemType.None),
 
                     RaidScroll = GetOrCreateItem(i, "Raid Scroll", "A scroll that allows you to instantanously start and enter a raid.", ItemCategory.Scroll, ItemType.Scroll),
@@ -519,6 +526,8 @@ namespace RavenNest.BusinessLogic.Data
                     PetRock = GetOrCreateItem(i, RavenNest.BusinessLogic.Game.OddFinds.PetRock, "A suspiciously round rock. It does not eat, it does not bark and it never runs away. The perfect pet.", ItemCategory.Resource, ItemType.None),
                     BirdsNest = GetOrCreateItem(i, RavenNest.BusinessLogic.Game.OddFinds.BirdsNest, "An empty bird's nest. The bird left a note: \"Gone south for the winter. Do not wait up.\"", ItemCategory.Resource, ItemType.None),
                     LookalikePotato = GetOrCreateItem(i, RavenNest.BusinessLogic.Game.OddFinds.LookalikePotato, "A potato that looks a bit like someone famous. You cannot quite place who. It is on the tip of your tongue.", ItemCategory.Resource, ItemType.None),
+                    JudgesGavel = GetOrCreateItem(i, RavenNest.BusinessLogic.Game.OddFinds.JudgesGavel, "A judge's gavel, found in a field where the cows graze. Someone has scratched NOT A COW into the handle.", ItemCategory.Resource, ItemType.None),
+                    TrippingPebble = GetOrCreateItem(i, RavenNest.BusinessLogic.Game.OddFinds.TrippingPebble, "Tripped over by Trip the First. Now everyone does.", ItemCategory.Resource, ItemType.None),
                     VeryGoodStick = GetOrCreateItem(i, RavenNest.BusinessLogic.Game.OddFinds.VeryGoodStick, "It is a stick. But it is a really, really good one. Every pet in the village wants it.", ItemCategory.Resource, ItemType.None),
 
                     // the Mangrove island (docs/banana-island.md in the game): bananas only grow there, the rest
@@ -552,6 +561,8 @@ namespace RavenNest.BusinessLogic.Data
                     RoastedPork = GetOrCreateItem(i, "Roasted Pork", "Tender and savory, perfect with applesauce.", ItemCategory.Food, ItemType.Food),
                     RoastBeef = GetOrCreateItem(i, "Roast Beef", "Grilled with care, boasting a robust flavor.", ItemCategory.Food, ItemType.Food),
                     CookedChickenLeg = GetOrCreateItem(i, "Cooked Chicken Leg", "Crisp on the outside, tender within.", ItemCategory.Food, ItemType.Food),
+                    // a tribute to GrandmazC00kies, a long-time patron (2026-12-03): Grandma's never burn
+                    GrandmasCookies = GetOrCreateItem(i, "Grandmas Cookies", "Warm from the oven, with a little note: From Grandma, with love. GrandmazC00kies swears they never burn, and they never do.", ItemCategory.Food, ItemType.Food),
                     ChocolateChipCookies = GetOrCreateItem(i, "Chocolate Chip Cookies", "Sweet bites filled with gooey chocolate.", ItemCategory.Food, ItemType.Food),
                     ApplePie = GetOrCreateItem(i, "Apple Pie", "A warm slice of home. Flaky crust with sweet filling.", ItemCategory.Food, ItemType.Food),
                     Bread = GetOrCreateItem(i, "Bread", "Baked daily. Crunchy crust with soft center.", ItemCategory.Food, ItemType.Food),
@@ -1560,6 +1571,8 @@ namespace RavenNest.BusinessLogic.Data
 
             EnsureCookingRecipeGuaranteed(350, items.Prings, Ingredients(items.Potato, items.Salt, items.BlackPepper, items.Flour));
 
+            EnsureCookingRecipeGuaranteed(150, items.GrandmasCookies, Ingredients(items.Flour, items.Sugar, items.Butter, items.Eggs, items.Milk));
+
             EnsureCookingRecipe(450, items.ChocolateChipCookies, items.BurnedChocolateChipCookies, 0.2, 1, items.Chocolate, items.Sugar, items.Butter, items.Flour);
 
             EnsureCookingRecipeGuaranteed(500, items.RedWine, Ingredient(items.Grapes, 10));
@@ -1657,6 +1670,7 @@ namespace RavenNest.BusinessLogic.Data
             EnsureItemStatusEffects(typedItems.SuuuuperJuicyMango, Effect(StatusEffectType.Heal, 0.25f, 40), Effect(StatusEffectType.IncreasedMovementSpeed, 300, 0.10f, 0), Effect(StatusEffectType.IncreasedAttackSpeed, 300, 0.10f, 0));
             EnsureItemStatusEffects(typedItems.Skewers, Effect(StatusEffectType.Heal, 0.11f, 18), Effect(StatusEffectType.IncreasedAttackSpeed, 140, 0.06f, 2));
             EnsureItemStatusEffects(typedItems.HotChocolate, Effect(StatusEffectType.Heal, 0.05f, 8), Effect(StatusEffectType.IncreasedHitChance, 120, 0.05f, 0));
+            EnsureItemStatusEffects(typedItems.GrandmasCookies, Effect(StatusEffectType.Heal, 0.08f, 12));
             EnsureItemStatusEffects(typedItems.ChocolateChipCookies, Effect(StatusEffectType.Heal, 0.07f, 10), Effect(StatusEffectType.IncreaseCriticalHit, 120, 0.10f, 0));
 
             // Burnt :o

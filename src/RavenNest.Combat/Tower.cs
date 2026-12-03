@@ -71,6 +71,8 @@ namespace RavenNest.Combat
                     new TowerNpc { Key = "bramble", Name = "Bramble", Role = "Herbalist", Chain = "bramble" },
                     new TowerNpc { Key = "pip", Name = "Pip", Role = "A boy who lost his bunny", Chain = "nibbles" },
                     new TowerNpc { Key = "mossbeard", Name = "Old Mossbeard", Role = "Innkeeper of the Sleepy Stump" },
+                    // a tribute to Madgarou, who has helped the community for years (2026-12-03)
+                    new TowerNpc { Key = "madgarou", Name = "Old Madgarou", Role = "Keeper of the lamps, here longer than the tower", Chain = "lamplight" },
                 },
             },
             new TowerTownDefinition
@@ -83,6 +85,8 @@ namespace RavenNest.Combat
                     new TowerNpc { Key = "tove", Name = "Old Tove", Role = "An ice fisher with a frozen beard", Chain = "tove" },
                     new TowerNpc { Key = "ylva", Name = "Ylva", Role = "A girl whose duck flew up the tower", Chain = "duck" },
                     new TowerNpc { Key = "gunnhild", Name = "Big Gunnhild", Role = "Keeper of the Thawing Mead hall" },
+                    // a tribute to Lenszel, who has done so much for the community (2026-12-03)
+                    new TowerNpc { Key = "lenszel", Name = "Lenszel", Role = "Looks after every newcomer who makes it up the ledge", Chain = "welcome" },
                 },
             },
             new TowerTownDefinition
@@ -95,6 +99,9 @@ namespace RavenNest.Combat
                     new TowerNpc { Key = "volt", Name = "Tinker Volt", Role = "An inventor who bottles lightning", Chain = "bottled" },
                     new TowerNpc { Key = "tessa", Name = "Tessa", Role = "A shepherd girl whose sheep floated away", Chain = "woolly" },
                     new TowerNpc { Key = "hob", Name = "Skipper Hob", Role = "Keeper of the Crow's Nest inn" },
+                    // tributes to Trip (TripTheFirst), of the early team, and Menidalf, a long-time patron (2026-12-03)
+                    new TowerNpc { Key = "trip", Name = "Trip the First", Role = "An explorer who has been everywhere and tripped over most of it", Chain = "voyage" },
+                    new TowerNpc { Key = "menidalf", Name = "Menidalf the Wandering", Role = "A wizard who swears he was only passing through, again" },
                 },
             },
             new TowerTownDefinition
@@ -107,6 +114,8 @@ namespace RavenNest.Combat
                     new TowerNpc { Key = "wick", Name = "Wick", Role = "Lamplighter of the ghostfire lanterns", Chain = "lanterns" },
                     new TowerNpc { Key = "dot", Name = "Little Dot", Role = "A ghost girl whose cat is still alive", Chain = "mittens" },
                     new TowerNpc { Key = "barnaby", Name = "Barnaby Stillwater", Role = "Keeper of the Last Rest inn" },
+                    // a tribute to DustyDave961 (DumbDave961), who kept the wiki going for years (2026-12-03)
+                    new TowerNpc { Key = "dave", Name = "Dusty Dave", Role = "Archivist of everything, whether it happened or not", Chain = "archive" },
                 },
             },
             new TowerTownDefinition
@@ -119,6 +128,8 @@ namespace RavenNest.Combat
                     new TowerNpc { Key = "dagny", Name = "Dagny Cogsworth", Role = "Tinker, maker of the clockwork sentries (all sales final)", Chain = "recall" },
                     new TowerNpc { Key = "nugget", Name = "Nugget", Role = "A young dwarf whose pet rock has run away", Chain = "pebble" },
                     new TowerNpc { Key = "magda", Name = "Magda Kettleblack", Role = "Keeper of the Molten Mug inn" },
+                    // a tribute to cyberjoel, a long-time patron (2026-12-03)
+                    new TowerNpc { Key = "cyberjoel", Name = "Cyber Joel", Role = "A clockwork tinkerer; half the gears in town are his" },
                 },
             },
             new TowerTownDefinition
@@ -131,6 +142,8 @@ namespace RavenNest.Combat
                     new TowerNpc { Key = "oolong", Name = "Tea Master Oolong", Role = "Master of the tea house, at peace with everything but rabbits", Chain = "teatime" },
                     new TowerNpc { Key = "mochi", Name = "Mochi", Role = "A rice cake seller's granddaughter whose lucky cat has walked off", Chain = "luckycat" },
                     new TowerNpc { Key = "sumire", Name = "Madam Sumire", Role = "Keeper of the Sleeping Carp bathhouse" },
+                    // RavenMMO, who has helped more than words can say, and is not a cow (2026-12-03)
+                    new TowerNpc { Key = "judge", Name = "RavenMMO, the Retired Judge", Role = "A retired judge who would like everyone to know he is not a cow", Chain = "notacow" },
                 },
             },
         };
