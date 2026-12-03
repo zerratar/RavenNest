@@ -770,7 +770,8 @@ namespace RavenNest.BusinessLogic.Game
         /// <param name="step">The part whose guardian guarded it (its floor's gear and gem).</param>
         /// <param name="red">A red gate.</param>
         /// <param name="extra">The chest rolls the goal earned (0 to RavenNest.Combat.Gates.MaxExtraRolls).</param>
-        public EventItemReward[] GateCleared(SessionToken token, int rank, int step, bool red, int extra, Guid[] characters)
+        /// <param name="isBreak">A won break: paid the same, but it counts as a won raid, not a cleared dungeon.</param>
+        public EventItemReward[] GateCleared(SessionToken token, int rank, int step, bool red, int extra, Guid[] characters, bool isBreak = false)
         {
             var session = gameData.GetSession(token.SessionId);
             if (session == null || characters == null || characters.Length == 0) return Array.Empty<EventItemReward>();
@@ -789,7 +790,7 @@ namespace RavenNest.BusinessLogic.Game
             lastGate[session.Id] = now;
 
             var rewards = new List<EventItemReward>();
-            var paid = gameManager.GetDungeonRewardsAsync(token, tier, characters);
+            var paid = gameManager.GetDungeonRewardsAsync(token, tier, characters, isBreak);
             if (paid == null) return null;
             rewards.AddRange(paid);
             rewards.AddRange(gameManager.RollTowerGear(session, step, characters, false));

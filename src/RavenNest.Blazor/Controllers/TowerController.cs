@@ -140,6 +140,19 @@ namespace RavenNest.Controllers
             return tower.GateCleared(token, rank, step, red, extra, characterIds?.Values);
         }
 
+        /// <summary>
+        ///     A break was won (raids from v0.9.8): paid as a cleared gate of its rank, counted as a won raid for quests
+        ///     and achievements. Games from v0.9.8.2a; older ones send breaks to the gate route above.
+        /// </summary>
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [HttpPost("break/{rank}/{step}/{red}")]
+        public EventItemReward[] BreakWon(int rank, int step, bool red, Many<Guid> characterIds)
+        {
+            var token = GetSessionToken();
+            AssertSessionTokenValidity(token);
+            return tower.GateCleared(token, rank, step, red, 0, characterIds?.Values, isBreak: true);
+        }
+
         /// <summary>The session's characters with !auto tower on.</summary>
         [ApiExplorerSettings(IgnoreApi = true)]
         [HttpGet("auto")]

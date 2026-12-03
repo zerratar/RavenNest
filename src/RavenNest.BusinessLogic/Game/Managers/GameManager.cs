@@ -415,7 +415,9 @@ namespace RavenNest.BusinessLogic.Game
 
         private ConcurrentDictionary<Guid, DateTime> lastDungeonReward = new ConcurrentDictionary<Guid, DateTime>();
         private ConcurrentDictionary<Guid, DateTime> lastRaidReward = new ConcurrentDictionary<Guid, DateTime>();
-        public EventItemReward[] GetDungeonRewardsAsync(SessionToken session, int tier, Guid[] characters)
+        /// <param name="asRaid">A won break, paid as a gate: it counts as a won raid for quests and achievements, not as a
+        /// cleared dungeon ("Win a break" and the Strange doors chain never moved, 2026-12-03).</param>
+        public EventItemReward[] GetDungeonRewardsAsync(SessionToken session, int tier, Guid[] characters, bool asRaid = false)
         {
             try
             {
@@ -437,8 +439,10 @@ namespace RavenNest.BusinessLogic.Game
 
                 const double seasonalTokenDropRate = 0.05;
 
-                // everyone the server rewards for it finished it: one dungeon for the stream, every one of them a helper
-                QuestTracker.DungeonCleared(characters.Select(c => sessionCharacters.FirstOrDefault(x => x.Id == c)).Where(x => x != null).Distinct().ToList());
+                // everyone the server rewards for it finished it: one dungeon (or a break's raid) for the stream, every one of them a helper
+                var finished = characters.Select(c => sessionCharacters.FirstOrDefault(x => x.Id == c)).Where(x => x != null).Distinct().ToList();
+                if (asRaid) QuestTracker.RaidWon(finished);
+                else QuestTracker.DungeonCleared(finished);
 
                 foreach (var c in characters)
                 {
