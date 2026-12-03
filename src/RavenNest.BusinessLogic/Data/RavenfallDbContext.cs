@@ -96,6 +96,7 @@ namespace RavenNest.BusinessLogic.Data
         public virtual DbSet<StreamTower> StreamTower { get; set; }
         public virtual DbSet<TowerClear> TowerClear { get; set; }
         public virtual DbSet<TowerClimber> TowerClimber { get; set; }
+        public virtual DbSet<TowerClearFighter> TowerClearFighter { get; set; }
         public virtual DbSet<CharacterLegendary> CharacterLegendary { get; set; }
         public virtual DbSet<LegendaryFind> LegendaryFind { get; set; }
         public virtual DbSet<ClanPostReport> ClanPostReport { get; set; }
@@ -270,6 +271,7 @@ namespace RavenNest.BusinessLogic.Data
             modelBuilder.Entity<StreamTower>(entity => entity.Property(e => e.Id).ValueGeneratedNever());
             modelBuilder.Entity<TowerClear>(entity => entity.Property(e => e.Id).ValueGeneratedNever());
             modelBuilder.Entity<TowerClimber>(entity => entity.Property(e => e.Id).ValueGeneratedNever());
+            modelBuilder.Entity<TowerClearFighter>(entity => entity.Property(e => e.Id).ValueGeneratedNever());
             modelBuilder.Entity<CharacterLegendary>(entity => entity.Property(e => e.Id).ValueGeneratedNever());
             modelBuilder.Entity<LegendaryFind>(entity => entity.Property(e => e.Id).ValueGeneratedNever());
             modelBuilder.Entity<ClanPostReport>(entity => entity.Property(e => e.Id).ValueGeneratedNever());

@@ -304,6 +304,7 @@ namespace RavenNest.BusinessLogic.Game
             Guid[] lastHits;
             double? seconds;
             double streamBest, worldBest;
+            (string Name, double Dps, double Best)? dpsRecord = null;
             lock (mutex)
             {
                 var tower = GetOrCreate(session.UserId);
@@ -351,6 +352,7 @@ namespace RavenNest.BusinessLogic.Game
                     Repeat = repeat ? true : (bool?)null,
                 };
                 gameData.Add(clear);
+                dpsRecord = AddFighters(clear, report, ids, sessionCharacters);
 
                 if (repeat)
                 {
@@ -452,9 +454,166 @@ namespace RavenNest.BusinessLogic.Game
                 StreamRecord = seconds != null && streamBest > 0 && seconds.Value < streamBest,
                 WorldBest = worldBest,
                 WorldRecord = seconds != null && (worldBest <= 0 || seconds.Value < worldBest),
+                DpsRecord = dpsRecord != null,
+                DpsRecordName = dpsRecord?.Name,
+                DpsRecordValue = dpsRecord?.Dps ?? 0,
+                DpsRecordBest = dpsRecord?.Best ?? 0,
                 BackIn = (int)TowerRepeat.Respawn(floor).TotalSeconds,
                 State = State(session.UserId),
             };
+        }
+
+        // ---- the records (v0.9.8.2a; Luan on Discord, 2026-12-03) ----------------------------------------------------
+
+        /// <summary>The highest damage per second on each step, from the fights kept so far (built at first use).</summary>
+        private Dictionary<int, double> bestDps;
+
+        /// <summary>A fighter's damage per second in a fight.</summary>
+        public static double Dps(long damage, double seconds) => seconds > 0 ? Math.Round(damage / seconds, 1) : 0;
+
+        /// <summary>
+        ///     Keeps each fighter's numbers of a timed won fight (the game's meter: damage, healing, taken) for the
+        ///     website's records, and returns the fighter who did the most damage per second anyone has on this boss, with
+        ///     the record before it; null when nobody did. Only characters of the clear count, each once; a fight
+        ///     without a time (an old game, a report that cannot be right) keeps nothing. Called under the mutex.
+        /// </summary>
+        private (string Name, double Dps, double Best)? AddFighters(TowerClear clear, TowerClearReport report, Guid[] ids, IReadOnlyList<DataModels.Character> sessionCharacters)
+        {
+            if (clear.Seconds == null || clear.Seconds.Value <= 0 || report?.Fighters == null || report.Fighters.Length == 0) return null;
+            if (bestDps == null)
+            {
+                bestDps = new Dictionary<int, double>();
+                foreach (var f in gameData.GetTowerClearFighters())
+                {
+                    var d = Dps(f.Damage, f.Seconds);
+                    if (!bestDps.TryGetValue(f.Floor, out var b) || d > b) bestDps[f.Floor] = d;
+                }
+            }
+            bestDps.TryGetValue(clear.Floor, out var before);
+            var seen = new HashSet<Guid>();
+            DataModels.TowerClearFighter top = null;
+            foreach (var f in report.Fighters)
+            {
+                if (f == null || !ids.Contains(f.CharacterId) || !seen.Add(f.CharacterId)) continue;
+                if (f.Damage < 0 || f.Healing < 0 || f.Taken < 0) continue;
+                var row = new DataModels.TowerClearFighter
+                {
+                    Id = Guid.NewGuid(),
+                    ClearId = clear.Id,
+                    UserId = clear.UserId,
+                    CharacterId = f.CharacterId,
+                    Floor = clear.Floor,
+                    Damage = f.Damage,
+                    Healing = f.Healing,
+                    Taken = f.Taken,
+                    Seconds = clear.Seconds.Value,
+                    Cleared = clear.Cleared,
+                };
+                gameData.Add(row);
+                if (top == null || row.Damage > top.Damage) top = row;
+            }
+            if (top == null) return null;
+            var dps = Dps(top.Damage, top.Seconds);
+            if (dps <= 0 || dps <= before) return null;
+            bestDps[clear.Floor] = dps;
+            var name = sessionCharacters.FirstOrDefault(c => c.Id == top.CharacterId)?.Name ?? gameData.GetCharacter(top.CharacterId)?.Name;
+            return (name, dps, before);
+        }
+
+        /// <summary>One kill on a records board: its time, stream, group and team.</summary>
+        public sealed class RecordKill
+        {
+            public double Seconds { get; set; }
+            public DateTime Cleared { get; set; }
+            public string Stream { get; set; }
+            public int Players { get; set; }
+            public bool Repeat { get; set; }
+            /// <summary>The team, the most damage first: the character's name and id, and its damage per second.</summary>
+            public List<RecordFighter> Team { get; set; } = new List<RecordFighter>();
+        }
+
+        public sealed class RecordFighter
+        {
+            public Guid CharacterId { get; set; }
+            public string Name { get; set; }
+            public string Stream { get; set; }
+            public double Dps { get; set; }
+            public long Damage { get; set; }
+            public long Healing { get; set; }
+            public double Seconds { get; set; }
+            public DateTime Cleared { get; set; }
+        }
+
+        /// <summary>A boss's boards: the fastest kills with their teams and the highest damage per second.</summary>
+        public sealed class RecordBoard
+        {
+            public int Step { get; set; }
+            public List<RecordKill> Fastest { get; set; } = new List<RecordKill>();
+            public List<RecordFighter> TopDps { get; set; } = new List<RecordFighter>();
+        }
+
+        private Dictionary<int, RecordBoard> boards;
+        private DateTime boardsMade;
+
+        /// <summary>
+        ///     Every boss's records from the fights kept since v0.9.8.2a (the website's /tower/records): the ten fastest
+        ///     kills and the ten highest damage per second (a character once per board), repeat kills too, in any group
+        ///     size (shown, not grouped: the owner, 2026-12-03). Made at most once a minute.
+        /// </summary>
+        public IReadOnlyDictionary<int, RecordBoard> Records(int size = 10)
+        {
+            var now = DateTime.UtcNow;
+            var made = boards;
+            if (made != null && now - boardsMade < TimeSpan.FromMinutes(1)) return made;
+            var result = new Dictionary<int, RecordBoard>();
+            var names = new Dictionary<Guid, string>();
+            string CharacterName(Guid id)
+            {
+                if (!names.TryGetValue(id, out var n)) names[id] = n = gameData.GetCharacter(id)?.Name ?? "?";
+                return n;
+            }
+            var streams = new Dictionary<Guid, string>();
+            string StreamName(Guid userId)
+            {
+                if (!streams.TryGetValue(userId, out var n))
+                {
+                    var user = gameData.GetUser(userId);
+                    streams[userId] = n = user?.DisplayName ?? user?.UserName ?? "?";
+                }
+                return n;
+            }
+            foreach (var byStep in gameData.GetTowerClearFighters().GroupBy(f => f.Floor))
+            {
+                var board = new RecordBoard { Step = byStep.Key };
+                RecordFighter Fighter(DataModels.TowerClearFighter f) => new RecordFighter
+                {
+                    CharacterId = f.CharacterId, Name = CharacterName(f.CharacterId), Stream = StreamName(f.UserId),
+                    Dps = Dps(f.Damage, f.Seconds), Damage = f.Damage, Healing = f.Healing, Seconds = f.Seconds, Cleared = f.Cleared,
+                };
+                foreach (var kill in byStep.GroupBy(f => f.ClearId)
+                    .Select(g => g.ToList())
+                    .OrderBy(g => g[0].Seconds).ThenBy(g => g[0].Cleared).Take(size))
+                {
+                    var c = gameData.GetTowerClears(kill[0].UserId).FirstOrDefault(x => x.Id == kill[0].ClearId);
+                    board.Fastest.Add(new RecordKill
+                    {
+                        Seconds = kill[0].Seconds,
+                        Cleared = kill[0].Cleared,
+                        Stream = StreamName(kill[0].UserId),
+                        Players = c?.Players ?? kill.Count,
+                        Repeat = c?.Repeat == true,
+                        Team = kill.OrderByDescending(f => f.Damage).Select(Fighter).ToList(),
+                    });
+                }
+                board.TopDps = byStep.GroupBy(f => f.CharacterId)
+                    .Select(g => g.OrderByDescending(f => Dps(f.Damage, f.Seconds)).First())
+                    .OrderByDescending(f => Dps(f.Damage, f.Seconds)).ThenBy(f => f.Cleared)
+                    .Take(size).Select(Fighter).ToList();
+                result[byStep.Key] = board;
+            }
+            boards = result;
+            boardsMade = now;
+            return result;
         }
 
         // ---- fighting a beaten boss again (RavenNest.Combat.TowerRepeat) --------------------------------------------

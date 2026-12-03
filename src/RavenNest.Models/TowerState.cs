@@ -110,6 +110,18 @@ namespace RavenNest.Models
         public double Strength { get; set; }
         /// <summary>How long the fight took, from its start (after any intro) to the boss's fall, in seconds; 0 when not known.</summary>
         public double Seconds { get; set; }
+        /// <summary>What each fighter did in it, from the tower meter (the records' teams and damage); null from games before v0.9.8.2a.</summary>
+        public TowerFighterReport[] Fighters { get; set; }
+    }
+
+    /// <summary>One fighter's numbers in a won boss fight, as the game's meter counted them.</summary>
+    public class TowerFighterReport
+    {
+        public System.Guid CharacterId { get; set; }
+        /// <summary>Damage done in the fight (to the boss and its helpers).</summary>
+        public long Damage { get; set; }
+        public long Healing { get; set; }
+        public long Taken { get; set; }
     }
 
     /// <summary>
@@ -170,6 +182,14 @@ namespace RavenNest.Models
         public double WorldBest { get; set; }
         /// <summary>This fight is the world's fastest kill of the boss.</summary>
         public bool WorldRecord { get; set; }
+        /// <summary>A fighter in it did the most damage per second anyone has on this boss (kills from v0.9.8.2a on).</summary>
+        public bool DpsRecord { get; set; }
+        /// <summary>The fighter with the new damage per second record.</summary>
+        public string DpsRecordName { get; set; }
+        /// <summary>Their damage per second in this fight.</summary>
+        public double DpsRecordValue { get; set; }
+        /// <summary>The record before it, 0 when this was the first.</summary>
+        public double DpsRecordBest { get; set; }
         /// <summary>The seconds until the boss is back.</summary>
         public int BackIn { get; set; }
         public TowerState State { get; set; }

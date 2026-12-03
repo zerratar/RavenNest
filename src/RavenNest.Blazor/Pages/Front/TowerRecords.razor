@@ -1,0 +1,123 @@
+@page "/tower/records"
+@using RavenNest.Combat
+@inject RavenNest.BusinessLogic.Game.TowerManager TowerManager
+
+@*
+    The tower's world records (v0.9.8.2a; Luan on Discord, 2026-12-03): for every boss, the fastest kills with the
+    team that made them and the highest damage per second anyone has done to it. Repeat kills count, any group size
+    counts (it is shown, not grouped: the owner, 2026-12-03), and only fights won since v0.9.8.2a are kept, because the
+    game sends each fighter's numbers only from then on. Read from TowerManager.Records, made at most once a minute.
+*@
+<div class="top-section">
+    <div class="hero-text">
+        <h1>Tower records</h1>
+    </div>
+</div>
+
+<div class="white-section-break"></div>
+<div class="page-content">
+    <div class="section rf-tower">
+        <p class="rf-lead">
+            The fastest boss kills in the whole tower and the hardest hitters. Every won boss fight counts, a boss
+            fought again too, whatever the size of the group: the time runs from the start of the fight to the last
+            blow. Damage per second is a fighter's damage over the whole fight. In the game, <b>!tower records</b>
+            shows your stream's best times beside the world's, and the game tells chat when a stream sets a new world
+            record. Kills from before version 0.9.8.2 are not on these boards. <a href="/tower">Back to the tower</a>.
+        </p>
+
+        @if (boards.Count == 0)
+        {
+            <p class="rf-table__quiet">No boss has been beaten since the records began. Be the first.</p>
+        }
+
+        @foreach (var board in boards.Values.OrderBy(b => b.Step))
+        {
+            var part = Tower.Get(board.Step);
+            if (part == null) continue;
+            <h2 class="rf-tower__band">@part.Boss.Name <span class="rf-tower__place">@part.Label@(part.IsFloorBoss ? ", floor boss" : "")</span></h2>
+            <div class="rf-tower__records">
+                <div class="rf-card">
+                    <h3 class="rf-card__title">Fastest kills</h3>
+                    <table class="rf-table rf-table--stack rf-tower__leaders">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="rf-table__num">#</th>
+                                <th scope="col" class="rf-table__num">Time</th>
+                                <th scope="col">Stream</th>
+                                <th scope="col">Team</th>
+                                <th scope="col">When</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < board.Fastest.Count; i++)
+                            {
+                                var k = board.Fastest[i];
+                                <tr>
+                                    <td class="rf-table__num" data-label="#">@(i + 1)</td>
+                                    <td class="rf-table__num" data-label="Time"><b>@Time(k.Seconds)</b></td>
+                                    <td data-label="Stream"><b>@k.Stream</b></td>
+                                    <td data-label="Team">
+                                        <span class="rf-table__quiet">@k.Players @(k.Players == 1 ? "player" : "players"):&nbsp;</span>
+                                        @for (var j = 0; j < k.Team.Count; j++)
+                                        {
+                                            var f = k.Team[j];
+                                            <a href="/inspect/@f.CharacterId" title="@Dps(f.Dps) damage per second">@f.Name</a>@(j < k.Team.Count - 1 ? ", " : "")
+                                        }
+                                    </td>
+                                    <td class="rf-table__quiet" data-label="When" title="@k.Cleared.ToString("f")">@k.Cleared.ToString("d MMM yyyy")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="rf-card">
+                    <h3 class="rf-card__title">Most damage per second</h3>
+                    <table class="rf-table rf-table--stack rf-tower__leaders">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="rf-table__num">#</th>
+                                <th scope="col">Fighter</th>
+                                <th scope="col" class="rf-table__num">Per second</th>
+                                <th scope="col">Stream</th>
+                                <th scope="col" class="rf-table__num">Fight</th>
+                                <th scope="col">When</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < board.TopDps.Count; i++)
+                            {
+                                var f = board.TopDps[i];
+                                <tr>
+                                    <td class="rf-table__num" data-label="#">@(i + 1)</td>
+                                    <td data-label="Fighter"><a href="/inspect/@f.CharacterId"><b>@f.Name</b></a></td>
+                                    <td class="rf-table__num" data-label="Per second"><b>@Dps(f.Dps)</b></td>
+                                    <td data-label="Stream">@f.Stream</td>
+                                    <td class="rf-table__num" data-label="Fight" title="@f.Damage.ToString("N0") damage">@Time(f.Seconds)</td>
+                                    <td class="rf-table__quiet" data-label="When" title="@f.Cleared.ToString("f")">@f.Cleared.ToString("d MMM yyyy")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private IReadOnlyDictionary<int, RavenNest.BusinessLogic.Game.TowerManager.RecordBoard> boards = new Dictionary<int, RavenNest.BusinessLogic.Game.TowerManager.RecordBoard>();
+
+    protected override void OnInitialized()
+    {
+        boards = TowerManager.Records();
+    }
+
+    /// <summary>A fight's time as minutes and seconds to a tenth: 1:05.3.</summary>
+    private static string Time(double seconds)
+    {
+        var t = TimeSpan.FromSeconds(Math.Round(seconds, 1));
+        return (int)t.TotalMinutes + ":" + t.Seconds.ToString("00") + "." + (t.Milliseconds / 100);
+    }
+
+    private static string Dps(double dps) => dps >= 100 ? Math.Round(dps).ToString("N0") : dps.ToString("0.#");
+}

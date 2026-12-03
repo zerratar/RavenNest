@@ -1,7 +1,7 @@
 ---
 title: The Tower
-date: 2026-12-02T16:04:00Z
-summary: Brought up to v0.9.8: floors 4 to 6 (the Dread Citadel, the Emberforge Deeps, the Moonblossom Keep) with their places, towns and floor bosses; floor elements and !tower info; sigils from gates; bosses that come back, the Tower Boss Scroll and records; !auto tower; keepsakes for the village; fairer guardians for mixed crowds; softer monster blows; camera turns and the tower's music
+date: 2026-12-03T21:00:00Z
+summary: Brought up to v0.9.8: floors 4 to 6 (the Dread Citadel, the Emberforge Deeps, the Moonblossom Keep) with their places, towns and floor bosses; floor elements and !tower info; sigils from gates; bosses that come back, the Tower Boss Scroll and records (and the website's tower records page, v0.9.8.2); !auto tower; keepsakes for the village; fairer guardians for mixed crowds; softer monster blows; camera turns and the tower's music
 categories: Ravenfall
 aliases: Tower; Tower floors; Mossgate; Rimeholt; Galewharf; Lingerwick; Bellowsend; Mistwillow
 ---
@@ -111,6 +111,8 @@ The **Tower Boss Scroll** calls every boss your stream has beaten back at once. 
 ### Records
 
 Every won boss fight is timed. A stream that beats its own best time, or the fastest of any stream, gets a record line in chat and a gold notice on screen. `!tower records` shows your stream's fastest kills, and `!tower records 1-10` one boss's time beside the world's.
+
+The [tower records](/tower/records) page on the website has every boss's ten fastest kills with the team that made them, and the ten fighters who did the most damage per second to it. Repeat kills count, and so does any group size (it is shown, not grouped). The game also tells chat when someone sets a new damage world record on a boss. Only fights won since v0.9.8.2 are on these boards.
 
 ## Rewards
 

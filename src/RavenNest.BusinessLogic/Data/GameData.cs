@@ -136,6 +136,7 @@ namespace RavenNest.BusinessLogic.Data
         private readonly EntitySet<StreamTower> streamTowers;
         private readonly EntitySet<TowerClear> towerClears;
         private readonly EntitySet<TowerClimber> towerClimbers;
+        private readonly EntitySet<TowerClearFighter> towerClearFighters;
         private readonly EntitySet<CharacterLegendary> characterLegendaries;
         private readonly EntitySet<LegendaryFind> legendaryFinds;
         private readonly EntitySet<ClanPost> clanPosts;
@@ -261,6 +262,7 @@ namespace RavenNest.BusinessLogic.Data
                 typeof(StreamTower),
                 typeof(TowerClear),
                 typeof(TowerClimber),
+                typeof(TowerClearFighter),
                 typeof(CharacterLegendary),
                 typeof(LegendaryFind),
                 typeof(ClanPost),
@@ -467,6 +469,9 @@ namespace RavenNest.BusinessLogic.Data
                     towerClears.RegisterLookupGroup(nameof(User), x => x.UserId);
                     towerClimbers = new EntitySet<TowerClimber>(ctx.TowerClimber.ToList());
                     towerClimbers.RegisterLookupGroup(nameof(User), x => x.UserId);
+                    towerClearFighters = new EntitySet<TowerClearFighter>(ctx.TowerClearFighter.ToList());
+                    towerClearFighters.RegisterLookupGroup(nameof(TowerClear), x => x.ClearId);
+                    towerClearFighters.RegisterLookupGroup(nameof(Character), x => x.CharacterId);
                     characterLegendaries = new EntitySet<CharacterLegendary>(ctx.CharacterLegendary.ToList());
                     characterLegendaries.RegisterLookupGroup(nameof(Character), x => x.CharacterId);
                     legendaryFinds = new EntitySet<LegendaryFind>(ctx.LegendaryFind.ToList());
@@ -604,7 +609,7 @@ namespace RavenNest.BusinessLogic.Data
                         userProperties, vendorTransaction,
                         userBankItems,
                         clanBankItems, clanBankLog, clanBankLimits, clanJoinRequests, clanPageSettings, clanPosts, clanPostReports,
-                        characterSkillBuilds, streamTowers, towerClears, towerClimbers,
+                        characterSkillBuilds, streamTowers, towerClears, towerClimbers, towerClearFighters,
                         characterLegendaries, legendaryFinds,
                         streamerShopListings, streamerShopTransactions,
                         clanImages,
@@ -3243,6 +3248,7 @@ namespace RavenNest.BusinessLogic.Data
         public AddEntityResult Add(StreamTower item) => Update(() => streamTowers.Add(item));
         public AddEntityResult Add(TowerClear item) => Update(() => towerClears.Add(item));
         public AddEntityResult Add(TowerClimber item) => Update(() => towerClimbers.Add(item));
+        public AddEntityResult Add(TowerClearFighter item) => Update(() => towerClearFighters.Add(item));
         public AddEntityResult Add(CharacterLegendary item) => Update(() => characterLegendaries.Add(item));
         public AddEntityResult Add(LegendaryFind item) => Update(() => legendaryFinds.Add(item));
         public AddEntityResult Add(ClanPost item) => Update(() => clanPosts.Add(item));
@@ -3837,6 +3843,10 @@ namespace RavenNest.BusinessLogic.Data
         public IReadOnlyList<TowerClear> GetTowerClears() => towerClears.Entities.ToList();
         /// <summary>The characters that fought in a stream's clears of the tower, each with its count.</summary>
         public IReadOnlyList<TowerClimber> GetTowerClimbers(Guid userId) => towerClimbers[nameof(User), userId].ToList();
+        /// <summary>Every fighter's numbers in the won boss fights from v0.9.8.2a on (the tower records).</summary>
+        public IReadOnlyList<TowerClearFighter> GetTowerClearFighters() => towerClearFighters.Entities.ToList();
+        public IReadOnlyList<TowerClearFighter> GetTowerClearFighters(Guid clearId) => towerClearFighters[nameof(TowerClear), clearId].ToList();
+        public IReadOnlyList<TowerClearFighter> GetCharacterTowerFights(Guid characterId) => towerClearFighters[nameof(Character), characterId].ToList();
         public CharacterLegendary GetCharacterLegendary(Guid characterId) => characterLegendaries[nameof(Character), characterId].FirstOrDefault();
         public IReadOnlyList<LegendaryFind> GetLegendaryFinds(Guid characterId) => legendaryFinds[nameof(Character), characterId].ToList();
         public IReadOnlyList<LegendaryFind> GetLegendaryFinds() => legendaryFinds.Entities.ToList();

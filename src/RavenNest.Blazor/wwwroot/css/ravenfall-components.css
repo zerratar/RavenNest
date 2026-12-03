@@ -7263,3 +7263,15 @@ a.rf-badge:hover {
 .rf-legends__rules p {
     white-space: normal;
 }
+
+/* the tower records page (v0.9.8.2a): a boss's fastest kills and its hardest hitters side by side, stacked when narrow */
+.rf-tower__records {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(28rem, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.rf-tower__records .rf-card {
+    min-width: 0;
+}
