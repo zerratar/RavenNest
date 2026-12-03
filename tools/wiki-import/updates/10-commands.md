@@ -487,7 +487,7 @@ Raw gems come from mining and gathering, and more from the tower, raids and dung
 :   Tells what a gem (Ruby, Sapphire, Topaz, Emerald, Diamond, Onyx, Amethyst) does in a weapon, in armor and in a ring or amulet.
 
 `!socket <item> [tier] <gem> [socket]`
-:   Puts a gem into an item's socket. Weapons, armor (not hats or masks), rings and amulets from item level 25 have one socket (2 from 150, 3 from 400; rings and amulets 1). The best gem of that kind you own is used unless you name a tier. A socket number at the end replaces the gem in it, which usually crumbles: you are told the chance to keep it first, and add `confirm` to go ahead.
+:   Puts a gem into an item's socket. Weapons, armor (not hats or masks), rings and amulets from item level 25 have one socket (2 from 150, 3 from 400; twice as many for two-handed weapons, staves and bows; rings and amulets 1). The best gem of that kind you own is used unless you name a tier. A socket number at the end replaces the gem in it, which usually crumbles: you are told the chance to keep it first, and add `confirm` to go ahead.
 
 `!unsocket <item> [socket]`
 :   Takes a gem out of an item (the last filled socket if you leave the number out). It usually crumbles: your clan's Enchanting level gives a chance to keep it. You are told the chance first, and add `confirm` to go ahead.

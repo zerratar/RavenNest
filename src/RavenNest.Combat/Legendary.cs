@@ -312,6 +312,28 @@ namespace RavenNest.Combat
             return rank >= 5 ? 5 : rank >= 3 ? 4 : 3;
         }
 
+        /// <summary>
+        ///     Gem sockets of a Legendary of this type at a rank. One held in both hands (Soulreaver, Batwing Staff,
+        ///     Fortress Hand Cannon) has a normal two-hander's six at every rank, no item has more (the owner, 2026-12-03):
+        ///     the sockets a rank would add make every gem in it stronger instead (<see cref="SocketScale"/>). The others:
+        ///     3, 4 and 5.
+        /// </summary>
+        /// <param name="itemType">RavenNest.Models.ItemType.</param>
+        public static int Sockets(int rank, int itemType) =>
+            Wielding.TakesBothHands(itemType) ? MaxSockets : Sockets(rank);
+
+        /// <summary>No item has more gem sockets than this.</summary>
+        public const int MaxSockets = 6;
+
+        /// <summary>
+        ///     How much each gem in a Legendary of this type gives at a rank, 1 for a normal one. A two-hander's six count
+        ///     as the seven (ranks 3 and 4) or eight (rank 5) sockets it would have had: every socket the same, so no gem is
+        ///     in a wrong one (the owner, 2026-12-03). 1 for the others.
+        /// </summary>
+        /// <param name="itemType">RavenNest.Models.ItemType.</param>
+        public static double SocketScale(int rank, int itemType) =>
+            Wielding.TakesBothHands(itemType) ? (Sockets(rank) + 3) / (double)MaxSockets : 1.0;
+
         /// <summary>How strong the glow is at a rank (0: none, 1: full).</summary>
         public static float Glow(int rank)
         {

@@ -70,7 +70,7 @@ Five fortress weapons are **Legendary**, the best weapons in the game: the **Sou
 
 **It grows with you**: a Legendary can be found and worn from the level it needs. Its numbers rise with your level in its skill: at that level you get 70% of them, a little more with every level, and all of them from level 950.
 
-**Awakening**: fight bosses with it on and it grows through five ranks, at 30, 90, 200 and 400 boss kills. Each rank makes its numbers and its power stronger; it gets a fourth gem socket at rank 3 and a fifth at rank 5 (three at first), and a glow in its own color from rank 3 (a setting, off in potato mode).
+**Awakening**: fight bosses with it on and it grows through five ranks, at 30, 90, 200 and 400 boss kills. Each rank makes its numbers and its power stronger; a one-handed one gets a fourth gem socket at rank 3 and a fifth at rank 5 (three at first); a two-handed one has six from the start, the most any item has, and instead every gem in it gives 17% more from rank 3 and 33% more at rank 5 (as much as the seventh and eighth sockets would have given), and a glow in its own color from rank 3 (a setting, off in potato mode).
 
 A Legendary is bound to whoever finds it: it cannot be traded, stashed, sent to your other characters or sold. Chat hears about a find, and the website's [Hall of Legends](/legends) shows each one's power, who found it first and who has fully awakened one.
 

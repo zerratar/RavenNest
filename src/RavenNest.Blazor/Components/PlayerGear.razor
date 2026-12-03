@@ -1971,7 +1971,7 @@ else
                             @foreach (var socket in e.Sockets)
                             {
                                 <div class="rf-gear-facts__row">
-                                    <span>Socket @socket.Number</span>
+                                    <span>Socket @socket.Number@(socket.Boost > 0 ? " (+" + Math.Round(socket.Boost * 100) + "%)" : "")</span>
                                     @if (socket.Empty)
                                     {
                                         <b class="is-same">Empty</b>

@@ -204,7 +204,7 @@ namespace RavenNest.Combat.Tests
         [Fact]
         public void Higher_ranks_open_sockets_and_the_glow()
         {
-            Assert.Equal(new[] { 3, 3, 4, 4, 5 }, Enumerable.Range(1, 5).Select(Legendary.Sockets).ToArray());
+            Assert.Equal(new[] { 3, 3, 4, 4, 5 }, Enumerable.Range(1, 5).Select(r => Legendary.Sockets(r)).ToArray());
             Assert.Equal(0f, Legendary.Glow(1));
             Assert.Equal(0f, Legendary.Glow(2));
             Assert.True(Legendary.Glow(3) > 0 && Legendary.Glow(4) > Legendary.Glow(3) && Legendary.Glow(5) == 1f);

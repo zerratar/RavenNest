@@ -71,13 +71,15 @@ Fire burns, ice chills (five chills freeze), lightning jumps to the next enemy a
 
 Weapons, armor (not hats or masks), rings and amulets have sockets from item level 25. An item's level is the skill levels it asks for added up, or its own level when that is higher.
 
-| Item level | Sockets |
-|---|---|
-| 25 | 1 |
-| 150 | 2 |
-| 400 | 3 |
+| Item level | Sockets | Two-handed weapons |
+|---|---|---|
+| 25 | 1 | 2 |
+| 150 | 2 | 4 |
+| 400 | 3 | 6 |
 
-Rings and amulets have one socket at most.
+Weapons held in both hands (two-handed swords, axes and spears, staves and bows) have twice the sockets, as many as a one-handed weapon and a shield or an off-hand weapon together. Rings and amulets have one socket at most. No item has more than six.
+
+Only what is in your hands counts: a bow's gems and stats count when you train Ranged, a staff's when you train Magic or Healing, and the melee weapons, the off-hand weapon and the shield when you fight in melee. A shield beside a two-handed weapon does not count.
 
 `!socket rune sword ruby` puts your best ruby into the first free socket of your Rune Sword. Name a tier to pick the gem (`!socket rune sword flawless ruby`), and add a socket number to pick the socket. A number on a filled socket replaces the gem in it.
 

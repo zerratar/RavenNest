@@ -267,9 +267,9 @@ namespace RavenNest.Blazor.Services
         private static int Sockets(RavenNest.Models.Item item)
         {
             var legend = RavenNest.Combat.Legendary.Get(item.Id);
-            if (legend != null) return RavenNest.Combat.Legendary.Sockets(1);
+            if (legend != null) return RavenNest.Combat.Legendary.Sockets(1, (int)item.Type);
             var slot = SlotOf(item);
-            return slot == null ? 0 : RavenNest.Combat.Gems.Sockets(ItemLevel(item), slot.Value);
+            return slot == null ? 0 : RavenNest.Combat.Gems.Sockets(ItemLevel(item), slot.Value, (int)item.Type);
         }
 
         private static int EnchantSlots(RavenNest.Models.Item item) =>

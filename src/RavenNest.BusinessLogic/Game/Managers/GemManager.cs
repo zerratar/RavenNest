@@ -299,9 +299,13 @@ namespace RavenNest.BusinessLogic.Game
 
         // an item of more than one splits: one of them gets the gems, the rest stay a plain stack.
         // Returns the stack that holds the sockets now (null when nothing was set).
-        /// <summary>An inventory item's sockets: by its level, or a Legendary's by its awakening rank (docs/legendary-design.md).</summary>
+        /// <summary>
+        ///     An inventory item's sockets: by its level, or a Legendary's by its awakening rank (docs/legendary-design.md);
+        ///     a weapon held in both hands has twice as many (v0.9.8.2a).
+        /// </summary>
         private static int SocketCount(ReadOnlyInventoryItem item, GemSlot slot) =>
-            Legendary.IsLegendary(item.ItemId) ? Legendary.Sockets(Legendary.RankOfTag(item.Tag)) : Gems.Sockets(GameMath.GetItemLevel(item.Item), slot);
+            Legendary.IsLegendary(item.ItemId) ? Legendary.Sockets(Legendary.RankOfTag(item.Tag), (int)item.Item.Type)
+                : Gems.Sockets(GameMath.GetItemLevel(item.Item), slot, (int)item.Item.Type);
 
         private DataModels.InventoryItem SetSockets(PlayerInventory inventory, DataModels.InventoryItem stack, string sockets)
         {
@@ -398,6 +402,8 @@ namespace RavenNest.BusinessLogic.Game
             public string Name { get; set; }
             /// <summary>What the gem gives in this kind of item: "+18% Fire Damage"; null for an empty socket.</summary>
             public string Bonus { get; set; }
+            /// <summary>How much more its gem gives than in a normal item: a two-handed Legendary's from rank 3 (0.17, 0.33), else 0.</summary>
+            public double Boost { get; set; }
             public bool Empty => !GemId.HasValue;
         }
 
@@ -406,19 +412,20 @@ namespace RavenNest.BusinessLogic.Game
         {
             var views = new System.Collections.Generic.List<SocketView>();
             if (!TryGetSlot(item, out var slot)) return views;
-            var count = Legendary.IsLegendary(item.Id) ? Legendary.Sockets(Legendary.RankOfTag(tag))
-                : Gems.Sockets(Gems.ItemLevel(item.RequiredAttackLevel, item.RequiredDefenseLevel, item.RequiredMagicLevel, item.RequiredRangedLevel, item.RequiredSlayerLevel, item.Level), slot);
+            var count = Legendary.IsLegendary(item.Id) ? Legendary.Sockets(Legendary.RankOfTag(tag), (int)item.Type)
+                : Gems.Sockets(Gems.ItemLevel(item.RequiredAttackLevel, item.RequiredDefenseLevel, item.RequiredMagicLevel, item.RequiredRangedLevel, item.RequiredSlayerLevel, item.Level), slot, (int)item.Type);
+            var scale = Legendary.IsLegendary(item.Id) ? Legendary.SocketScale(Legendary.RankOfTag(tag), (int)item.Type) : 1.0;
             var parsed = Gems.ParseSockets(sockets, count);
             for (var s = 0; s < parsed.Length; ++s)
             {
-                var view = new SocketView { Number = s + 1 };
+                var view = new SocketView { Number = s + 1, Boost = scale - 1 };
                 if (parsed[s].HasValue && Gems.TryGetGem(parsed[s].Value, out var kind, out var tier))
                 {
                     view.GemId = parsed[s].Value;
                     view.Kind = kind;
                     view.Tier = tier;
                     view.Name = Gems.Name(kind, tier);
-                    view.Bonus = Gems.Describe(kind, tier, slot);
+                    view.Bonus = Gems.Describe(kind, tier, slot, scale);
                 }
                 views.Add(view);
             }
@@ -431,7 +438,7 @@ namespace RavenNest.BusinessLogic.Game
             var lines = new System.Collections.Generic.List<(string, string)>();
             foreach (var socket in SocketsOf(item, sockets, tag))
             {
-                lines.Add(("Socket " + socket.Number, socket.Empty ? "empty" : socket.Name + ": " + socket.Bonus));
+                lines.Add(("Socket " + socket.Number + (socket.Boost > 0 ? " (+" + Math.Round(socket.Boost * 100) + "%)" : ""), socket.Empty ? "empty" : socket.Name + ": " + socket.Bonus));
             }
             return lines;
         }

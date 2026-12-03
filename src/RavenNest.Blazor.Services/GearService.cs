@@ -852,6 +852,9 @@ namespace RavenNest.Blazor.Services
                 var offHand = InventoryItemFlags.IsOffHand(worn.Flags);
                 // an off-hand weapon fights only in melee, as a shield guards only there
                 if (offHand && noShield) continue;
+                // a weapon counts only in the style it is held for: a bow for Ranged, a staff for Magic and Healing, the
+                // melee weapons for Melee (v0.9.8.2a; the game's PlayerController does the same)
+                if (!Wielding.Counts((int)item.Type, offHand, style, false)) continue;
                 var held = offHand ? offHandShare : 1.0;
                 if (offHand) dualWielding = true;
 
@@ -902,7 +905,8 @@ namespace RavenNest.Blazor.Services
                 // gems go with the piece: a weapon's with its own style
                 // (an off-hand weapon's gems count in full, as a shield's do; only its own stats are at its share: the
                 // owner, 2026-12-02; the game's PlayerController does the same)
-                var gems = GemManager.TryGetSlot(item, out var gemSlot) ? Gems.SocketBonus(worn.Sockets, gemSlot) : null;
+                var socketScale = Legendary.IsLegendary(item.Id) ? Legendary.SocketScale(Legendary.RankOfTag(worn.Tag), (int)item.Type) : 1.0;
+                var gems = GemManager.TryGetSlot(item, out var gemSlot) ? Gems.SocketBonus(worn.Sockets, gemSlot, socketScale) : null;
                 if (gems != null && held == 1.0) gear.Add(gems);
                 if (gearStyle.HasValue)
                 {

@@ -122,6 +122,6 @@ Your clan's Enchanting skill also enchants raw [gems](/wiki/Gems), which you the
 `!unsocket <item>`
 :   Takes a gem out. It usually crumbles: you are told your chance to keep it first, and the higher your clan's Enchanting level, the better that chance.
 
-Weapons, armor, shields, rings and amulets have sockets from item level 25: 1 socket, 2 from item level 150 and 3 from item level 400. Rings and amulets have at most 1. See [[Gems]].
+Weapons, armor, shields, rings and amulets have sockets from item level 25: 1 socket, 2 from item level 150 and 3 from item level 400. Two-handed weapons, staves and bows have twice as many; rings and amulets at most 1. See [[Gems]].
 
 See also: [[Clans]], [[Gems]], [[Weapons]], [[Armor]], [[Accessories]]

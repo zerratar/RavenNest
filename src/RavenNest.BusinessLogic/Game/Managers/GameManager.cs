@@ -672,7 +672,7 @@ namespace RavenNest.BusinessLogic.Game
                         var kind = RavenNest.Combat.TowerLoot.Gem(floor, ItemLines.ArmorFactor(line));
                         var gemTier = RavenNest.Combat.TowerLoot.GemTier(floor);
                         if (gameData.GetItem(RavenNest.Combat.Gems.ItemId(kind, gemTier)) != null)
-                            sockets = RavenNest.Combat.TowerLoot.Sockets(kind, gemTier, RavenNest.Combat.Gems.Sockets(GameMath.GetItemLevel(item), gemSlot));
+                            sockets = RavenNest.Combat.TowerLoot.Sockets(kind, gemTier, RavenNest.Combat.Gems.Sockets(GameMath.GetItemLevel(item), gemSlot, (int)item.Type));
                     }
 
                     var stack = inventory.AddItem(item.Id, 1, sockets: sockets).FirstOrDefault();

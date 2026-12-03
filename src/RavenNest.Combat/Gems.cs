@@ -224,6 +224,18 @@ namespace RavenNest.Combat
             return slot == GemSlot.Jewellery ? Math.Min(1, n) : n;
         }
 
+        /// <summary>
+        ///     How many sockets an item of this type has: a weapon held in both hands (<see cref="Wielding.TakesBothHands"/>)
+        ///     twice as many, 2, 4 and 6, as a one-handed weapon and an off-hand weapon or a shield have together
+        ///     (v0.9.8.2a: a two-hander had 3 against dual wielding's 6, Luan on Discord, 2026-12-03).
+        /// </summary>
+        /// <param name="itemType">RavenNest.Models.ItemType.</param>
+        public static int Sockets(int itemLevel, GemSlot slot, int itemType)
+        {
+            var n = Sockets(itemLevel, slot);
+            return slot == GemSlot.Weapon && Wielding.TakesBothHands(itemType) ? n * 2 : n;
+        }
+
         /// <summary>The chance to get the gem back when taking it out (or socketing over it).</summary>
         public static double KeepChance(int clanEnchantingLevel, int salvagerRanks = 0)
         {
@@ -314,24 +326,27 @@ namespace RavenNest.Combat
         }
 
         /// <summary>Every gem's bonus in an item's sockets.</summary>
-        public static GearStats SocketBonus(string text, GemSlot slot)
+        /// <param name="scale">How much each gem gives: a two-handed Legendary's from its rank (<see cref="Legendary.SocketScale"/>), else 1.</param>
+        public static GearStats SocketBonus(string text, GemSlot slot, double scale = 1.0)
         {
             var total = new GearStats();
             if (string.IsNullOrEmpty(text)) return total;
             foreach (var part in text.Split(','))
             {
                 if (Guid.TryParse(part.Trim(), out var id) && TryGetGem(id, out var kind, out var tier))
-                    total.Add(Bonus(kind, tier, slot));
+                    total.Add(Bonus(kind, tier, slot), scale);
             }
             return total;
         }
 
         /// <summary>The bonus in a few words for tooltips and chat: "+18% Fire Damage".</summary>
-        public static string Describe(GemKind kind, GemTier tier, GemSlot slot)
+        /// <param name="scale">A two-handed Legendary's from its rank (<see cref="Legendary.SocketScale"/>), else 1.</param>
+        public static string Describe(GemKind kind, GemTier tier, GemSlot slot, double scale = 1.0)
         {
             if (kind == GemKind.Shadowstone)
                 return slot == GemSlot.Armor ? Substitution.Describe(Substitution.FromGem(tier)) : "only works in armor";
-            var g = Bonus(kind, tier, slot);
+            var g = new GearStats();
+            g.Add(Bonus(kind, tier, slot), scale);
             if (kind == GemKind.Amethyst && slot == GemSlot.Armor)
                 return "+" + Percent(g[GearStat.FireResistance]) + " to every resistance";
             for (var i = 0; i < GearStats.Count; ++i)
