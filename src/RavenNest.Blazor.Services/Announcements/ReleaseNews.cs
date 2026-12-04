@@ -100,6 +100,151 @@ Anyone can cap what auto join spends in a day with `!auto limit 50k` (or on the 
 "
                 }
             },
+            // v0.9.8.0a (published 2026-12-02 16:07Z): written after the fact on 2026-12-04, when the owner noticed
+            // no news had gone up since 0.9.7. It takes over from 0.9.7's post as the pinned guide.
+            new ReleaseNewsPost
+            {
+                Id = new Guid("8c41d7a2-5e3b-4f19-a6d0-098a0f1d2e01"),
+                Version = new Version(0, 9, 8),
+                Released = new DateTime(2026, 12, 2, 16, 7, 59, DateTimeKind.Utc),
+                Pinned = true,
+                Post = new Announcement
+                {
+                    Title = "Ravenfall 0.9.8: gates, breaks, three new tower floors and dual wielding",
+                    Summary = "Dungeons and raids now come out of the tower: gates to clear and breaks to stop. The tower gains three floors, beaten bosses come back for rematches, you can hold a weapon in each hand, and skill trees, Legendaries and auto join are much easier to reach.",
+                    Author = "Zerratar",
+                    Kind = AnnouncementKind.Update,
+                    Body = @"Everything you have stays as it is. This update ties the world to the tower: what your stream reaches up there decides what opens down here.
+
+## Gates (dungeons, reworked)
+
+Dungeons are now **gates**: rifts from the tower floors your stream has reached, opening as portals on the islands. A gate looks like its floor, has that floor's monsters, and one of the floor's guardians that your stream has already beaten waits at the end. Join with `!dungeon` as before.
+
+- **Ranks E to S**, by level. The players who are around pick the rank, and your stream's climb caps it, so climbing higher opens better gates.
+- **Goals**: fight through to the guardian, hold out against waves, race the clock, open a vault's chests, or walk a lost villager home alive. Each has something extra to earn.
+- **Red gates** (about one in twelve) let nobody out until the guardian falls, with stronger monsters and better loot.
+- **Sigils**: every fifth part of the tower and each floor boss asks for its floor's sigils, and cleared gates bring them back.
+
+## Breaks (raids, reworked)
+
+Raids are now **breaks**: a gate's guardian and a horde of its floor's monsters burst out onto an island. Join with `!raid`. While a break stands, its monsters go for anyone on that island and the village loses its bonus. It grows every five minutes and spreads to a second island after ten. A gate nobody goes into breaks too. While the whole stream is up in the tower, a break stays quiet. Streamers can turn breaks off in Settings > Game > World.
+
+## The tower
+
+- **Three new floors**: the haunted **Dread Citadel** (town: Lingerwick), the **Emberforge Deeps** inside a volcano (Bellowsend) and the **Moonblossom Keep** under the cherry trees (Mistwillow). Each has six different places to fight through and three new town stories.
+- **Know your floor**: `!tower info` says what the floor's monsters deal, how much of that resistance you have, and what they are weak to.
+- **Rematches**: beaten bosses come back after a while. Go to their part and use `!tower boss`. The **Tower Boss Scroll** calls every beaten boss back at once (`!tower scroll`).
+- **Records**: every won boss fight is timed. `!tower records` shows your stream's fastest kills beside the world's.
+- **`!auto tower on`** takes your character along whenever someone in the stream climbs. It is free.
+- **Keepsakes**: beating a floor's boss gives the streamer's village decor pieces from that floor for good.
+- The tower has its own music, and its camera now takes turns with the world when players are in both.
+
+## Dual wielding
+
+Learn **Twin Blades** in the Attack tree, then `!equip offhand <sword or axe>`. You swing 25% faster with lighter blows, for about the damage of a two-handed weapon. **Off-hand Mastery** and **Twin Strike** make the second weapon count for more.
+
+## Bonds
+
+Some gear is stronger together. Wear both pieces of a bond and it wakes an extra power. The first two: **Hellfire Bastion** (the Hellhorn Mace with the Spiked Bulwark), and the **Honest Edge**, from the Golden and Silver Axes. Get the axes from a new quest at the hot spring on Kyo (`!quest begin honest`), and be honest.
+
+## Balance, after your feedback
+
+- **Skill trees open sooner**: tiers at skill level 1, 60, 180 and 350, endings at **500**, and at 999 you master your ending. A point every 25 combat levels after 1,000, and everyone got a **free respec**.
+- **Legendaries from level 666**, growing with your level until 950.
+- **Tower rings and amulets work for every class**, and classes are closer in groups.
+- **New skills**: Sweeping Strike and Thousand Cuts in the Attack tree, Charge and Lunge to close the distance.
+- A ring of light at your feet when a combat skill reaches 250, 500, 750 or 999.
+
+## Auto join is cheaper
+
+Auto join now costs by level: 5 coins per combat level for a dungeon and 3 for a raid, at most 2,500 and 1,500. A level 100 character pays 500 and 300. Patrons get many more free auto joins a day, and from Dragon up every auto join is free. `!auto limit` shows your own prices.
+
+## Also new
+
+- **Our own wiki** at [ravenfall.stream/wiki](/wiki), with prices, stats and recipes filled in from the game.
+- **Strange doors** (`!quest begin whatsnew`): the barkeep's short quest through what is new.
+- Recipes that make more than one now do, every tower monster fights back, the banners at the top no longer pile up, bits and subs count for loyalty again, and Cabbage can be farmed.
+
+## Commands to try
+
+- `!dungeon` and `!raid` for gates and breaks
+- `!tower info`, `!tower boss`, `!tower scroll`, `!tower records`
+- `!auto tower on`
+- `!equip offhand <weapon>`
+- `!quest begin honest`, `!quest begin whatsnew`
+
+## Read more
+
+- [The tower](/tower)
+- [Skill trees and the build planner](/skill-trees)
+- [How combat works](/combat)
+- [The wiki](/wiki)
+"
+                }
+            },
+
+            // v0.9.8.1a (published 2026-12-02 18:42Z), the hotfix; written 2026-12-04.
+            new ReleaseNewsPost
+            {
+                Id = new Guid("8c41d7a2-5e3b-4f19-a6d0-098a0f1d2e02"),
+                Version = new Version(0, 9, 8, 1),
+                Released = new DateTime(2026, 12, 2, 18, 42, 13, DateTimeKind.Utc),
+                Post = new Announcement
+                {
+                    Title = "Ravenfall 0.9.8.1: a quick hotfix",
+                    Summary = "Tower floor 4 no longer gets stuck on parts 4 and 8, items with a skin can be equipped by name again, and gems in an off-hand weapon count in full.",
+                    Author = "Zerratar",
+                    Kind = AnnouncementKind.Update,
+                    Body = @"A quick fix for 0.9.8, thanks to your fast reports.
+
+- **Tower floor 4 no longer gets stuck.** On parts 4 and 8 (the Wall Walk and the Warrens in the Wall) the group walked into a walkway with no monsters, and nothing came back. You now train in the last room with monsters, and the walkway opens when the guardian is called.
+- **Items with a skin work by name again.** `!equip`, `!equip offhand`, enchanting, gems and more could not find an item with a skin on it.
+- **Gems in an off-hand weapon count in full**, like a shield's. An Onyx in your off-hand gives its full 4% life steal.
+
+On the website: you can put a one-handed sword or axe in your off-hand from the Equipment tab, and climber titles are given again.
+"
+                }
+            },
+
+            // v0.9.8.2a (published 2026-12-04 18:14Z); written the same day, after the release.
+            new ReleaseNewsPost
+            {
+                Id = new Guid("8c41d7a2-5e3b-4f19-a6d0-098a0f1d2e03"),
+                Version = new Version(0, 9, 8, 2),
+                Released = new DateTime(2026, 12, 4, 18, 14, 46, DateTimeKind.Utc),
+                Post = new Announcement
+                {
+                    Title = "Ravenfall 0.9.8.2: pet skills, gem sockets, tower records and a thank-you",
+                    Summary = "Battle pets learn more skills, only the weapon in your hands counts, two-handed weapons get twice the gem sockets, tower world records go up on the website, and the community gets a thank-you. Plus fixes for what you reported on Discord.",
+                    Author = "Zerratar",
+                    Kind = AnnouncementKind.Update,
+                    Body = @"A small update with fixes for what you reported on Discord, and a few new things.
+
+## New
+
+- **Battle pets learn more skills.** Every pet now learns 8: one at each evolution, by its role, and three late ones for every pet (Second Wind at pet level 200, Shake It Off at 300, and a burst of its element at 400). Pets already past those points learn them right away.
+- **Only the weapon in your hands counts.** A bow's gems and stats count when you train Ranged, a staff's for Magic or Healing, and melee weapons, the off-hand and the shield in melee. Armor, rings and amulets count as before.
+- **Two-handed weapons, staves and bows have twice the gem sockets** (2, 4 and 6), as many as a one-handed weapon and a shield together.
+- **Tower world records** on [the records page](/tower/records): every boss's fastest kills with the whole team, and the fighters who did the most damage per second. Chat hears it when someone sets a new damage record.
+
+## Thank you
+
+- **Familiar faces in the tower towns.** Some of the people who made Ravenfall what it is have moved into the towns. Five of them have a quest chain (`!tower talk <name>`) with a keepsake and a title at the end.
+- **A Thank You board in the tavern and the Founders' Wall on the town hall plaza** list everyone who supports Ravenfall on Patreon, by the Twitch name of their account. The [credits page](/credits) has the same list and the people who helped build Ravenfall.
+- **A light on Home's coast**: Madgarou's Lantern, a lighthouse that lights at dusk.
+
+## Fixes
+
+- ""Win a break"" quests and the chain steps that ask for a break finish again (The shipwright, Strange doors and more).
+- The new tower town quests can be finished: their last step found nobody to talk to.
+- The damage meter works in gates.
+- `!train farming` after leaving the tower gives experience again.
+- `!tower map` says why it cannot show the map, for example when nobody is in the tower.
+- `!stats` rounds its numbers.
+- Characters end up where they are sent after a teleport.
+"
+                }
+            },
         };
     }
 
@@ -112,6 +257,11 @@ Anyone can cap what auto join spends in a day with `!auto limit 50k` (or on the 
         /// <remarks>In the body, {top} becomes the number of tower floors there are when it goes in.</remarks>
         public Version Version { get; set; }
 
+        /// <summary>When the release was published, as the post's date; null for when it goes in.</summary>
+        /// <remarks>For a post written after its release went out, so it sorts and reads as of that day.</remarks>
+        public DateTime? Released { get; set; }
+
+        /// <summary>Pinned on top. A pinned release post that goes in unpins the release posts before it.</summary>
         public bool Pinned { get; set; }
 
         public Announcement Post { get; set; }

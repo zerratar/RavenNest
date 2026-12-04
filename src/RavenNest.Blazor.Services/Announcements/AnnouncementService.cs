@@ -92,9 +92,13 @@ namespace RavenNest.Blazor.Services.Announcements
                         Author = source.Author,
                         Kind = source.Kind,
                         Pinned = release.Pinned,
-                        CreatedUtc = now,
-                        PublishedUtc = now,
+                        CreatedUtc = release.Released ?? now,
+                        PublishedUtc = release.Released ?? now,
                     };
+                    // a new pinned guide takes over from the release posts before it (0.9.8's from 0.9.7's)
+                    if (release.Pinned)
+                        foreach (var older in announcements)
+                            if (older.Pinned && ReleaseNews.Posts.Any(x => x.Id == older.Id)) older.Pinned = false;
                     post.Slug = UniqueSlug(post);
                     announcements.Add(post);
                     added++;
