@@ -1,0 +1,84 @@
+@inject RavenNest.Blazor.Services.ItemService ItemService
+
+@*
+    An item named somewhere (a quest's reward): hovering it, or focusing it with the keyboard or a tap, shows a card
+    with what the item does, the same stats, effects and needs as the item's own page. js/rf-itemcard.js places the
+    card over the page so a scrolling panel cannot cut it off. When no item has the name, only the content shows.
+*@
+
+@if (card == null)
+{
+    @ChildContent
+}
+else
+{
+    <span class="rf-itemhover" tabindex="0" aria-describedby="@cardId">
+        @ChildContent
+        <span class="rf-itemcard" id="@cardId" role="tooltip">
+            <span class="rf-itemcard__head">
+                <span class="rf-itemcard__pic @card.RarityClass">
+                    @if (!string.IsNullOrEmpty(card.Image))
+                    {
+                        <img src="@card.Image" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <i class="fa-solid fa-gift" aria-hidden="true"></i>
+                    }
+                </span>
+                <span class="rf-itemcard__title">
+                    <b class="rf-itemcard__name @card.RarityClass">@card.Name</b>
+                    <span class="rf-itemcard__kind"><em class="@card.RarityClass">@card.RarityName</em> @card.Kind@(card.Soulbound ? " · Soulbound" : "")</span>
+                </span>
+            </span>
+            @if (card.Description != null)
+            {
+                <span class="rf-itemcard__desc">@card.Description</span>
+            }
+            @if (card.LegendPower != null)
+            {
+                <span class="rf-itemcard__desc" style="color: @card.LegendColor">@card.LegendPower</span>
+            }
+            @if (card.Stats.Count > 0)
+            {
+                <span class="rf-itemcard__rows">
+                    @foreach (var line in card.Stats)
+                    {
+                        <span class="rf-itemcard__row"><span><i class="@line.Icon" aria-hidden="true"></i> @line.Label</span><b>@line.Value</b></span>
+                    }
+                </span>
+            }
+            @if (card.Needs.Count > 0)
+            {
+                <span class="rf-itemcard__rows rf-itemcard__rows--needs">
+                    <span class="rf-itemcard__label">To use it</span>
+                    @foreach (var line in card.Needs)
+                    {
+                        <span class="rf-itemcard__row"><span><i class="@line.Icon" aria-hidden="true"></i> @line.Label</span><b>@line.Value</b></span>
+                    }
+                </span>
+            }
+            @if (card.Stats.Count == 0 && card.Needs.Count == 0 && card.Description == null && card.LegendPower == null)
+            {
+                <span class="rf-itemcard__desc rf-itemcard__desc--quiet">No stats of its own.</span>
+            }
+            <a class="rf-itemcard__more" href="/items/@card.Id">More on the item's page <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        </span>
+    </span>
+}
+
+@code {
+    /// <summary>The item's name, as quest rewards keep it ("Lenszels Lens", "a Tome of Forgetting").</summary>
+    [Parameter] public string Name { get; set; }
+
+    /// <summary>What is hovered: the reward's picture and words.</summary>
+    [Parameter] public RenderFragment ChildContent { get; set; }
+
+    private RavenNest.Blazor.Services.ItemCardInfo card;
+    private readonly string cardId = "rf-itemcard-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+
+    protected override void OnParametersSet()
+    {
+        card = string.IsNullOrWhiteSpace(Name) ? null : ItemService.GetItemCard(Name);
+    }
+}

@@ -1,4 +1,4 @@
-using RavenNest.BusinessLogic.Data;
+﻿using RavenNest.BusinessLogic.Data;
 using RavenNest.BusinessLogic.Game;
 using RavenNest.Models;
 using System;
@@ -23,10 +23,12 @@ namespace RavenNest.Blazor.Services
         private readonly StreamerQuestManager streamerQuests;
         private readonly VillageStoryManager stories;
         private readonly HeroModeManager hero;
+        private readonly ItemService items;
 
         public QuestPageService(GameData gameData, QuestManager quests, AchievementManager achievements,
-            StreamerQuestManager streamerQuests, VillageStoryManager stories, HeroModeManager hero)
+            StreamerQuestManager streamerQuests, VillageStoryManager stories, HeroModeManager hero, ItemService items)
         {
+            this.items = items;
             this.gameData = gameData;
             this.quests = quests;
             this.achievements = achievements;
@@ -147,12 +149,85 @@ namespace RavenNest.Blazor.Services
                 RewardDecorKey = piece?.Key,
                 Town = string.IsNullOrEmpty(ch.Town) ? null : RavenNest.Combat.Tower.Town(ch.Town)?.Name ?? ch.Town,
                 RewardItem = ch.RewardItem,
-                RewardItemIcon = string.IsNullOrEmpty(ch.RewardItem) ? null : "/imgs/items/" + ch.RewardItem.Replace(" ", "-").Replace("'", "").ToLowerInvariant() + ".png",
+                RewardItemIcon = ItemIcon(ch.RewardItem),
+                RewardItems = RewardItems(ch.RewardItem),
                 Command = ch.State == 0 ? "!quest begin " + ch.Key : null,
-                Picture = Picture("chain-" + ch.Key.ToLowerInvariant()),
-                Banner = Picture("chain-" + ch.Key.ToLowerInvariant() + "-wide", "jpg"),
+                Picture = ChainPicture(ch),
+                Banner = ChainBanner(ch),
             };
         }
+
+        /// <summary>
+        ///     Every chain in the game as the page shows it, with made up states (in progress, available, done,
+        ///     seasonal), for the development preview (Pages/Dev/QuestsPreview.razor): the real names, stories,
+        ///     pictures and rewards without a character that has played them.
+        /// </summary>
+        public List<QuestPageChain> PreviewChains()
+        {
+            return QuestChains.All.Select((c, i) =>
+            {
+                var state = c.Event != null ? 5 : i % 6 == 1 ? 1 : i % 4 == 3 ? 2 : 0;
+                var info = new QuestChainInfo
+                {
+                    Key = c.Key, State = state, Step = state == 1 ? 1 : state == 2 ? c.Steps.Length : 0, Steps = c.Steps.Length,
+                    Event = c.Event, RewardTitle = c.Key, Town = c.Town, RewardItem = c.RewardText,
+                };
+                return Chain(info, null);
+            }).ToList();
+        }
+
+        // ---- A chain's pictures: its own art, else its tower town's capture, else its reward's icon ----------------
+
+        private string ChainPicture(QuestChainInfo ch)
+        {
+            var own = Picture("chain-" + ch.Key.ToLowerInvariant());
+            if (WebFileExists(own)) return own;
+            return TownPicture(ch.Town) ?? RewardItems(ch.RewardItem).Select(x => x.Icon).FirstOrDefault(x => x != null);
+        }
+
+        private static string ChainBanner(QuestChainInfo ch)
+        {
+            var own = Picture("chain-" + ch.Key.ToLowerInvariant() + "-wide", "jpg");
+            return WebFileExists(own) ? own : TownPicture(ch.Town);
+        }
+
+        /// <summary>The wiki's in-game capture of a tower town ("/imgs/wiki/town-lingerwick.jpg"), when there is one.</summary>
+        private static string TownPicture(string town)
+        {
+            if (string.IsNullOrEmpty(town)) return null;
+            var path = "/imgs/wiki/town-" + town.ToLowerInvariant() + ".jpg";
+            return WebFileExists(path) ? path : null;
+        }
+
+        /// <summary>Each item a reward names ("the Golden Axe and a Silver Axe" is two), with its picture.</summary>
+        private List<QuestPageItem> RewardItems(string text)
+        {
+            var list = new List<QuestPageItem>();
+            if (string.IsNullOrWhiteSpace(text)) return list;
+            foreach (var part in System.Text.RegularExpressions.Regex.Split(text, " and an? "))
+            {
+                var name = part.Trim();
+                if (name.Length == 0) continue;
+                var item = items.FindItemByName(name);
+                list.Add(new QuestPageItem { Name = item?.Name ?? name, Icon = ItemIcon(name) });
+            }
+            return list;
+        }
+
+        /// <summary>The picture of the item called this, the same as the item's page shows, or null.</summary>
+        private string ItemIcon(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            var item = items.FindItemByName(name);
+            var image = item != null ? items.GetItemImage(item.Id.ToString(), item.Name) : null;
+            return string.IsNullOrEmpty(image) ? null : image;
+        }
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> webFiles = new();
+
+        /// <summary>A file under wwwroot, by its address ("/imgs/quests/chain-duck.png"); asked once per address.</summary>
+        private static bool WebFileExists(string address) =>
+            !string.IsNullOrEmpty(address) && webFiles.GetOrAdd(address, a => System.IO.File.Exists(System.IO.Path.Combine("wwwroot", a.TrimStart('/'))));
 
         private static QuestPageAchievement Achievement(AchievementInfo a)
         {
@@ -232,6 +307,7 @@ namespace RavenNest.Blazor.Services
             Ends = q.Ends,
             YouClaimed = forCharacter && q.YouClaimed,
             Reward = BountyReward(q),
+            RewardItem = q.RewardItemAmount > 0 && !string.IsNullOrEmpty(q.RewardItemName) ? q.RewardItemName : null,
         };
 
         private static QuestPageUnlock Unlock(string key)
@@ -516,6 +592,8 @@ namespace RavenNest.Blazor.Services
         public string Town { get; set; }
         public string RewardItem { get; set; }
         public string RewardItemIcon { get; set; }
+        /// <summary>Each item of the reward, by name with its picture (RewardItem may name two).</summary>
+        public List<QuestPageItem> RewardItems { get; set; } = new List<QuestPageItem>();
         public string Command { get; set; }
         public string Picture { get; set; }
         /// <summary>A wide picture for the chain's page.</summary>
@@ -567,7 +645,15 @@ namespace RavenNest.Blazor.Services
         public DateTime Ends { get; set; }
         public bool YouClaimed { get; set; }
         public string Reward { get; set; }
+        /// <summary>The item in the reward, by name, for its card; null when it gives none.</summary>
+        public string RewardItem { get; set; }
         public double Share => Amount > 0 ? Math.Clamp((double)Progress / Amount, 0, 1) : 0;
+    }
+
+    public class QuestPageItem
+    {
+        public string Name { get; set; }
+        public string Icon { get; set; }
     }
 
     public class QuestPageStreamer

@@ -16,7 +16,7 @@ using ItemFilter = RavenNest.Models.ItemFilter;
 
 namespace RavenNest.Blazor.Services
 {
-    public class ItemService : RavenNestService
+    public partial class ItemService : RavenNestService
     {
         private readonly GameData gameData;
         private readonly ItemManager itemManager;

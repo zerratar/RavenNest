@@ -1,8 +1,9 @@
-@layout DashboardLayout
+﻿@layout DashboardLayout
 @page "/dev/quests-preview"
 @using RavenNest.Blazor.Services
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Environment
 @inject NavigationManager NavigationManager
+@inject RavenNest.Blazor.Services.QuestPageService QuestPageService
 
 @*
     The quest page with made up data, for working on its look without signing in or playing to a given state
@@ -27,6 +28,8 @@ else
         var pair = new Uri(NavigationManager.Uri).Query.TrimStart('?').Split('&').Select(p => p.Split('=')).FirstOrDefault(p => p[0] == "tab");
         startTab = pair != null && pair.Length == 2 ? pair[1] : null;
         if (Environment.EnvironmentName == "Development") data = Sample();
+        // the chains are the game's own, with made up states, so their pictures and rewards show as on the real page
+        if (data != null && data.Characters.Count > 0) data.Characters[0].Chains = QuestPageService.PreviewChains();
     }
 
     private static string Q(string name) => "/imgs/quests/" + name + ".png";

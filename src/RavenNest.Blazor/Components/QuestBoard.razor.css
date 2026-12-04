@@ -1,4 +1,4 @@
-/* The quest page: a painted banner, four tabs, and cards with room to breathe. Every picture sits on the same rounded
+﻿/* The quest page: a painted banner, four tabs, and cards with room to breathe. Every picture sits on the same rounded
    dark tile (.qp-art), so the game's painted scenes and its cut-out pictures read as one set. Anything that can be
    acted on shows its chat command with a copy button. */
 
@@ -815,6 +815,55 @@
     margin: var(--rf-space-3);
 }
 
+/* the list's headings: In progress, Available, Later, Completed */
+.qp-list__group {
+    display: flex;
+    align-items: baseline;
+    gap: var(--rf-space-2);
+    margin: var(--rf-space-3) 0 0;
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.qp-pills + .qp-list__group {
+    margin-top: 0;
+}
+
+.qp-list__group-count {
+    color: var(--rf-ink-faint, var(--rf-ink-muted));
+    font-weight: 700;
+}
+
+/* a long list: the rows are a little tighter than the cards elsewhere */
+.qp-list .qp-art--sm {
+    width: 3.75rem;
+    height: 3.75rem;
+}
+
+.qp-row__where {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--rf-space-1);
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+    font-weight: 600;
+}
+
+/* side by side, the open story stays in view while the list scrolls past it, and scrolls by itself when it is
+   taller than the window (the items page does the same) */
+@media (min-width: 1001px) {
+    .qp-master .qp-detail {
+        position: sticky;
+        top: var(--rf-space-4);
+        max-height: calc(100vh - 2 * var(--rf-space-4));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+}
+
 .qp-pills {
     display: flex;
     flex-wrap: wrap;
@@ -858,7 +907,7 @@
 .qp-row {
     display: flex;
     align-items: center;
-    gap: var(--rf-space-4);
+    gap: var(--rf-space-3);
     width: 100%;
     padding: var(--rf-space-2) var(--rf-space-4) var(--rf-space-2) var(--rf-space-2);
     background: var(--rf-surface-2);
@@ -893,7 +942,7 @@
 }
 
 .qp-row__name {
-    font-size: 1.15rem;
+    font-size: 1.05rem;
     font-weight: 700;
 }
 
@@ -935,6 +984,15 @@
     height: 100%;
     object-fit: cover;
     display: block;
+}
+
+.qp-detail__banner--pic {
+    height: 7rem;
+    padding: var(--rf-space-3);
+}
+
+.qp-detail__banner--pic img {
+    object-fit: contain;
 }
 
 .qp-detail__body {
@@ -1078,6 +1136,14 @@
 .qp-story-reward + .qp-story-reward {
     padding-left: var(--rf-space-5);
     border-left: 1px solid var(--rf-line-strong);
+}
+
+/* on a phone the rewards stack, so the divider between them would only push the second one in */
+@media (max-width: 600px) {
+    .qp-story-reward + .qp-story-reward {
+        padding-left: 0;
+        border-left: 0;
+    }
 }
 
 .qp-story-reward__decor {

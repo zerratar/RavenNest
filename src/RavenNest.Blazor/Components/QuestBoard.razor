@@ -352,7 +352,7 @@ else
                         @if (!string.IsNullOrEmpty(q.Item))
                         {
                             @* a Tome of Forgetting, or experience books in place of XP for a skill at level 999 *@
-                            <li><i class="fa-solid fa-book" aria-hidden="true"></i> @q.Item</li>
+                            <li><i class="fa-solid fa-book" aria-hidden="true"></i> <ItemHoverCard Name="@q.Item"><span class="rf-itemhover__name">@q.Item</span></ItemHoverCard></li>
                         }
                     </ul>
                 </div>
@@ -392,7 +392,7 @@ else
                     }
                     @if (!string.IsNullOrEmpty(b.Reward))
                     {
-                        <ul class="qp-rewards"><li><i class="fa-solid fa-gift" aria-hidden="true"></i> @b.Reward</li></ul>
+                        <ul class="qp-rewards"><li><i class="fa-solid fa-gift" aria-hidden="true"></i> @BountyReward(b)</li></ul>
                     }
                 </div>
             </div>
@@ -418,7 +418,37 @@ else
 
     // ---- Quest chains -------------------------------------------------------------------------------------------
 
-    private static int ChainOrder(QuestPageChain ch) => ch.State == 1 ? 0 : ch.State == 0 ? 1 : ch.State == 5 ? 2 : 3;
+    private static int ChainOrder(QuestPageChain ch) => ch.State == 1 ? 0 : ch.State == 0 ? 1 : ch.State == 5 || ch.State == 6 ? 2 : 3;
+
+    /// <summary>The list's headings, in the list's order (ChainOrder).</summary>
+    private static string ChainGroup(QuestPageChain ch) => ch.State == 1 ? "In progress" : ch.State == 0 ? "Available" : ch.State == 2 ? "Completed" : "Later";
+
+    private bool revealChain;
+
+    private void PickChain(string key)
+    {
+        chainKey = key;
+        revealChain = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!revealChain) return;
+        revealChain = false;
+        try { await JS.InvokeAsync<bool>("rfQuests.reveal"); } catch (JSException) { } catch (InvalidOperationException) { }
+    }
+
+    /// <summary>A bounty's reward, its item with a card when it gives one.</summary>
+    private RenderFragment BountyReward(QuestPageBounty b) => __builder =>
+    {
+        if (b.RewardItem == null || !b.Reward.Contains(b.RewardItem))
+        {
+            @b.Reward
+            return;
+        }
+        var at = b.Reward.IndexOf(b.RewardItem, StringComparison.Ordinal);
+        @b.Reward.Substring(0, at)<ItemHoverCard Name="@b.RewardItem"><span class="rf-itemhover__name">@b.RewardItem</span></ItemHoverCard>@b.Reward.Substring(at + b.RewardItem.Length)
+    };
 
     private RenderFragment ChainsTab(QuestPageCharacter c) => __builder =>
     {
@@ -449,17 +479,28 @@ else
                     {
                         <p class="qp-faint qp-list__empty">Nothing here yet.</p>
                     }
-                    @foreach (var ch in shown)
+                    @foreach (var group in shown.GroupBy(ChainGroup))
                     {
-                        var current = ch;
-                        <button type="button" class="qp-row @(current == selected ? "is-selected" : "")" aria-pressed="@(current == selected)" @onclick="() => chainKey = current.Key">
-                            @Art(current.Picture, "sm")
-                            <span class="qp-row__text">
-                                <span class="qp-row__name">@current.Name</span>
-                                <span class="qp-row__state">@ChainState(current)</span>
-                            </span>
-                            <i class="fa-solid fa-chevron-right qp-row__chevron" aria-hidden="true"></i>
-                        </button>
+                        @if (chainFilter == "all")
+                        {
+                            <div class="qp-list__group">@group.Key <span class="qp-list__group-count">@group.Count()</span></div>
+                        }
+                        @foreach (var ch in group)
+                        {
+                            var current = ch;
+                            <button type="button" class="qp-row @(current == selected ? "is-selected" : "")" aria-pressed="@(current == selected)" @onclick="() => PickChain(current.Key)">
+                                @Art(current.Picture, "sm")
+                                <span class="qp-row__text">
+                                    <span class="qp-row__name">@current.Name</span>
+                                    <span class="qp-row__state">@ChainState(current)</span>
+                                    @if (current.Town != null)
+                                    {
+                                        <span class="qp-row__where"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> @current.Town</span>
+                                    }
+                                </span>
+                                <i class="fa-solid fa-chevron-right qp-row__chevron" aria-hidden="true"></i>
+                            </button>
+                        }
                     }
                 </div>
                 @if (selected != null)
@@ -485,9 +526,19 @@ else
     private RenderFragment ChainDetail(QuestPageChain ch) => __builder =>
     {
         <article class="qp-detail @(ch.State == 2 ? "is-done" : "")">
-            <div class="qp-detail__banner">
-                <img src="@ch.Banner" alt="" loading="lazy" onerror="this.style.display='none'" />
-            </div>
+            @if (!string.IsNullOrEmpty(ch.Banner))
+            {
+                <div class="qp-detail__banner">
+                    <img src="@ch.Banner" alt="" loading="lazy" onerror="this.style.display='none'" />
+                </div>
+            }
+            else if (!string.IsNullOrEmpty(ch.Picture))
+            {
+                @* no wide art yet: the chain's own picture (or its reward) sits in the middle of the banner *@
+                <div class="qp-detail__banner qp-detail__banner--pic">
+                    <img src="@ch.Picture" alt="" loading="lazy" onerror="this.style.display='none'" />
+                </div>
+            }
             <div class="qp-detail__body">
                 <div class="qp-detail__head">
                     <h3 class="qp-detail__title">@ch.Name</h3>
@@ -544,11 +595,20 @@ else
                 {
                     <div class="qp-label qp-label--big">Story rewards</div>
                     <div class="qp-story-rewards">
-                        @if (ch.RewardItem != null)
+                        @foreach (var reward in ch.RewardItems.Count > 0 ? ch.RewardItems : ch.RewardItem != null ? new List<QuestPageItem> { new QuestPageItem { Name = ch.RewardItem, Icon = ch.RewardItemIcon } } : new List<QuestPageItem>())
                         {
                             <div class="qp-story-reward">
-                                <img class="qp-story-reward__decor" src="@ch.RewardItemIcon" alt="" loading="lazy" onerror="this.style.display='none'" />
-                                <span>Item: <strong>@ch.RewardItem</strong></span>
+                                <ItemHoverCard Name="@reward.Name">
+                                    @if (reward.Icon != null)
+                                    {
+                                        <img class="qp-story-reward__decor" src="@reward.Icon" alt="" loading="lazy" onerror="this.style.display='none'" />
+                                    }
+                                    else
+                                    {
+                                        <i class="fa-solid fa-gift qp-crown" aria-hidden="true"></i>
+                                    }
+                                    <span>Item: <strong>@reward.Name</strong></span>
+                                </ItemHoverCard>
                             </div>
                         }
                         @if (ch.RewardDecor != null)
