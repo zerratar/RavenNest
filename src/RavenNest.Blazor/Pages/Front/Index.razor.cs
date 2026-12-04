@@ -72,7 +72,20 @@ namespace RavenNest.Blazor.Pages.Front
 
         protected override async Task OnInitializedAsync()
         {
-            announcements = Announcements.GetPublished(3);
+            // The newest game update and the newest of the other kinds, newest first by date (the owner, 2026-12-04:
+            // three update posts at once was too many, and a pinned older update stood above the newest one).
+            // Pins order the news page; the front page shows what is newest.
+            DateTime When(RavenNest.Blazor.Services.Announcements.Announcement x) => x.PublishedUtc ?? x.CreatedUtc;
+            var published = Announcements.GetPublished();
+            var update = published
+                .Where(x => x.Kind == RavenNest.Blazor.Services.Announcements.AnnouncementKind.Update)
+                .OrderByDescending(When)
+                .Take(1);
+            var others = published
+                .Where(x => x.Kind != RavenNest.Blazor.Services.Announcements.AnnouncementKind.Update)
+                .OrderByDescending(When)
+                .Take(2);
+            announcements = update.Concat(others).OrderByDescending(When).ToList();
 
             upcoming = Announcements.GetPublished()
                 .Where(x => x.IsUpcoming)

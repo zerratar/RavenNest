@@ -101,13 +101,12 @@ Anyone can cap what auto join spends in a day with `!auto limit 50k` (or on the 
                 }
             },
             // v0.9.8.0a (published 2026-12-02 16:07Z): written after the fact on 2026-12-04, when the owner noticed
-            // no news had gone up since 0.9.7. It takes over from 0.9.7's post as the pinned guide.
+            // no news had gone up since 0.9.7. Not pinned: newer releases come first (the owner, 2026-12-04).
             new ReleaseNewsPost
             {
                 Id = new Guid("8c41d7a2-5e3b-4f19-a6d0-098a0f1d2e01"),
                 Version = new Version(0, 9, 8),
                 Released = new DateTime(2026, 12, 2, 16, 7, 59, DateTimeKind.Utc),
-                Pinned = true,
                 Post = new Announcement
                 {
                     Title = "Ravenfall 0.9.8: gates, breaks, three new tower floors and dual wielding",
@@ -261,7 +260,7 @@ On the website: you can put a one-handed sword or axe in your off-hand from the 
         /// <remarks>For a post written after its release went out, so it sorts and reads as of that day.</remarks>
         public DateTime? Released { get; set; }
 
-        /// <summary>Pinned on top. A pinned release post that goes in unpins the release posts before it.</summary>
+        /// <summary>Pinned on top, until a newer release's post is on the site: a release post never stands above a newer one.</summary>
         public bool Pinned { get; set; }
 
         public Announcement Post { get; set; }

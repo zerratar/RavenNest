@@ -95,16 +95,24 @@ namespace RavenNest.Blazor.Services.Announcements
                         CreatedUtc = release.Released ?? now,
                         PublishedUtc = release.Released ?? now,
                     };
-                    // a new pinned guide takes over from the release posts before it (0.9.8's from 0.9.7's)
-                    if (release.Pinned)
-                        foreach (var older in announcements)
-                            if (older.Pinned && ReleaseNews.Posts.Any(x => x.Id == older.Id)) older.Pinned = false;
                     post.Slug = UniqueSlug(post);
                     announcements.Add(post);
                     added++;
                     logger.LogInformation("Release news for " + release.Version + " is on the site: " + post.Title);
                 }
-                if (added > 0) Persist();
+                // a release post never stands above a newer release's (the owner, 2026-12-04: 0.9.8 pinned above 0.9.8.2
+                // read as sorted wrong): a pinned one is unpinned once a newer release's post is on the site
+                var unpinned = false;
+                foreach (var release in ReleaseNews.Posts)
+                {
+                    var post = announcements.FirstOrDefault(x => x.Id == release.Id);
+                    if (post == null || !post.Pinned) continue;
+                    if (!ReleaseNews.Posts.Any(x => x.Version > release.Version && announcements.Any(a => a.Id == x.Id))) continue;
+                    post.Pinned = false;
+                    unpinned = true;
+                    logger.LogInformation("Release news for " + release.Version + " is no longer pinned: a newer release's post is on the site.");
+                }
+                if (added > 0 || unpinned) Persist();
                 PersistSeeded();
                 return added;
             }

@@ -1952,6 +1952,14 @@
     }
 }
 
+/* The front page's news cards: side by side where there is room, one under another where there is not, and
+   always apart. The grid had no rule at all, so the cards stood flush against each other (2026-12-04). */
+.rf-front .rf-newsgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: var(--rf-space-4);
+}
+
 /* The row of news cards runs straight into the button under it otherwise. */
 .rf-front .rf-newsgrid__more {
     margin-top: var(--rf-space-5);
