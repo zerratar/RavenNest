@@ -371,6 +371,72 @@ namespace RavenNest.Blazor.Services.Knowledge
             }
         }
 
+        /// <summary>
+        ///     Takes an answer the owner read and posted on Discord as a published fact: the owner's
+        ///     Post was the review. The same title and body waiting as a proposal is accepted
+        ///     instead, and the same already published is left as it is.
+        /// </summary>
+        /// <remarks>
+        ///     Only the community API's "posted" calls this, for answers checked against the code
+        ///     that the owner chose to send to a member; everything else the bot sends is proposed.
+        /// </remarks>
+        public Fact AddPosted(
+            string title, string body, IEnumerable<string> tags,
+            string originLabel, string sourceNote, string link, string acceptedBy)
+        {
+            title = (title ?? "").Trim();
+            body = (body ?? "").Trim();
+
+            lock (mutex)
+            {
+                Load();
+
+                var same = facts.FirstOrDefault(x =>
+                    (x.Status == FactStatus.Proposed || x.Status == FactStatus.Published) &&
+                    string.Equals(x.Title, title, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(x.Body, body, StringComparison.Ordinal));
+
+                if (same != null && same.Status == FactStatus.Published) return same;
+
+                var now = DateTime.UtcNow;
+                var fact = same ?? new Fact
+                {
+                    Id = Guid.NewGuid(),
+                    Title = title,
+                    Body = body,
+                    Tags = (tags ?? Array.Empty<string>()).ToList(),
+                    Source = FactSource.Learned,
+                    Visibility = FactVisibility.Public,
+                    Origin = FactOrigin.Discord,
+                    OriginLabel = originLabel,
+                    CreatedBy = "the community bot",
+                    CreatedUtc = now,
+                    Context = sourceNote,
+                    SourceUrl = link
+                };
+
+                fact.Status = FactStatus.Published;
+                fact.AcceptedBy = acceptedBy;
+                fact.AcceptedUtc = now;
+
+                if (same == null) facts.Add(fact);
+                Changed();
+                return fact;
+            }
+        }
+
+        /// <summary>How many facts were published from the owner's posts since a time, so a caller gone wrong can be stopped.</summary>
+        public int CountPostedSince(DateTime sinceUtc, string acceptedBy)
+        {
+            lock (mutex)
+            {
+                Load();
+                return facts.Count(x =>
+                    x.Origin == FactOrigin.Discord && x.AcceptedUtc >= sinceUtc &&
+                    string.Equals(x.AcceptedBy, acceptedBy, StringComparison.Ordinal));
+            }
+        }
+
         /// <summary>How many proposals from one origin are waiting, so a caller gone wrong can be stopped.</summary>
         public int CountProposed(FactOrigin origin)
         {

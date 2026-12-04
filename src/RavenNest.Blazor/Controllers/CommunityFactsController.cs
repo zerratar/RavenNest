@@ -20,7 +20,8 @@ namespace RavenNest.Controllers
     ///     The bot answers players from what is written down here, so this is the one way anything
     ///     outside the server process reaches the facts. It can read what an administrator has
     ///     published, and it can add to the two lists an administrator reads (the gaps and the
-    ///     review queue). It cannot publish, edit or remove anything. It can ask for the generated
+    ///     review queue). It cannot edit or remove anything, and it publishes only one thing: an
+    ///     answer the owner read and posted to a member (posted, a few a day at most). It can ask for the generated
     ///     facts to be generated again now (a release was announced), which changes nothing the
     ///     next refresh would not have changed by itself.
     ///
@@ -210,6 +211,50 @@ namespace RavenNest.Controllers
 
             return Json(new ProposeResponse { Id = fact.Id, Status = fact.Status.ToString() });
         }
+
+        /// <summary>
+        ///     An answer the owner read and posted to a member on Discord, checked against the code
+        ///     first: published at once, since the owner's Post was the review (the owner, 2026-12-04).
+        ///     Everything else the bot sends is a proposal.
+        /// </summary>
+        [HttpPost("posted")]
+        public async Task<IActionResult> Posted()
+        {
+            var refused = Refuse();
+            if (refused != null) return refused;
+
+            var request = await ReadAsync<ProposeRequest>();
+            if (request == null) return Bad("The body must be a JSON object.");
+
+            var title = (request.Title ?? "").Trim();
+            var body = (request.Body ?? "").Trim();
+
+            if (title.Length == 0) return Bad("title is required.");
+            if (title.Length > MaxTitleLength) return Bad("title is longer than " + MaxTitleLength + " characters.");
+            if (body.Length == 0) return Bad("body is required.");
+            if (body.Length > MaxBodyLength) return Bad("body is longer than " + MaxBodyLength + " characters.");
+
+            if (!Optional(request.Origin, MaxOriginLength, "origin", out var origin, out var error)) return Bad(error);
+            if (!Optional(request.SourceNote, MaxNoteLength, "sourceNote", out var sourceNote, out error)) return Bad(error);
+
+            if (facts.CountPostedSince(DateTime.UtcNow.AddDays(-1), PostedBy) >= MaxPostedPerDay)
+            {
+                return StatusCode(429, Error("Too many posted answers were published today. Propose it instead; it waits for review."));
+            }
+
+            var fact = facts.AddPosted(title, body, null, origin ?? DefaultOrigin, sourceNote, null, PostedBy);
+
+            return Json(new ProposeResponse { Id = fact.Id, Status = fact.Status.ToString() });
+        }
+
+        /// <summary>Who accepted a fact published from a post, as the admin panel shows it.</summary>
+        private const string PostedBy = "the owner, by posting it on Discord";
+
+        /// <summary>
+        ///     How many posted answers may be published in a day. The owner clicks each one, so a
+        ///     handful is a busy day; past this something is wrong, and the rest wait as proposals.
+        /// </summary>
+        private const int MaxPostedPerDay = 30;
 
         /// <summary>
         ///     Starts a refresh of the generated facts and answers at once: 202 when it was

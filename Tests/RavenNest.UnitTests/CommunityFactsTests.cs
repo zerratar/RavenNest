@@ -148,6 +148,38 @@ namespace RavenNest.UnitTests
         }
 
         [TestMethod]
+        public void Posted_IsPublished_AndFoundBySearch()
+        {
+            var store = Store();
+
+            var fact = store.AddPosted(
+                "What is the chance of a Legendary from an S-rank break?",
+                "One in two hundred, a little better after each miss.",
+                null, "discord", "found in the code by investigation 7", null, "the owner, by posting it on Discord");
+
+            Assert.AreEqual(FactStatus.Published, fact.Status);
+            Assert.AreEqual("the owner, by posting it on Discord", fact.AcceptedBy);
+            Assert.AreEqual(fact.Id, store.Search("chance legendary S-rank break",
+                new FactSearchOptions { RecordGaps = false }).Hits.First().Fact.Id);
+            Assert.AreEqual(1, store.CountPostedSince(DateTime.UtcNow.AddDays(-1), "the owner, by posting it on Discord"));
+        }
+
+        [TestMethod]
+        public void Posted_AcceptsTheSameProposal_AndIsNotPublishedTwice()
+        {
+            var store = Store();
+            var proposed = store.Propose("A title", "A body", null, FactOrigin.Discord, "discord", null, null, "the community bot");
+
+            var posted = store.AddPosted("A title", "A body", null, "discord", null, null, "the owner");
+            var again = store.AddPosted("a title", "A body", null, "discord", null, null, "the owner");
+
+            Assert.AreEqual(proposed.Id, posted.Id);
+            Assert.AreEqual(posted.Id, again.Id);
+            Assert.AreEqual(FactStatus.Published, store.Get(proposed.Id).Status);
+            Assert.AreEqual(0, store.CountProposed(FactOrigin.Discord));
+        }
+
+        [TestMethod]
         public void Proposals_SurviveAReload()
         {
             var fact = Store().Propose("A title", "A body", new[] { "tag" }, FactOrigin.Discord, "ticket", "a note", "https://example.com/x", "the community bot");
