@@ -137,7 +137,7 @@ Every floor has a town. After every cleared part everyone goes down to the town,
 - **Bellowsend**: a dwarven town in a cavern of the fire mountain, warm as a bread oven.
 - **Mistwillow**: a hot spring village at the castle's foot.
 
-![Lingerwick](/imgs/wiki/town-lingerwick.jpg "shot") ![Bellowsend](/imgs/wiki/town-bellowsend.jpg "shot") ![Mistwillow](/imgs/wiki/town-mistwillow.jpg "shot")
+![Mossgate](/imgs/wiki/town-mossgate.jpg "shot") ![Rimeholt](/imgs/wiki/town-rimeholt.jpg "shot") ![Galewharf](/imgs/wiki/town-galewharf.jpg "shot") ![Lingerwick](/imgs/wiki/town-lingerwick.jpg "shot") ![Bellowsend](/imgs/wiki/town-bellowsend.jpg "shot") ![Mistwillow](/imgs/wiki/town-mistwillow.jpg "shot")
 
 In a town you can:
 
