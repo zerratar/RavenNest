@@ -89,7 +89,7 @@ Every setting has a hint (hover it) and a button that puts it back to its defaul
 | Write stream label files | Text and json files your streaming software can show. |
 | Text files | One plain text file per value, the easiest to add as a text source in OBS. |
 | Json files | The same values as json, for overlays that read data. |
-| Query engine | A local web API with the game's data, for overlays and tools. |
+| Query engine | A local web API with the game's data, for overlays and tools: see [Query engine](/wiki/Query_engine) for its tables. |
 | Query engine address | Where the API listens, as host:port/path (localhost:8888/ravenfall/ by default). |
 
 Some of these apply when the game reloads; the tab has a **Reload now** button.
