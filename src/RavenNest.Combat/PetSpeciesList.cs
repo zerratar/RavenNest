@@ -403,6 +403,10 @@ namespace RavenNest.Combat
                     new[] { "Pets/MonkeyPet" }, "Came from Mangrove with a pocket full of bananas.", s => s.Skills = new[] { "banana-toss", "frenzy", "barrage" }),
                 Companion("companion-santa-metalon", PetRole.Tank, PetStrike.Pounce, Element.Ice, N("Santa Metalon", "Jolly Metalon", "Metalon Claus"),
                     new[] { "Pets/RedSantaMetalon", "Pets/GreenSantaMetalon", "Pets/PurpleSantaMetalon" }, "Ho ho ho. Clack clack."),
+                // the winter festival chain's pet (the sleigh that fell); its own names, as the Reindeer Egg's first stage is
+                // already called Reindeer Calf
+                Companion("companion-sleigh-calf", PetRole.Support, PetStrike.Bolt, Element.Ice, N("Sleigh Calf", "Sleigh Runner", "Sleigh Leader"),
+                    new[] { "Pets/Christmas/Reindeer Calf" }, "Found asleep in the tavern, full of pie. Its nose glows."),
                 Companion("companion-mummy", PetRole.Tank, PetStrike.Pounce, Element.Physical, N("Mummy", "Pharaoh", "Eternal King"),
                     new[] { "Pets/Halloween/Mummy", "Pets/Halloween/Dark Mummy" }, "Wrapped up and ready to take the hits."),
                 Companion("companion-ghoul", PetRole.Damage, PetStrike.Pounce, Element.Poison, N("Ghoul", "Ghast", "Grave Lord"),

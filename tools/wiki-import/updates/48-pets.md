@@ -20,7 +20,7 @@ The wild, indoor, aquatic and orb pets drop in [raids](/wiki/Raids) and [dungeon
 
 ## Battle pets
 
-Battle pets are a different kind of pet: they fight beside you, level up, learn skills and evolve, and they train the [[Taming]] skill while they are out. You get one with `!pets starter fox`, `bear` or `fawn`, by taming a creature you fight with `!tame`, or by hatching an egg with `!pets hatch`. Every pet on this page but the Reindeer Calf can be woken to fight as well: `!pets wake raven` (or just `!pets wake` for the one you wear). While a battle pet is out, your pet from this page is hidden; it shows again when the battle pet rests. See [[Battle pets]] and the website's [pets page](/pets).
+Battle pets are a different kind of pet: they fight beside you, level up, learn skills and evolve, and they train the [[Taming]] skill while they are out. You get one with `!pets starter fox`, `bear` or `fawn`, by taming a creature you fight with `!tame`, or by hatching an egg with `!pets hatch`. Every pet on this page can be woken to fight as well: `!pets wake raven` (or just `!pets wake` for the one you wear). While a battle pet is out, your pet from this page is hidden; it shows again when the battle pet rests. See [[Battle pets]] and the website's [pets page](/pets).
 
 ## Wild Pets
 
@@ -120,7 +120,7 @@ Redeemed with Christmas Tokens, which drop in raids and dungeons during the [[Wi
 | Picture | Name | How to get it |
 |---|---|---|
 | ![Monkey Pet](/imgs/items/monkey-pet.png) | Monkey Pet | Very rarely in a chest on the [[Mangrove]] island: a dug up pirate treasure or the chest after a pirate raid |
-| ![Reindeer Calf](/imgs/items/reindeer-calf.png) | Reindeer Calf | A reindeer calf whose red nose glows. The reward of the [[Winter festival]]'s quest chain, The sleigh that fell (`!quest begin sleigh`, December 1 to January 6); not for tokens. See [[Quests#The sleigh that fell|The sleigh that fell]]. Not the battle pet of the same name that hatches from a Reindeer Egg |
+| ![Reindeer Calf](/imgs/items/reindeer-calf.png) | Reindeer Calf | A reindeer calf whose red nose glows. The reward of the [[Winter festival]]'s quest chain, The sleigh that fell (`!quest begin sleigh`, December 1 to January 6); not for tokens. See [[Quests#The sleigh that fell|The sleigh that fell]]. Woken to fight, it is the Sleigh Calf (support, ice), not the Reindeer Calf that hatches from a Reindeer Egg |
 | ![Black Raven Pet](/imgs/items/black-raven-pet.png) | Black Raven Pet | - |
 
 See also: [[Battle pets]], [[Taming]], [[Seasonal Tokens]], [[Winter festival]]
