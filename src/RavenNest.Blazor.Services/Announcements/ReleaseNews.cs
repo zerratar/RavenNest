@@ -244,6 +244,41 @@ On the website: you can put a one-handed sword or axe in your off-hand from the 
 "
                 }
             },
+            // v0.9.8.3a, the winter festival; written before the release.
+            new ReleaseNewsPost
+            {
+                Id = new Guid("8c41d7a2-5e3b-4f19-a6d0-098a0f1d2e04"),
+                Version = new Version(0, 9, 8, 3),
+                Post = new Announcement
+                {
+                    Title = "Ravenfall 0.9.8.3: the winter festival",
+                    Summary = "Snow on the islands, a festive quest chain with a reindeer calf, Christmas decor, snowballs, and two new Legendary swords forged as a pair. The festival runs until January 6.",
+                    Author = "Zerratar",
+                    Kind = AnnouncementKind.Update,
+                    Body = @"The winter festival is here, from December 1 to January 6.
+
+## The festival
+
+- **Snow.** Most rain falls as snow, and now and then a blizzard blows in. While it snows the islands slowly turn white: the ground, roofs, rocks, the tops of trees and the village plaza. When it stops it melts away again. Streamers and moderators can call it with `!weather snow` or `!weather blizzard`. Settings, Graphics, ""Snow cover"" turns the white ground off.
+- **A quest chain: ""The sleigh that fell"".** A storm knocked a sleigh out of the sky, its reindeer calf is missing and thieves in tiny hats took the presents. Begin it with `!quest begin sleigh`. It ends with the **Reindeer Calf**, a pet with a glowing red nose, the title ""the Sleigh Mender"" and the Mended sleigh for your village.
+- **Home dresses up**: a decorated tree with presents and a snowman on the town hall plaza, and a wreath, lights, a little tree and another snowman at the tavern.
+- **Six new Christmas decor pieces** unlock by streaming during the festival: festive lights (white or colored), a giant advent wreath, a toy train, a stocking line and a giant gingerbread man.
+- **Snowballs.** Trade one Christmas Token for 10 with `!redeem snowball`, then throw one at another player on your island with `!snowball <name>`.
+- **Christmas Tokens and Santa Hats drop for the whole festival**, to January 6.
+
+## New
+
+- **Two new Legendaries: Dawnbrand and Duskbrand**, one-handed swords forged as a pair and worn with Attack 666. Dawnbrand heals you for part of each hit's damage, Duskbrand lowers the target's armor. Hold one in each hand and they wake the bond **Eclipse**: every eighth blow bursts on every enemy close by. Dawnbrand is found with Healing 666, Duskbrand with Slayer 666, and owning one makes the other come twice as often.
+- **A tower skill.** `!tower skill magic` sets the combat skill you train in the tower, as `!dungeon skill` and `!raid skill` do for theirs.
+- **The query engine for stream overlays** has tables for the tower, battle pets, equipment, stream quests, bounties, Ravebridge and the weather. Every table and column is on the wiki's Query engine page.
+
+## Fixes
+
+- The rings and amulets from the tower town quests have a gem socket, like older jewelry.
+- The query engine's boss numbers work in gates and breaks, and decimal numbers in a query's `where` are read right.
+"
+                }
+            },
         };
     }
 
