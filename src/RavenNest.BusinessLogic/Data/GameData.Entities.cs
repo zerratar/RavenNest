@@ -383,6 +383,8 @@ namespace RavenNest.BusinessLogic.Data
 
                     // Tokens
                     ChristmasToken = GetOrCreateItem(i, "Christmas Token", "Used for redeeming Christmas Themed items.", ItemCategory.Scroll, ItemType.Scroll),
+                    // the winter festival (the game's docs/winter-festival-design.md): !snowball <name> throws one
+                    Snowball = GetOrCreateItem(i, "Snowball", "Packed tight and very cold. Throw it at a friend with !snowball and their name.", ItemCategory.Scroll, ItemType.Scroll),
                     HalloweenToken = GetOrCreateItem(i, "Halloween Token", "Used for redeeming Halloween Themed items.", ItemCategory.Scroll, ItemType.Scroll),
                     AbraxasToken = GetOrCreateItem(i, "Abraxas Token", "An old token that no longer bears any value. Its sentimental value is not much better.", ItemCategory.Scroll, ItemType.Scroll),
                     RuneToken = GetOrCreateItem(i, "Rune Token", "An old token that no longer bears any value.", ItemCategory.Scroll, ItemType.Scroll),
@@ -878,15 +880,17 @@ namespace RavenNest.BusinessLogic.Data
             EnsureRedeemable(p.MagicRaccoon, typedItems.ChristmasToken, 30);
 
             EnsureRedeemable(typedItems.BlackSantaHat, typedItems.ChristmasToken, 50);
+            EnsureRedeemable(typedItems.Snowball, typedItems.ChristmasToken, 1, amount: 10); // ten for a token
         }
 
-        private void EnsureRedeemable(Item item, Item token, int tokenCost)
+        private void EnsureRedeemable(Item item, Item token, int tokenCost, int amount = 1)
         {
             var existing = GetRedeemableItemByItemId(item.Id);
             if (existing != null)
             {
                 existing.CurrencyItemId = token.Id;
                 existing.Cost = tokenCost;
+                if (existing.Amount != amount) existing.Amount = amount;
                 return;
             }
 
@@ -895,7 +899,7 @@ namespace RavenNest.BusinessLogic.Data
                 Id = Guid.NewGuid(),
                 ItemId = item.Id,
                 CurrencyItemId = token.Id,
-                Amount = 1,
+                Amount = amount,
                 Cost = tokenCost
             });
         }

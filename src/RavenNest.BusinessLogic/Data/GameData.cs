@@ -5816,6 +5816,8 @@ namespace RavenNest.BusinessLogic.Data
 
         // tokens
         public Item ChristmasToken;
+        /// <summary>The winter festival's snowball (2026-12-05): thrown at another player with !snowball, only for the fun.</summary>
+        public Item Snowball;
         public Item HalloweenToken;
         public Item AbraxasToken;
         public Item RuneToken;

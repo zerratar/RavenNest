@@ -926,6 +926,20 @@ namespace RavenNest.BusinessLogic.Game
             }
 
             var knownItems = gameData.GetKnownItems();
+
+            // a Snowball (the winter festival): the game throws it at another player; it does nothing but the fun
+            if (knownItems.Snowball != null && item.ItemId == knownItems.Snowball.Id)
+            {
+                if (!inventory.RemoveItem(item, 1)) return null;
+                item = inventory.Get(inventoryItemId);
+                return new ItemUseResult
+                {
+                    InventoryItemId = inventoryItemId,
+                    NewStackAmount = (int)item.Amount,
+                    Effects = new List<RavenNest.Models.CharacterStatusEffect>(),
+                };
+            }
+
             if (item.ItemId == knownItems.TomeOfTeleportation.Id)
             {
                 if (string.IsNullOrEmpty(arg) ||
