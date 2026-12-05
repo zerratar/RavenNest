@@ -313,23 +313,23 @@ namespace RavenNest.BusinessLogic.Data
                     // (floor 2's level with the old rings, floor 3's the best), with a share of power from floor 2
                     // (GameData.GearStats) so jewelry still counts at high levels.
                     WardensThornband = GetOrCreateItem(i, "Wardens Thornband", "A ring of braided thornwood from Warden Elm of Mossgate. It still smells of the forest.", ItemCategory.Ring, ItemType.Ring)
-                        .SetStats(armor: 10, weaponAim: 20, weaponPower: 20, rangedAim: 20, rangedPower: 20, magicAim: 20, magicPower: 20),
+                        .SetStats(armor: 10, weaponAim: 20, weaponPower: 20, rangedAim: 20, rangedPower: 20, magicAim: 20, magicPower: 20).SetKeepsakeLevel(1),
                     BrambleCharm = GetOrCreateItem(i, "Bramble Charm", "Dried herbs, a snail shell and a lot of string. Bramble swears it keeps the poison off.", ItemCategory.Amulet, ItemType.Amulet)
-                        .SetStats(armor: 14, weaponAim: 20, weaponPower: 20, rangedAim: 20, rangedPower: 20, magicAim: 20, magicPower: 20),
+                        .SetStats(armor: 14, weaponAim: 20, weaponPower: 20, rangedAim: 20, rangedPower: 20, magicAim: 20, magicPower: 20).SetKeepsakeLevel(1),
                     HolyHandGrenade = GetOrCreateItem(i, "Holy Hand Grenade", "Pip's thank you. Count to three, no more, no less. Five is right out.", ItemCategory.QuestItem, ItemType.None),
 
                     // Rimeholt, the tower's second town (the Frozen Vault): one item from each of its people's chains
                     EmbersmithBand = GetOrCreateItem(i, "Embersmith Band", "A ring Hilda Embersmith quenched in the snow of Rimeholt. It stays warm when nothing else does.", ItemCategory.Ring, ItemType.Ring)
-                        .SetStats(armor: 18, weaponAim: 32, weaponPower: 32, rangedAim: 32, rangedPower: 32, magicAim: 32, magicPower: 32),
+                        .SetStats(armor: 18, weaponAim: 32, weaponPower: 32, rangedAim: 32, rangedPower: 32, magicAim: 32, magicPower: 32).SetKeepsakeLevel(2),
                     FrostbeardAmulet = GetOrCreateItem(i, "Frostbeard Amulet", "An icicle from Old Tove's beard on a string. It keeps the cold out. Do not lick it.", ItemCategory.Amulet, ItemType.Amulet)
-                        .SetStats(armor: 22, weaponAim: 32, weaponPower: 32, rangedAim: 32, rangedPower: 32, magicAim: 32, magicPower: 32),
+                        .SetStats(armor: 22, weaponAim: 32, weaponPower: 32, rangedAim: 32, rangedPower: 32, magicAim: 32, magicPower: 32).SetKeepsakeLevel(2),
                     RubberDuck = GetOrCreateItem(i, "Rubber Duck", "Ylva's spare duck, for luck. It squeaks. It is braver than it looks.", ItemCategory.QuestItem, ItemType.None),
 
                     // Galewharf, the tower's third town (the Storm Spire): one item from each of its people's chains
                     WindlassBand = GetOrCreateItem(i, "Windlass Band", "A ring of braided sail rope and brass from Captain Brisa's own windlass. It hums when a storm is near.", ItemCategory.Ring, ItemType.Ring)
-                        .SetStats(armor: 26, weaponAim: 44, weaponPower: 44, rangedAim: 44, rangedPower: 44, magicAim: 44, magicPower: 44),
+                        .SetStats(armor: 26, weaponAim: 44, weaponPower: 44, rangedAim: 44, rangedPower: 44, magicAim: 44, magicPower: 44).SetKeepsakeLevel(3),
                     BottledLightning = GetOrCreateItem(i, "Bottled Lightning", "A little storm in a glass jar on a chain, sealed by Tinker Volt. Do not shake it.", ItemCategory.Amulet, ItemType.Amulet)
-                        .SetStats(armor: 30, weaponAim: 44, weaponPower: 44, rangedAim: 44, rangedPower: 44, magicAim: 44, magicPower: 44),
+                        .SetStats(armor: 30, weaponAim: 44, weaponPower: 44, rangedAim: 44, rangedPower: 44, magicAim: 44, magicPower: 44).SetKeepsakeLevel(3),
                     // no apostrophe in the name, like every item (EnsureItemNamesWithoutApostrophes): asked for with one,
                     // the lookup missed the renamed item and every start made one more bell (GameData.ItemDuplicates.cs)
                     WoollysBell = GetOrCreateItem(i, "Woollys Bell", "The little brass bell from Woolly's collar. Ring it and somewhere above the clouds a sheep goes baa.", ItemCategory.QuestItem, ItemType.None),
@@ -337,21 +337,21 @@ namespace RavenNest.BusinessLogic.Data
                     // Lingerwick, the tower's fourth town (the Dread Citadel): one item from each of its people's chains.
                     // The ring and the amulet go on as the towns below did (20, 32, 44, now 56); no apostrophes in the names.
                     MorrowsSignet = GetOrCreateItem(i, "Morrows Signet", "The signet of the mayor of Lingerwick, cold as a cellar. It has sealed a decree a week for two hundred years, most of them about noise.", ItemCategory.Ring, ItemType.Ring)
-                        .SetStats(armor: 34, weaponAim: 56, weaponPower: 56, rangedAim: 56, rangedPower: 56, magicAim: 56, magicPower: 56),
+                        .SetStats(armor: 34, weaponAim: 56, weaponPower: 56, rangedAim: 56, rangedPower: 56, magicAim: 56, magicPower: 56).SetKeepsakeLevel(4),
                     WicksGhostlight = GetOrCreateItem(i, "Wicks Ghostlight", "A drop of ghostfire in a glass bead on a cord, lit by Wick the lamplighter. It never goes out and it never warms.", ItemCategory.Amulet, ItemType.Amulet)
-                        .SetStats(armor: 38, weaponAim: 56, weaponPower: 56, rangedAim: 56, rangedPower: 56, magicAim: 56, magicPower: 56),
+                        .SetStats(armor: 38, weaponAim: 56, weaponPower: 56, rangedAim: 56, rangedPower: 56, magicAim: 56, magicPower: 56).SetKeepsakeLevel(4),
                     // Bellowsend, the tower's fifth town (the Emberforge Deeps): the ring and the amulet one step on (68)
                     BorinsOnlyRing = GetOrCreateItem(i, "Borins Only Ring", "The one ring Forgemaster Borin ever finished, after sixty years at it in a volcano. He would like it known that it does nothing sinister.", ItemCategory.Ring, ItemType.Ring)
-                        .SetStats(armor: 42, weaponAim: 68, weaponPower: 68, rangedAim: 68, rangedPower: 68, magicAim: 68, magicPower: 68),
+                        .SetStats(armor: 42, weaponAim: 68, weaponPower: 68, rangedAim: 68, rangedPower: 68, magicAim: 68, magicPower: 68).SetKeepsakeLevel(5),
                     DagnysRegulator = GetOrCreateItem(i, "Dagnys Regulator", "A little brass governor on a chain from Dagny Cogsworth's bench. It spins faster the hotter it gets, and keeps exactly one thing from overheating: you.", ItemCategory.Amulet, ItemType.Amulet)
-                        .SetStats(armor: 46, weaponAim: 68, weaponPower: 68, rangedAim: 68, rangedPower: 68, magicAim: 68, magicPower: 68),
+                        .SetStats(armor: 46, weaponAim: 68, weaponPower: 68, rangedAim: 68, rangedPower: 68, magicAim: 68, magicPower: 68).SetKeepsakeLevel(5),
                     PebblesPebble = GetOrCreateItem(i, "Pebbles Pebble", "Pebble the pet rock's own pet pebble, a gift from Nugget. It is very well behaved. Do not lose it. It will not come when called.", ItemCategory.QuestItem, ItemType.None),
 
                     // Mistwillow, the tower's sixth town (the Moonblossom Keep): the ring and the amulet one step on (80)
                     DaigosThumbRing = GetOrCreateItem(i, "Daigos Thumb Ring", "The archer's ring Gatekeeper Daigo wore for forty years at a gate nobody ever attacked. It is worn smooth by waiting.", ItemCategory.Ring, ItemType.Ring)
-                        .SetStats(armor: 50, weaponAim: 80, weaponPower: 80, rangedAim: 80, rangedPower: 80, magicAim: 80, magicPower: 80),
+                        .SetStats(armor: 50, weaponAim: 80, weaponPower: 80, rangedAim: 80, rangedPower: 80, magicAim: 80, magicPower: 80).SetKeepsakeLevel(6),
                     OolongsJadeCharm = GetOrCreateItem(i, "Oolongs Jade Charm", "A tea leaf carved in jade on a silk cord, from Tea Master Oolong. Wear it and nothing can upset you. Rabbits excepted.", ItemCategory.Amulet, ItemType.Amulet)
-                        .SetStats(armor: 54, weaponAim: 80, weaponPower: 80, rangedAim: 80, rangedPower: 80, magicAim: 80, magicPower: 80),
+                        .SetStats(armor: 54, weaponAim: 80, weaponPower: 80, rangedAim: 80, rangedPower: 80, magicAim: 80, magicPower: 80).SetKeepsakeLevel(6),
                     BeckoningCat = GetOrCreateItem(i, "Beckoning Cat", "A little cat with one paw raised, from Mochi's grandmother's shop. This one is porcelain. Almost certainly.", ItemCategory.QuestItem, ItemType.None),
 
                     // the community's own in the tower towns (2026-12-03): one keepsake from each tribute chain
@@ -1743,6 +1743,23 @@ namespace RavenNest.BusinessLogic.Data
 
     public static class ItemExtensions
     {
+
+        /// <summary>
+        ///     A tower town's ring or amulet gets the level of its town's floor (the floor's last part, RavenNest.Combat.Tower.Level):
+        ///     with level 1 and no skill requirements they had no gem socket, while every older ring and amulet has one
+        ///     (Gems.Sockets: from item level 25; a Discord report, 2026-12-05). Nothing else reads an item's level for
+        ///     these: the wearer needs no level, and an enchantment scales with it as on any other item.
+        /// </summary>
+        public static Item SetKeepsakeLevel(this Item item, int floor)
+        {
+            var level = RavenNest.Combat.Tower.Level(RavenNest.Combat.Tower.LastStep(floor));
+            if (item.Level != level)
+            {
+                item.Level = level;
+                item.Modified = DateTime.UtcNow;
+            }
+            return item;
+        }
 
         public static Item SetStats(this Item item, int armor = 0, int weaponAim = 0, int weaponPower = 0, int rangedAim = 0, int rangedPower = 0, int magicAim = 0, int magicPower = 0)
         {
