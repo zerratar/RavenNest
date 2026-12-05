@@ -720,6 +720,23 @@ namespace RavenNest.BusinessLogic.Game
                 },
             },
 
+            // The winter festival (the game's docs/winter-festival-design.md, 2026-12-05): a storm knocked a sleigh out of the
+            // sky; mend it, find its reindeer calf (asleep in the tavern all along) and get the presents back from the
+            // thieves in tiny hats. Gives the Reindeer Calf, and the mended sleigh to the village.
+            new Chain
+            {
+                Key = "sleigh", Event = "christmas", RewardSkill = Skill.Woodcutting, RewardItem = "Reindeer Calf",
+                Steps = new[]
+                {
+                    Gather(Skill.Woodcutting, 80),
+                    Visit("Heim"),
+                    Cook(25),
+                    Answer(3, 2),
+                    Kill(50),
+                    Visit("Home"),
+                },
+            },
+
             // What is new in v0.9.8 (the owner, 2026-12-01: a few more quests): the barkeep sends a regular to close a
             // gate, put a break back and see a tower guardian fall, and asks about the fellow with a sword in each hand
             // (dual wielding has no step of its own). It gives a Tower Boss Scroll, which calls every beaten boss back.

@@ -832,6 +832,8 @@ namespace RavenNest.BusinessLogic.Data
                 OctopusPet = GetOrCreateItem(i, "Octopus Pet", ItemCategory.Pet, ItemType.Pet).GenericPrefab("Pets/Octopus"),
                 SantaOctopus = GetOrCreateItem(i, "Santa Octopus", ItemCategory.Pet, ItemType.Pet).GenericPrefab("Pets/Christmas/Santa Octopus"),
                 SantaRaccoon = GetOrCreateItem(i, "Santa Raccoon", ItemCategory.Pet, ItemType.Pet).GenericPrefab("Pets/Christmas/Santa Raccoon"),
+                // the winter festival chain "sleigh" (2026-12-05, the game's docs/winter-festival-design.md)
+                ReindeerCalf = GetOrCreateItem(i, "Reindeer Calf", ItemCategory.Pet, ItemType.Pet).GenericPrefab("Pets/Christmas/Reindeer Calf"),
 
                 // Raccoons
                 Raccoon = GetOrCreateItem(i, "Raccoon", ItemCategory.Pet, ItemType.Pet).GenericPrefab("Pets/Raccoon"),

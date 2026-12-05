@@ -66,6 +66,7 @@ namespace RavenNest.Blazor.Services
             ["founder"] = "Finish the quest chain \"The village founder\" in your stream",
             ["shipwright"] = "Finish the quest chain \"The shipwright\" in your stream",
             ["pumpkin"] = "Finish the Halloween quest chain \"The Pumpkin King\" in your stream",
+            ["sleigh"] = "Finish the winter festival quest chain \"The sleigh that fell\" in your stream",
             ["runestone"] = "Finish your village story \"The sleeping runestone\"",
             ["bananas"] = "Finish your village story \"Insufficient bananas\"",
             ["roadwest"] = "Finish your village story \"The road west\"",

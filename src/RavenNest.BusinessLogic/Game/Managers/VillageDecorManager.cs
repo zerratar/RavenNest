@@ -100,6 +100,13 @@ namespace RavenNest.BusinessLogic.Game
             Piece("candy_cane_01", "Giant candy cane", "Christmas", wheat: 30, ev: "christmas"),
             Piece("gingerbread_hut_01", "Gingerbread hut", "Christmas", wheat: 60, ev: "christmas"),
             Piece("snow_globe_01", "Giant snow globe", "Christmas", ore: 40, coins: 20, ev: "christmas"),
+            // the winter festival of v0.9.8.3 (the game's docs/winter-festival-design.md)
+            Piece("lights_white_01", "Festive lights (white)", "Christmas", wood: 20, coins: 10, ev: "christmas"),
+            Piece("lights_colored_01", "Festive lights (colored)", "Christmas", wood: 20, coins: 15, ev: "christmas"),
+            Piece("advent_wreath_01", "Giant advent wreath", "Christmas", wood: 50, wheat: 20, coins: 15, ev: "christmas"),
+            Piece("toy_train_01", "Toy train", "Christmas", wood: 60, ore: 20, coins: 20, ev: "christmas"),
+            Piece("stockings_01", "Stocking line", "Christmas", wood: 15, wheat: 20, ev: "christmas"),
+            Piece("gingerbread_man_01", "Giant gingerbread man", "Christmas", wheat: 50, ev: "christmas"),
 
             Piece("pumpkin_01", "Pumpkin", "Halloween", wheat: 10, ev: "halloween"),
             Piece("pumpkin_02", "Big pumpkin", "Halloween", wheat: 25, ev: "halloween"),
@@ -125,6 +132,7 @@ namespace RavenNest.BusinessLogic.Game
             Piece("statue_founder_01", "Founder's statue", "Quest", ore: 300, coins: 50, quest: "founder"),
             Piece("boat_build_01", "Boat in the making", "Quest", wood: 200, ore: 40, quest: "shipwright"),
             Piece("jack_o_lantern_01", "Jack-o'-lantern", "Quest", wheat: 25, quest: "pumpkin"),
+            Piece("sleigh_mended_01", "Mended sleigh", "Quest", wood: 60, coins: 20, quest: "sleigh"),
 
             // and phase 5: the streamer's story lines (the quest key is the story's)
             Piece("rune_pillar_01", "Awakened runestone", "Quest", ore: 250, coins: 50, quest: "runestone"),

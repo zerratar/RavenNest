@@ -6218,6 +6218,8 @@ namespace RavenNest.BusinessLogic.Data
         public Item PspspsCatWhite;
 
         public Item SantaRaccoon;
+        /// <summary>The winter festival chain's reward (QuestChains "sleigh"): a reindeer calf whose nose glows.</summary>
+        public Item ReindeerCalf;
         public Item Raccoon;
         public Item BabyRaccoon;
         public Item BrownRaccoon;
