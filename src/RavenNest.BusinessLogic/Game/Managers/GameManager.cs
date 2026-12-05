@@ -353,7 +353,11 @@ namespace RavenNest.BusinessLogic.Game
             var startMonth = itemDrop.DropStartMonth.Value;
             var start = new DateTime(now.Year, startMonth, 1);
             var end = start.AddMonths(itemDrop.DropDurationMonths.Value);
-            return now >= start && now <= end;
+            if (now >= start && now <= end) return true;
+
+            // December's drops (Christmas Tokens, Santa Hats) last as long as the winter festival, which runs to January 6
+            // (RavenNest.Combat.Seasons, the game's docs/winter-festival-design.md); a month only reaches January 1.
+            return startMonth == 12 && RavenNest.Combat.Seasons.IsRunning(RavenNest.Combat.Seasons.Christmas, now);
         }
 
         /// <summary>How many of the characters the game rewarded are really in the session.</summary>
@@ -890,6 +894,7 @@ namespace RavenNest.BusinessLogic.Game
             {
                 var now = DateTime.UtcNow;
                 var start = new DateTime(now.Year, drop.DropStartMonth.Value, 1);
+                if (start > now) start = start.AddYears(-1); // early January: December's drops still run with the festival
                 var end = start.AddMonths(drop.DropDurationMonths.Value);
 
                 dropChance = (now.Date == start || now.Date >= end.AddDays(-1)

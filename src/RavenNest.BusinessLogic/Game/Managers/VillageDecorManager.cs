@@ -165,27 +165,12 @@ namespace RavenNest.BusinessLogic.Game
         };
 
         /// <summary>
-        /// The seasonal events and when they run (day of the year, from and to, both included). A village whose decor
+        /// The seasonal events and when they run: RavenNest.Combat.Seasons, shared with the game. A village whose decor
         /// loads while one runs, which the game does at every start, unlocks its pieces for good.
         /// </summary>
-        public static readonly (string Key, int FromMonth, int FromDay, int ToMonth, int ToDay)[] Events =
-        {
-            ("halloween", 10, 15, 11, 5),
-            ("christmas", 12, 1, 1, 6),
-        };
+        public static (string Key, int FromMonth, int FromDay, int ToMonth, int ToDay)[] Events => RavenNest.Combat.Seasons.Events;
 
-        public static bool IsRunning(string ev, DateTime now)
-        {
-            foreach (var e in Events)
-            {
-                if (e.Key != ev) continue;
-                var day = now.Month * 100 + now.Day;
-                var from = e.FromMonth * 100 + e.FromDay;
-                var to = e.ToMonth * 100 + e.ToDay;
-                return from <= to ? day >= from && day <= to : day >= from || day <= to; // christmas runs over new year
-            }
-            return false;
-        }
+        public static bool IsRunning(string ev, DateTime now) => RavenNest.Combat.Seasons.IsRunning(ev, now);
 
         /// <summary>
         /// What a viewer pays in loyalty points to give a piece: about one point per two resources it costs, coins
