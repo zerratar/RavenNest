@@ -52,5 +52,10 @@ namespace RavenNest.DataModels
         [PersistentData] private int? raidCombatStyle;
         /// <summary>!auto tower: the character goes into the tower by itself whenever the stream it plays in climbs.</summary>
         [PersistentData] private bool? autoJoinTower;
+        /// <summary>
+        ///     !tower skill: the combat skill (RavenNest.Models.Skill) the character trains in the tower, as !dungeon skill and
+        ///     !raid skill do for theirs; null to keep what it was training. What it trained before comes back when it leaves.
+        /// </summary>
+        [PersistentData] private int? towerCombatStyle;
     }
 }

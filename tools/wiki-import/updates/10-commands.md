@@ -723,6 +723,10 @@ A climb the whole stream makes together. The tower has floors, each a world with
 `!tower records <floor>-<part>`
 :   Your stream's fastest boss kills, or one boss's time beside the world's, for example `!tower records 1-10`.
 
+`!tower skill [skill]`
+`!tower skill clear`
+:   From v0.9.8.3: sets the combat skill you train in the tower (attack, defense, strength, all, ranged, magic or healing), as `!dungeon skill` and `!raid skill` do, or tells you which one is set. You start on it when you go in and go back to what you trained before when you leave. Kept with your character for every stream; `!tower skill clear` removes it.
+
 `!auto tower on`
 `!auto tower off`
 `!auto tower status`

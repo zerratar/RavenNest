@@ -173,6 +173,26 @@ namespace RavenNest.Controllers
             return tower.SetAutoJoin(token, characterId, on);
         }
 
+        /// <summary>The session's characters with a !tower skill: the skill of each (RavenNest.Models.Skill as a number).</summary>
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [HttpGet("skill")]
+        public System.Collections.Generic.Dictionary<Guid, int> CombatStyles()
+        {
+            var token = GetSessionToken();
+            AssertSessionTokenValidity(token);
+            return tower.CombatStyles(token);
+        }
+
+        /// <summary>!tower skill for a character of the session; -1 clears it.</summary>
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [HttpPost("skill/{characterId}/{skill}")]
+        public bool CombatStyle(Guid characterId, int skill)
+        {
+            var token = GetSessionToken();
+            AssertSessionTokenValidity(token);
+            return tower.SetCombatStyle(token, characterId, skill < 0 ? null : skill);
+        }
+
         /// <summary>The guardian fell: everyone who took part, and whose blows landed last.</summary>
         [ApiExplorerSettings(IgnoreApi = true)]
         [HttpPost("{floor}/cleared")]

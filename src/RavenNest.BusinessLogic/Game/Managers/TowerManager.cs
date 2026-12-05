@@ -762,6 +762,40 @@ namespace RavenNest.BusinessLogic.Game
                 .Select(c => c.Id).ToArray();
         }
 
+        /// <summary>
+        ///     !tower skill for a character of the session: the combat skill (RavenNest.Models.Skill as a number) it trains
+        ///     in the tower, or null to keep what it was training. Kept with the character for every stream.
+        /// </summary>
+        public bool SetCombatStyle(SessionToken token, Guid characterId, int? skill)
+        {
+            var session = gameData.GetSession(token.SessionId);
+            if (session == null) return false;
+            var character = gameData.GetActiveSessionCharacters(session).FirstOrDefault(c => c.Id == characterId);
+            var state = character != null ? gameData.GetCharacterState(character.StateId) : null;
+            if (state == null) return false;
+            if (skill.HasValue && skill.Value < 0) skill = null;
+            if (state.TowerCombatStyle != skill)
+            {
+                state.TowerCombatStyle = skill;
+                gameData.Touch();
+            }
+            return true;
+        }
+
+        /// <summary>The session's characters with a !tower skill, and the skill of each.</summary>
+        public Dictionary<Guid, int> CombatStyles(SessionToken token)
+        {
+            var result = new Dictionary<Guid, int>();
+            var session = gameData.GetSession(token.SessionId);
+            if (session == null) return result;
+            foreach (var c in gameData.GetActiveSessionCharacters(session))
+            {
+                var style = gameData.GetCharacterState(c.StateId)?.TowerCombatStyle;
+                if (style.HasValue) result[c.Id] = style.Value;
+            }
+            return result;
+        }
+
         /// <summary>A stream's place on the leaderboard: the highest part it has cleared (as a step, and as its floor and part).</summary>
         public sealed class Leader
         {
