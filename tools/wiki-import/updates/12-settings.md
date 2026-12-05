@@ -1,7 +1,7 @@
 ---
 title: Settings
-date: 2026-12-02T16:18:00Z
-summary: Brought up to v0.9.8: Tower camera takes turns, Gate breaks, Milestone auras and the bot's Achievements messages; the stream quest bar is in the bottom left corner
+date: 2026-12-05T18:00:00Z
+summary: Brought up to v0.9.8.3a: Snow cover, and snow in the changing weather during the winter festival. Before that, v0.9.8: Tower camera takes turns, Gate breaks, Milestone auras and the bot's Achievements messages; the stream quest bar is in the bottom left corner
 categories: Ravenfall
 ---
 The game's **settings** are in the settings window: click the cog in the top right corner, or open the menu (Esc) and pick Settings. The window has tabs for Game, Graphics, Sound, Interface, Bot and Keys. Changes apply right away and are saved when you close the window, in the `game-settings.json` file in the game folder.
@@ -120,7 +120,8 @@ Some of these apply when the game reloads; the tab has a **Reload now** button.
 | Cloud shadows | Shadows of clouds drift slowly over the islands. |
 | Detailed water | Refraction, caustics, whitecaps and sunlight through the waves. Off draws a simpler sea. |
 | Volumetric clouds | Soft, sunlit clouds with real depth. Off shows simple low-poly clouds. |
-| Changing weather | The sky clears and clouds over as the days go by, with rain, heavy rain and thunderstorms. |
+| Changing weather | The sky clears and clouds over as the days go by, with rain, heavy rain and thunderstorms, and snow and blizzards during the [[Winter festival]] (December 1 to January 6). |
+| Snow cover | During the winter festival the snow settles on the islands while it snows (the ground, roofs, rocks, the tops of trees, the grass, the village plaza and roads) and melts away after it stops. Off: the snow still falls, the ground stays green. On by default. Potato mode has no changing weather, so no snow. |
 | Lightning flashes | The flashes and bolts of a thunderstorm. Turn it off if flashing light bothers you or your viewers. |
 | Ambient occlusion, ambient occlusion strength | Soft shading where things meet the ground and in corners. |
 | Weather and ambient effects | Snow on Iceheim, cherry petals over Kyojin, butterflies and gulls, fireflies at night, chimney smoke, burning braziers and turning windmills. |

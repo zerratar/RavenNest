@@ -1,13 +1,13 @@
 ---
 title: Seasonal Tokens
-date: 2026-12-02T16:23:00Z
-summary: Brought up to v0.9.8: token chances for gates and breaks, and for classic raids
+date: 2026-12-05T18:00:00Z
+summary: Brought up to v0.9.8.3a: Christmas Tokens and Santa Hats drop for the whole winter festival, to January 6; Snowballs, 10 for one token
 categories: Items
 ---
 **Seasonal tokens** drop from [raids](/wiki/Raids) and [dungeons](/wiki/Dungeons) during their season, and are spent in the tavern on event pets and items. Tokens cannot be gifted.
 
 - **Halloween Tokens** drop in October.
-- **Christmas Tokens** drop in December. The Santa Hat can also drop from raids and dungeons in December.
+- **Christmas Tokens** drop during the [[Winter festival]], from December 1 to January 6. The Santa Hat can also drop from raids and dungeons in those days.
 
 In season, every player rewarded for a gate (dungeon) or a break (raid) has a 5% chance of a token in place of its item; for a classic raid (with Gate breaks turned off) the chance is 2.5%. A token can also come up as the item itself.
 
@@ -60,7 +60,7 @@ Halloween tokens drop from dungeons and raids between October 1st-October 31st.
 
 ## Christmas Events
 
-Christmas tokens drop from dungeons and raids between December 1st-December 31st.
+Christmas tokens drop from dungeons and raids during the [[Winter festival]], from December 1 to January 6 (UTC).
 
 ### Christmas Pets
 
@@ -77,12 +77,24 @@ Christmas tokens drop from dungeons and raids between December 1st-December 31st
 | ![Santa Raccoon - 20 Tokens](/imgs/items/santa-raccoon.png) | Santa Raccoon - 20 Tokens |
 | ![Magic Raccoon - 30 Tokens](/imgs/items/magic-raccoon.png) | Magic Raccoon - 30 Tokens |
 
+### Snowballs
+
+| Picture | Name |
+|---|---|
+| ![Snowball - 10 for 1 Token](/imgs/items/snowball.png) | Snowball - 10 for 1 Token |
+
+`!redeem snowball` trades one Christmas Token for 10 snowballs. Throw one at another player on your island with `!snowball <name>` (or `!use snowball <name>`): a little lob, a puff of snow and a line in chat about who got it in the face. No damage and no experience, only the fun, and one throw a second each. Snowballs keep, so they can be thrown after the festival too.
+
 ### Christmas Hat
 
 | Picture | Name |
 |---|---|
 | ![Black Santa Hat -  50 Tokens](/imgs/items/black-santa-hat.png) | Black Santa Hat -  50 Tokens |
 
-The plain ![Santa Hat](/imgs/items/santa-hat.png) Santa Hat is not redeemed: it drops from raids and dungeons in December.
+The plain ![Santa Hat](/imgs/items/santa-hat.png) Santa Hat is not redeemed: it drops from raids and dungeons during the festival, December 1 to January 6.
 
-See also: [[Pets]], [[Raids]], [[Dungeons]]
+### The Reindeer Calf
+
+The ![Reindeer Calf](/imgs/items/reindeer-calf.png) Reindeer Calf, the festival's pet with a glowing red nose, is not for tokens: it is the reward of the festival's quest chain, The sleigh that fell (`!quest begin sleigh`). See [[Quests#The sleigh that fell|The sleigh that fell]].
+
+See also: [[Winter festival]], [[Pets]], [[Raids]], [[Dungeons]]

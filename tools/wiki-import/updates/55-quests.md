@@ -1,7 +1,7 @@
 ---
 title: Quests
-date: 2026-12-02T16:10:00Z
-summary: Brought up to v0.9.8: The honest woodcutter (the Golden and Silver Axes), Strange doors (a Tower Boss Scroll), the town stories of Lingerwick, Bellowsend and Mistwillow, the stream quest for two tower bosses, gates and breaks in quests, yes and no answers, the setting that turns the bot's achievement messages off
+date: 2026-12-05T18:00:00Z
+summary: Brought up to v0.9.8.3a: the winter festival chain The sleigh that fell (the Reindeer Calf, the Sleigh Mender, the Mended sleigh). Before that, v0.9.8: The honest woodcutter (the Golden and Silver Axes), Strange doors (a Tower Boss Scroll), the town stories of Lingerwick, Bellowsend and Mistwillow, the stream quest for two tower bosses, gates and breaks in quests, yes and no answers, the setting that turns the bot's achievement messages off
 categories: Ravenfall
 aliases: Quest; Quest chains; Daily quests; Achievements; Titles
 ---
@@ -83,7 +83,7 @@ Finishing a daily on days in a row builds a streak: **10% more coins and experie
 
 ### Seasonal quests
 
-During the holiday events there is also one seasonal quest a day, outside the three daily slots: Halloween (October 15 to November 5) and Christmas (December 1 to January 6). It pays about one and a half dailies. See [[Seasonal Tokens]] for the other holiday events.
+During the holiday events there is also one seasonal quest a day, outside the three daily slots: Halloween (October 15 to November 5) and Christmas, the [[Winter festival]] (December 1 to January 6). It pays about one and a half dailies. See [[Seasonal Tokens]] for the other holiday events.
 
 ## Quest chains
 
@@ -113,9 +113,11 @@ A chain pays about ten dailies in coins and half a level of experience in its sk
 | The honest woodcutter | `!quest begin honest` | Ends with the Golden Axe and the Silver Axe. A lie ends it for 20 hours |
 | Strange doors | `!quest begin whatsnew` | Gates, breaks and tower bosses. Ends with a Tower Boss Scroll |
 | The Pumpkin King | `!quest begin pumpkin` | Halloween only |
+| The sleigh that fell | `!quest begin sleigh` | Winter festival only (December 1 to January 6). Ends with the Reindeer Calf |
 
 | Picture | Reward |
 |---|---|
+| ![Reindeer Calf](/imgs/items/reindeer-calf.png) | Reindeer Calf |
 | ![Golden Axe](/imgs/items/golden-axe.png) | Golden Axe |
 | ![Silver Axe](/imgs/items/silver-axe.png) | Silver Axe |
 | ![Tower Boss Scroll](/imgs/items/tower-boss-scroll.png) | Tower Boss Scroll |
@@ -131,6 +133,19 @@ An old fable, at the hot spring on Kyo. An old woodcutter in the tavern swears a
 ### Strange doors
 
 The barkeep has heard about the gates. `!quest begin whatsnew` is a short chain through what is new: close a gate (`!dungeon`), help put a break back (`!raid`), be there when your stream beats a tower boss (`!tower`), and answer his last question. It gives a **Tower Boss Scroll**, which calls every tower boss your stream has beaten back at once (see [[The Tower#The Tower Boss Scroll|The Tower Boss Scroll]]).
+
+### The sleigh that fell
+
+The [[Winter festival]]'s chain, open from December 1 to January 6 (UTC). A storm knocked a sleigh clean out of the sky: it came down by the village with its runners snapped, its reindeer calf is missing and thieves took the presents. Begin it with `!quest begin sleigh`.
+
+1. Chop wood for new runners (80 rounds of Woodcutting).
+2. Go and look for the calf on Heim, where someone saw small hoofprints in the snow.
+3. Cook gingerbread to tempt the calf out (25 meals).
+4. A snowman on the beach asks a riddle with three answers: answer with `!quest answer <number>`. A wrong answer gets you a snowball in the face, and you can try again.
+5. Get the presents back from the thieves in tiny hats (defeat 50 enemies, any kind).
+6. Bring it all home to the village on Home.
+
+It pays like the other chains (coins, Woodcutting experience and a Tome of Forgetting), and gives the **Reindeer Calf**, a pet whose red nose glows (see [[Pets]]), the title **the Sleigh Mender** and the **Mended sleigh**, a decor piece for the [[Village]] where you finish it.
 
 ### Chains in the tower's towns
 
@@ -246,4 +261,4 @@ Pick the title you wear with `!title`. It shows on your name tag in the game.
 
 The [quests page](/quests) shows your quests for today, the chains, your achievements and your stream's stories.
 
-See also: [[Village]], [[The Tower]], [[Skill trees]], [[Battle pets]], [[Commands]]
+See also: [[Winter festival]], [[Village]], [[The Tower]], [[Skill trees]], [[Battle pets]], [[Commands]]

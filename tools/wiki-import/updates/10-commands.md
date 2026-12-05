@@ -1,7 +1,7 @@
 ---
 title: Commands
-date: 2026-12-02T16:13:00Z
-summary: Brought up to v0.9.8: gates and breaks behind !dungeon and !raid, auto join priced by combat level (from the game's data), !equip offhand, !tower scroll, !tower records, !auto tower, !quest answer yes or no, endings from the last tier level, !sail refused inside the tower or a gate
+date: 2026-12-05T18:00:00Z
+summary: Brought up to v0.9.8.3a: !snowball, !tower skill, !weather snow and blizzard in the winter festival, !redeem snowball. Before that, v0.9.8: gates and breaks behind !dungeon and !raid, auto join priced by combat level (from the game's data), !equip offhand, !tower scroll, !tower records, !auto tower, !quest answer yes or no, endings from the last tier level, !sail refused inside the tower or a gate
 categories: Ravenfall
 aliases: Cmds; Command list
 ---
@@ -113,6 +113,14 @@ You can also go to the [Ravenfall website](https://www.ravenfall.stream/characte
 
 `!weather <clear|fair|cloudy|overcast|rain|heavy rain|storm>`
 :   Brings in that weather. Streamer and moderators only.
+
+`!weather snow`
+`!weather blizzard`
+:   Brings in snow or a blizzard. Only during the [[Winter festival]] (December 1 to January 6). Streamer and moderators only.
+
+`!snowball <name>`
+`!use snowball <name>`
+:   Throws one of your snowballs at another player on your island: a little lob, a puff of snow and a line in chat about who got it in the face. No damage and no experience. One throw a second each. Snowballs come 10 for one Christmas Token with `!redeem snowball` (see [[Seasonal Tokens]]).
 
 ### Pets
 
@@ -725,7 +733,7 @@ A climb the whole stream makes together. The tower has floors, each a world with
 
 `!tower skill [skill]`
 `!tower skill clear`
-:   From v0.9.8.3: sets the combat skill you train in the tower (attack, defense, strength, all, ranged, magic or healing), as `!dungeon skill` and `!raid skill` do, or tells you which one is set. You start on it when you go in and go back to what you trained before when you leave. Kept with your character for every stream; `!tower skill clear` removes it.
+:   Sets the combat skill you train in the tower (attack, defense, strength, all, ranged, magic or healing), as `!dungeon skill` and `!raid skill` do, or tells you which one is set. You start on it when you go in (also with `!auto tower`) and go back to what you trained before when you leave. Kept with your character for every stream; `!tower skill clear` removes it.
 
 `!auto tower on`
 `!auto tower off`
@@ -1014,7 +1022,7 @@ The banana island; see [[Mangrove]].
 
 `!redeem <item>`
 `!claim <item>`
-:   Redeems event pets and items with your [seasonal tokens](/wiki/Seasonal_Tokens). Pets can be redeemed at any time. No need to rush redeeming pets to use all of your event tokens.
+:   Redeems event pets and items with your [seasonal tokens](/wiki/Seasonal_Tokens). Pets can be redeemed at any time. No need to rush redeeming pets to use all of your event tokens. `!redeem snowball` gives 10 snowballs for one Christmas Token.
 :   The redeemables are displayed in the Tavern. Ask your favorite streamer to enter the Tavern and show you your options.
 
 Messages:

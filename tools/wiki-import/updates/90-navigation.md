@@ -1,7 +1,7 @@
 ---
 title: MediaWiki:Wiki-navigation
-date: 2026-12-02T16:12:00Z
-summary: The menu links Bonds under Equipment and names Dungeons and Raids as gates and breaks (v0.9.8), beside the pages added for v0.9.7
+date: 2026-12-05T18:00:00Z
+summary: The menu links the Winter festival under Holiday Events (v0.9.8.3a); before that, Bonds under Equipment and Dungeons and Raids named as gates and breaks (v0.9.8), beside the pages added for v0.9.7
 ---
 *#|Game Information
 **Ravenfall|How To Play
@@ -57,6 +57,7 @@ summary: The menu links Bonds under Equipment and names Dungeons and Raids as ga
 **Streamer Controls
 **Clans
 **Seasonal Tokens|Holiday Events
+***Winter festival|Winter Festival
 *#|Community
 **Ravenfall Wiki:Staff|Ravenfall Wiki Staff
 **#|Wiki Stats

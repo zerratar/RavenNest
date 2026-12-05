@@ -1,7 +1,7 @@
 ---
 title: Query engine
-date: 2026-12-04T22:30:00Z
-summary: New page: the game's local web API for stream overlays, every table and column, brought up to v0.9.8 (tower, gates, breaks, battle pets, quests, Ravebridge, weather, equipment)
+date: 2026-12-05T18:00:00Z
+summary: Brought up to v0.9.8.3a: the weather table's Snow and Blizzard, Snowfall and SnowCover. Before that, new page: the game's local web API for stream overlays, every table and column, brought up to v0.9.8 (tower, gates, breaks, battle pets, quests, Ravebridge, weather, equipment)
 categories: Ravenfall
 aliases: Query server; Overlay API; Query Engine API
 ---
@@ -150,7 +150,7 @@ The streamer's quests (bounties) that run now, one row each: Id, Name, Text, Amo
 [Ravebridge](/wiki/Ravebridge), one row: Active, Unlocked, Players, Hero (the streamer's character when it is there), SecondsLeft.
 
 ### weather
-The weather over the islands, one row: Current and Coming (Clear, Fair, Cloudy, Overcast, Rain, HeavyRain, Thunderstorm), Enabled, Rain, Storm and Wetness (0 to 1).
+The weather over the islands, one row: Current and Coming (Clear, Fair, Cloudy, Overcast, Rain, HeavyRain, Thunderstorm, and Snow or Blizzard during the [[Winter festival]]), Enabled, Rain, Storm and Wetness (0 to 1), Snowfall (how hard it snows, 0 to 1 for a blizzard) and SnowCover (how much snow lies on the islands, 0 to 1; counted even with the Snow cover setting off).
 
 ### The others
 - **session**: Authenticated, SessionStarted, TwitchUserName, Players, GameVersion, SecondsSinceStart

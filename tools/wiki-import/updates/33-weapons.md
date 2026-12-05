@@ -1,7 +1,7 @@
 ---
 title: Weapons
-date: 2026-12-02T16:07:00Z
-summary: Brought up to v0.9.8: Legendaries found and worn from level 666 and growing with their wearer until 950 (stats from the game's data), found in S-rank gates; dual wielding one-handed swords and axes; the Fabled Golden Axe and Silver Axe and their bond; drops from gates instead of heroic dungeons
+date: 2026-12-05T18:00:00Z
+summary: Brought up to v0.9.8.3a: Dawnbrand and Duskbrand, two Legendary one-handed swords forged as a pair (Dawnlight, Duskfall, the Eclipse bond), found with Healing 666 and Slayer 666. Before that, v0.9.8: Legendaries found and worn from level 666 and growing with their wearer until 950 (stats from the game's data), found in S-rank gates; dual wielding one-handed swords and axes; the Fabled Golden Axe and Silver Axe and their bond; drops from gates instead of heroic dungeons
 categories: Equipment
 ---
 **Weapons** decide how often and how hard you hit. They require certain skill levels to unlock: Attack for melee weapons, Magic for staffs (a Healing level works too) and Ranged for bows.
@@ -64,9 +64,9 @@ The **Dreadforged** weapons (level 450) are crafted from Atlarus bars and Elder 
 ## Legendary weapons
 
 ![Soulreaver](/imgs/items/soulreaver.png "thumb")
-Five fortress weapons are **Legendary**, the best weapons in the game: the **Soulreaver**, the **Hellhorn Mace**, the **Batwing Staff**, the **Spiked Bulwark** (a shield) and the **Fortress Hand Cannon** (a bow that fires cannonballs). Each is worked out from the best normal weapon of its kind, plus a margin, so when better gear comes the Legendaries rise with it.
+Seven weapons are **Legendary**, the best weapons in the game: five from the Dark Fortress, the **Soulreaver**, the **Hellhorn Mace**, the **Batwing Staff**, the **Spiked Bulwark** (a shield) and the **Fortress Hand Cannon** (a bow that fires cannonballs), and **Dawnbrand** and **Duskbrand**, two one-handed swords forged as a pair. Each is worked out from the best normal weapon of its kind, plus a margin, so when better gear comes the Legendaries rise with it.
 
-**Who can find one**: the level the weapon needs (the Needs column below) in the weapon's skill (in Strength for the Hellhorn Mace, which is worn with Attack), a clear on tower floor 3 or higher that you fought in, and your ending (capstone) chosen in that skill's [skill tree](/wiki/Skill_trees). Then a boss on tower floor 3 or higher (a mini boss or a floor boss), the guardian of an S-rank gate or break (or a red A-rank one), or a classic raid boss may drop one for you. Very rare, a little less rare every time it does not drop, and never the same one twice: once you own every one you can find, a find becomes a Legend's Echo (more awakening, or a Flawless gem once all are fully awakened).
+**Who can find one**: the level the weapon needs (the Needs column below) in the weapon's skill (in Strength for the Hellhorn Mace, Healing for Dawnbrand and Slayer for Duskbrand, which are all worn with Attack), a clear on tower floor 3 or higher that you fought in, and your ending (capstone) chosen in that skill's [skill tree](/wiki/Skill_trees). Then a boss on tower floor 3 or higher (a mini boss or a floor boss), the guardian of an S-rank gate or break (or a red A-rank one), or a classic raid boss may drop one for you. Very rare, a little less rare every time it does not drop, and never the same one twice: once you own every one you can find, a find becomes a Legend's Echo (more awakening, or a Flawless gem once all are fully awakened).
 
 **It grows with you**: a Legendary can be found and worn from the level it needs. Its numbers rise with your level in its skill: at that level you get 70% of them, a little more with every level, and all of them from level 950.
 
@@ -74,7 +74,7 @@ Five fortress weapons are **Legendary**, the best weapons in the game: the **Sou
 
 A Legendary is bound to whoever finds it: it cannot be traded, stashed, sent to your other characters or sold. Chat hears about a find, and the website's [Hall of Legends](/legends) shows each one's power, who found it first and who has fully awakened one.
 
-The Hellhorn Mace and the Spiked Bulwark are a pair: worn together they wake the bond Hellfire Bastion. See [[Bonds]].
+The Hellhorn Mace and the Spiked Bulwark are a pair: worn together they wake the bond Hellfire Bastion. Dawnbrand and Duskbrand, one in each hand, wake the bond Eclipse: blows alternate between their powers and every eighth hit bursts on every enemy close by. Own one piece of a pair and the other gets a roll of its own on every kill, so it comes about twice as often. See [[Bonds]].
 
 The table gives the numbers at rank 1 for a wearer at level 950 or more; at rank 5 they are about 9% higher.
 
@@ -85,6 +85,8 @@ The table gives the numbers at rank 1 for a wearer at level 950 or more; at rank
 | [[Item:Batwing Staff]] | Staff | {{stat:Batwing Staff|level}} | {{stat:Batwing Staff|aim}} | {{stat:Batwing Staff|power}} | - | Life steal 3% | **Bat Swarm**: every 10 seconds (8 at rank 5) a spell sends a swarm of bats: 3 bites on enemies near the target for 35% of the spell's damage each (55% at rank 5) |
 | [[Item:Spiked Bulwark]] | Shield | {{stat:Spiked Bulwark|level}} | - | - | {{stat:Spiked Bulwark|armor}} | Thorns 8% | **Iron Aegis**: 5% more thorns (12% at rank 5) that answer ranged and magic blows too, and every 10 seconds you and allies near you get a shield of 5% of your health (10% at rank 5) |
 | [[Item:Fortress Hand Cannon]] | Bow | {{stat:Fortress Hand Cannon|level}} | {{stat:Fortress Hand Cannon|aim}} | {{stat:Fortress Hand Cannon|power}} | - | Crit chance 5% | **Thunder Shot**: every third shot is a blast: 25% more damage (40% at rank 5), 10% of it (20% at rank 5) to up to two enemies around the target, and the target is knocked back and staggered for 0.8 seconds (1.2 at rank 5) |
+| [[Item:Dawnbrand]] | 1 Handed Sword | {{stat:Dawnbrand|level}} | {{stat:Dawnbrand|aim}} | {{stat:Dawnbrand|power}} | - | Undead damage 15% | **Dawnlight**: every hit heals you for 12% of the damage it deals (24% at rank 5). Found with Healing 666 and an ending in the Restoration tree |
+| [[Item:Duskbrand]] | 1 Handed Sword | {{stat:Duskbrand|level}} | {{stat:Duskbrand|aim}} | {{stat:Duskbrand|power}} | - | Boss damage 6% | **Duskfall**: every hit lowers the target's armor by 4% (8% at rank 5) for 4 seconds, up to three times at once; half on bosses. Found with Slayer 666 and an ending in the Hunter tree |
 
 ## Fabled weapons
 

@@ -1,7 +1,7 @@
 ---
 title: Village
-date: 2026-12-02T16:17:00Z
-summary: Brought up to v0.9.8: an open break takes the village's experience bonus (not while the whole stream is in the tower), tower keepsakes in build mode's Tower group from each beaten floor boss, gates pay the village like dungeons did
+date: 2026-12-05T18:00:00Z
+summary: Brought up to v0.9.8.3a: Home's festival look, six new Christmas decor pieces and the Mended sleigh. Before that, v0.9.8: an open break takes the village's experience bonus (not while the whole stream is in the tower), tower keepsakes in build mode's Tower group from each beaten floor boss, gates pay the village like dungeons did
 categories: Ravenfall
 aliases: Town; Town hall; Village boost; Build mode; Decor
 ---
@@ -95,11 +95,15 @@ The Decor tab places fences, lights, market stalls, farm pieces, banners, statue
 Pieces unlock in different ways:
 
 - **Town hall tier and village level**: the bigger pieces need a bigger town hall, and the statues also need a village level (the Knight statue 50, the Hero statue 100, the Angel statue 200).
-- **The seasons**: Christmas and Halloween pieces unlock for good for a village that streams during the event.
+- **The seasons**: Christmas and Halloween pieces unlock for good for a village that streams during the event. The [[Winter festival]] (December 1 to January 6) added six Christmas pieces: festive lights (white), festive lights (colored), a giant advent wreath, a toy train, a stocking line and a giant gingerbread man.
 - **Special pieces** (fountains, obelisks, the Great pillar) are unlocked once with coins from the village treasury.
-- **Quests**: finishing some [[Quests|quest chains]] and the village's stories gives the village a piece from the story (Sir Whiskers, the Founder's statue, the Awakened runestone, the monkey chief and more). So do holding 10, 25 and 50 waves in [[Hero mode]] on [[Ravebridge]], finishing Ravebridge's quests, hosting a regatta with two boats or more, and holding off the pirates' raid on [[Mangrove|the banana island]].
+- **Quests**: finishing some [[Quests|quest chains]] and the village's stories gives the village a piece from the story (Sir Whiskers, the Founder's statue, the Awakened runestone, the monkey chief, the Mended sleigh from the winter festival's chain The sleigh that fell, and more). So do holding 10, 25 and 50 waves in [[Hero mode]] on [[Ravebridge]], finishing Ravebridge's quests, hosting a regatta with two boats or more, and holding off the pirates' raid on [[Mangrove|the banana island]].
 - **Tower keepsakes**: beating a floor boss of [[The Tower]] gives the village two or three pieces from that floor for good, in build mode's **Tower** group: an overgrown pillar and a ruin brazier (floor 1), a frost rune stone and a Rimeholt brazier (floor 2), a sky ship's anchor and a great anchor (floor 3), a citadel banner, a ghostfire brazier and a hooded statue (floor 4), a dwarven anvil, a forge brazier and a dwarven statue (floor 5), and a cherry blossom tree, a torii gate and a stone lantern (floor 6). Floors your stream beat before count too: their pieces are there the next time the game starts.
 - **Patron pieces**: ravens for the villages of streamers who support Ravenfall on Patreon.
+
+### The festival look
+
+During the [[Winter festival]], from December 1 to January 6 (UTC, the same days for every streamer), Home dresses up by itself: a decorated tree with presents and a snowman on the town hall plaza, and at the tavern a wreath on the door, lights along the front, a little tree and another snowman. It is not decor and costs nothing; it goes away when the festival ends. While it snows the plaza and the roads turn white too (see [[Settings]], Snow cover).
 
 ### Gifts from viewers
 
@@ -120,4 +124,4 @@ Resources pay for town hall upgrades, roads and decor; the treasury's coins also
 
 The streamer can take the village through stories that open new places: the sleeping runestone in Ironhill, the banana island and the road west to Ravebridge. Each gives the village something for good. See [[Quests#The village's stories|The village's stories]].
 
-See also: [[Islands]], [[Quests]], [[Streamer Controls]], [[Streamer Setup Guide]]
+See also: [[Islands]], [[Quests]], [[Winter festival]], [[Streamer Controls]], [[Streamer Setup Guide]]
