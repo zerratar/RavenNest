@@ -260,7 +260,7 @@ On the website: you can put a one-handed sword or axe in your off-hand from the 
 ## The festival
 
 - **Snow.** Most rain falls as snow, and now and then a blizzard blows in. While it snows the islands slowly turn white: the ground, roofs, rocks, the tops of trees and the village plaza. When it stops it melts away again. Streamers and moderators can call it with `!weather snow` or `!weather blizzard`. Settings, Graphics, ""Snow cover"" turns the white ground off.
-- **A quest chain: ""The sleigh that fell"".** A storm knocked a sleigh out of the sky, its reindeer calf is missing and thieves in tiny hats took the presents. Begin it with `!quest begin sleigh`. It ends with the **Reindeer Calf**, a pet with a glowing red nose, the title ""the Sleigh Mender"" and the Mended sleigh for your village.
+- **A quest chain: ""The sleigh that fell"".** A storm knocked a sleigh out of the sky, its reindeer calf is missing and thieves in tiny hats took the presents. Begin it with `!quest begin sleigh`. It ends with the **Reindeer Calf**, a pet with a glowing red nose (`!pets wake` turns it into the Sleigh Calf battle pet), the title ""the Sleigh Mender"" and the Mended sleigh for your village.
 - **Home dresses up**: a decorated tree with presents and a snowman on the town hall plaza, and a wreath, lights, a little tree and another snowman at the tavern.
 - **Six new Christmas decor pieces** unlock by streaming during the festival: festive lights (white or colored), a giant advent wreath, a toy train, a stocking line and a giant gingerbread man.
 - **Snowballs.** Trade one Christmas Token for 10 with `!redeem snowball`, then throw one at another player on your island with `!snowball <name>`.
@@ -276,6 +276,7 @@ On the website: you can put a one-handed sword or axe in your off-hand from the 
 
 - The rings and amulets from the tower town quests have a gem socket, like older jewelry.
 - The query engine's boss numbers work in gates and breaks, and decimal numbers in a query's `where` are read right.
+- The climber titles from tower floors 4 to 6 have their names: the Gravewalker, the Bane of Osric, the Cinderwalker, the Bane of Cinderax, the Moonwalker and the Bane of Kagemori.
 "
                 }
             },
