@@ -125,6 +125,14 @@ namespace RavenNest.BusinessLogic.Data
             new DarkFortressPiece { Key = "soulreaver", Name = "Soulreaver", Type = ItemType.TwoHandedSword, Prefab = DarkFortressWeapons + "Sword 01",
                 Description = "The fortress lord's greatsword. Its pale blade glows brighter with every soul it takes.",
                 Level = 900, Accuracy = 711, Power = 711, Extra = "LIFE_STEAL:3%", SellPrice = 1 /* Legendary: GameData.Legendary sets its numbers */ },
+            // ---- Eclipse (2026-12-05, the game's docs/winter-festival-design.md): two Legendary swords forged as a pair, no
+            //      chest, worn one in each hand for the bond. Their models are DF Sword 03 recolored (tools/items/eclipse-swords.cs).
+            new DarkFortressPiece { Key = "dawnbrand", Name = "Dawnbrand", Type = ItemType.OneHandedSword, Prefab = "Character/Weapons/Legendary/Dawnbrand",
+                Description = "Forged at first light beside its twin. It warms the hand that holds it and burns the restless dead.",
+                Level = 900, Accuracy = 400, Power = 400, Extra = "UNDEAD_DAMAGE:15%", SellPrice = 1 /* Legendary: GameData.Legendary sets its numbers */ },
+            new DarkFortressPiece { Key = "duskbrand", Name = "Duskbrand", Type = ItemType.OneHandedSword, Prefab = "Character/Weapons/Legendary/Duskbrand",
+                Description = "Forged at nightfall beside its twin. Armor goes thin where it passes, and the biggest prey fear it most.",
+                Level = 900, Accuracy = 400, Power = 400, Extra = "BOSS_DAMAGE:6%", SellPrice = 1 /* Legendary: GameData.Legendary sets its numbers */ },
             new DarkFortressPiece { Key = "thorn-crown", Name = "Thorn Crown", Category = ItemCategory.Cosmetic, Type = ItemType.Hat, Prefab = DarkFortressHead + "Crown 01",
                 Description = "A crown of black iron spikes. Uncomfortable, but very regal.", DropTier = 3, DropWeight = 0.01, SellPrice = 2500 },
             new DarkFortressPiece { Key = "grinning-skull", Name = "Grinning Skull", Category = ItemCategory.Cosmetic, Type = ItemType.Mask, Prefab = DarkFortressHead + "Mask 04",

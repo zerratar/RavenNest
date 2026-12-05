@@ -33,6 +33,9 @@ namespace RavenNest.CombatSimulator
         {
             public CombatSheet Sheet;
             public double Health, NextAttack, StunUntil, ArrivesAt;
+            /// <summary>Duskfall: the armor before any drain, and when each stack runs out.</summary>
+            public int BaseArmor;
+            public List<double> Drains = new List<double>();
             public bool Alive => Health > 0;
         }
 
@@ -68,6 +71,8 @@ namespace RavenNest.CombatSimulator
             ["batwing-staff"] = "LIFE_STEAL:3%",
             ["spiked-bulwark"] = "THORNS:8%",
             ["fortress-hand-cannon"] = "CRIT_CHANCE:5%",
+            ["dawnbrand"] = "UNDEAD_DAMAGE:15%",
+            ["duskbrand"] = "BOSS_DAMAGE:6%",
         };
 
         public static void Run(GearPicker all, int runs, string[] overrides = null)
@@ -267,7 +272,7 @@ namespace RavenNest.CombatSimulator
                 var weaponPower = Math.Max(melee.WeaponPower, Math.Max(melee.RangedPower, melee.MagicPower));
                 sheet.Melee.Power = (int)(weaponPower * fight.Offence);
                 sheet.Melee.Accuracy = (int)(weaponPower * fight.Offence);
-                return new Foe { Sheet = sheet, Health = sheet.MaxHealth, ArrivesAt = at, NextAttack = at + 0.8 };
+                return new Foe { Sheet = sheet, Health = sheet.MaxHealth, ArrivesAt = at, NextAttack = at + 0.8, BaseArmor = sheet.Armor };
             }
 
             var foes = new List<Foe>();
@@ -300,6 +305,9 @@ namespace RavenNest.CombatSimulator
                     var options = new AttackOptions();
                     var blast = has && legendary.Power == LegendaryPower.ThunderShot && LegendaryRules.BlastNext(state);
                     if (blast) options.Multiplier = 1 + power.BlastBonus;
+                    // Duskfall: the target's armor less the stacks that still run
+                    target.Drains.RemoveAll(d => d <= t);
+                    target.Sheet.Armor = (int)Math.Round(target.BaseArmor * Math.Pow(1 - LegendaryRules.Drain(power, fight.Boss), target.Drains.Count));
                     var res = CombatMath.Attack(player, style, target.Sheet, random, options);
                     Hit(target, res.Total);
                     o.Damage += res.Total;
@@ -319,6 +327,14 @@ namespace RavenNest.CombatSimulator
                                     o.Swarms++;
                                     foreach (var f in foes.Where(f => f.Alive && f.ArrivesAt <= t).Take(power.SwarmBites).ToList()) { Hit(f, bite); o.Damage += bite; }
                                 }
+                                break;
+                            case LegendaryPower.Dawnlight:
+                                Heal(LegendaryRules.HitHeal(power, res.Total));
+                                break;
+                            case LegendaryPower.Duskfall:
+                                if (target.Drains.Count >= power.DrainStacks) target.Drains.Sort();
+                                if (target.Drains.Count >= power.DrainStacks) target.Drains[0] = t + power.DrainSeconds;
+                                else target.Drains.Add(t + power.DrainSeconds);
                                 break;
                             case LegendaryPower.ThunderShot:
                                 if (LegendaryRules.ShotHit(state))

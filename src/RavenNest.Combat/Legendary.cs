@@ -19,6 +19,10 @@ namespace RavenNest.Combat
         IronAegis,
         /// <summary>Fortress Hand Cannon: every third shot is a blast that knocks the target back.</summary>
         ThunderShot,
+        /// <summary>Dawnbrand: each hit heals the wielder for a share of its damage.</summary>
+        Dawnlight,
+        /// <summary>Duskbrand: each hit lowers the target's armor for a few seconds, stacking.</summary>
+        Duskfall,
     }
 
     /// <summary>Where a Legendary can be found (section 3).</summary>
@@ -41,6 +45,10 @@ namespace RavenNest.Combat
         Ranged,
         /// <summary>Only to find one: items have no Strength requirement (the Hellhorn Mace is worn with Attack).</summary>
         Strength,
+        /// <summary>Only to find one (Dawnbrand, worn with Attack).</summary>
+        Healing,
+        /// <summary>Only to find one (Duskbrand, worn with Attack).</summary>
+        Slayer,
     }
 
     /// <summary>One Legendary: which item, what it asks for and what it does.</summary>
@@ -80,6 +88,11 @@ namespace RavenNest.Combat
         public double Thorns, ShieldShare;
         /// <summary>Thunder Shot: the blast's extra damage, its splash share and the stagger in seconds.</summary>
         public double BlastBonus, BlastSplash, StaggerSeconds;
+        /// <summary>Dawnlight: the share of a hit's damage that heals the wielder.</summary>
+        public double HitHeal;
+        /// <summary>Duskfall: the share of the target's armor one hit takes away, for how long, and how many at once.</summary>
+        public double ArmorDrain, DrainSeconds;
+        public int DrainStacks;
     }
 
     /// <summary>
@@ -172,6 +185,12 @@ namespace RavenNest.Combat
                 Power = LegendaryPower.IronAegis, PowerName = "Iron Aegis", Color = "#7dffb0" },
             new LegendaryInfo { Key = "fortress-hand-cannon", Name = "Fortress Hand Cannon", ItemType = 6, Skill = LegendarySkill.Ranged, Tree = SkillTree.Marksman,
                 Power = LegendaryPower.ThunderShot, PowerName = "Thunder Shot", Color = "#ffc247" },
+            // Eclipse (2026-12-05, docs/winter-festival-design.md section 6): two one handed swords forged as a pair, worn
+            // with Attack, found by players the five did not reach: the light that heals and the dark that hunts
+            new LegendaryInfo { Key = "dawnbrand", Name = "Dawnbrand", ItemType = 2, Skill = LegendarySkill.Attack, Finder = LegendarySkill.Healing, Tree = SkillTree.Restoration,
+                Power = LegendaryPower.Dawnlight, PowerName = "Dawnlight", Color = "#ffe9a8" },
+            new LegendaryInfo { Key = "duskbrand", Name = "Duskbrand", ItemType = 2, Skill = LegendarySkill.Attack, Finder = LegendarySkill.Slayer, Tree = SkillTree.Hunter,
+                Power = LegendaryPower.Duskfall, PowerName = "Duskfall", Color = "#7a4dff" },
         };
 
         private static readonly Dictionary<Guid, LegendaryInfo> byId = new Dictionary<Guid, LegendaryInfo>();
@@ -374,6 +393,14 @@ namespace RavenNest.Combat
                     v.BlastSplash = Lerp(0.10, 0.20, rank);
                     v.StaggerSeconds = Lerp(0.8, 1.2, rank);
                     break;
+                case LegendaryPower.Dawnlight:
+                    v.HitHeal = Lerp(0.12, 0.24, rank);
+                    break;
+                case LegendaryPower.Duskfall:
+                    v.ArmorDrain = Lerp(0.04, 0.08, rank);
+                    v.DrainSeconds = 4;
+                    v.DrainStacks = 3;
+                    break;
             }
             return v;
         }
@@ -409,6 +436,10 @@ namespace RavenNest.Combat
                     return "+" + Pct(v.Thorns) + " thorns, and they answer ranged and magic blows too. Every " + Sec(LegendaryRules.AegisEvery) + " you and allies near you get a shield of " + Pct(v.ShieldShare) + " of your health.";
                 case LegendaryPower.ThunderShot:
                     return "Every third shot is a blast: " + Pct(v.BlastBonus) + " more damage, " + Pct(v.BlastSplash) + " of it to up to two enemies around the target, and the target is knocked back and staggered for " + Sec(v.StaggerSeconds) + ".";
+                case LegendaryPower.Dawnlight:
+                    return "Every hit heals you for " + Pct(v.HitHeal) + " of the damage it deals.";
+                case LegendaryPower.Duskfall:
+                    return "Every hit lowers the target's armor by " + Pct(v.ArmorDrain) + " for " + Sec(v.DrainSeconds) + ", up to " + v.DrainStacks + " times at once. Bosses take it at half strength.";
             }
             return "";
         }
@@ -495,5 +526,14 @@ namespace RavenNest.Combat
 
         /// <summary>Iron Aegis: the shield each one near gets.</summary>
         public static int AegisShield(LegendaryPowerValues v, int wielderMaxHealth) => v.ShieldShare <= 0 || wielderMaxHealth <= 0 ? 0 : Math.Max(1, (int)Math.Round(wielderMaxHealth * v.ShieldShare));
+
+        /// <summary>Duskfall: a boss takes the drain at this share.</summary>
+        public const double DrainOnBosses = 0.5;
+
+        /// <summary>Dawnlight: the health a hit of <paramref name="damage"/> gives back.</summary>
+        public static int HitHeal(LegendaryPowerValues v, int damage) => v.HitHeal <= 0 || damage <= 0 ? 0 : Math.Max(1, (int)Math.Round(damage * v.HitHeal));
+
+        /// <summary>Duskfall: the share of armor one stack takes away from this target.</summary>
+        public static double Drain(LegendaryPowerValues v, bool boss) => v.ArmorDrain <= 0 ? 0 : v.ArmorDrain * (boss ? DrainOnBosses : 1);
     }
 }

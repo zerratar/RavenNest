@@ -8,7 +8,7 @@ using RavenNest.DataModels;
 namespace RavenNest.BusinessLogic.Data
 {
     /// <summary>
-    ///     The Legendary tier's items (the game's docs/legendary-design.md): five Dark Fortress uniques whose numbers are
+    ///     The Legendary tier's items (the game's docs/legendary-design.md): seven Dark Fortress uniques whose numbers are
     ///     never set by hand. Each is the best non-Legendary item of its type plus a margin (RavenNest.Combat.Legendary),
     ///     worked out from the catalog at start and again when an item is added or changed, so a better weapon added later
     ///     keeps them on top. They ask for 950 in their skill, are soulbound, sell for a coin and drop from no chest.
@@ -111,7 +111,7 @@ namespace RavenNest.BusinessLogic.Data
                 }
 
                 if (corrected > 0)
-                    logger.LogInformation("Legendaries: {Count} change(s) to the five items and their drops.", corrected);
+                    logger.LogInformation("Legendaries: {Count} change(s) to the Legendary items and their drops.", corrected);
             }
         }
     }

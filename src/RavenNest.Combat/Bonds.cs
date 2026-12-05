@@ -11,6 +11,8 @@ namespace RavenNest.Combat
         HellfireBastion,
         /// <summary>The Golden Axe and the Silver Axe (Fabled), one in each hand: more loot, and more Woodcutting experience.</summary>
         HonestEdge,
+        /// <summary>Dawnbrand and Duskbrand, one in each hand: blows alternate light and dark, every eighth is an eclipse.</summary>
+        Eclipse,
     }
 
     /// <summary>One bond: the two pieces that belong together and what wakes when both are worn.</summary>
@@ -42,6 +44,11 @@ namespace RavenNest.Combat
         public double FearChance, FearSeconds;
         /// <summary>The Honest Edge: this share more loot (as loot luck: raids, gates, dungeons), and this share more Woodcutting experience.</summary>
         public double LootLuck, WoodcuttingExp;
+        /// <summary>Eclipse: the burst's share of the blow's damage on every enemy within <see cref="BurstRadius"/> of the target.</summary>
+        public double BurstShare, BurstRadius;
+        /// <summary>Eclipse: every this many hits, and for how long both powers then work on every blow.</summary>
+        public int EclipseEvery;
+        public double BothSeconds;
     }
 
     /// <summary>
@@ -65,6 +72,12 @@ namespace RavenNest.Combat
                 Key = "honest-edge", Name = "The Honest Edge", Power = BondPower.HonestEdge, Color = "#ffd65a",
                 First = Fabled.ItemId(Fabled.GoldenAxe), FirstName = "Golden Axe",
                 Second = Fabled.ItemId(Fabled.SilverAxe), SecondName = "Silver Axe",
+            },
+            new BondInfo
+            {
+                Key = "eclipse", Name = "Eclipse", Power = BondPower.Eclipse, Color = "#c9a8ff",
+                First = Legendary.ItemId("dawnbrand"), FirstName = "Dawnbrand",
+                Second = Legendary.ItemId("duskbrand"), SecondName = "Duskbrand",
             },
         };
 
@@ -126,6 +139,12 @@ namespace RavenNest.Combat
                     v.LootLuck = 0.10;
                     v.WoodcuttingExp = 0.10;
                     break;
+                case BondPower.Eclipse:
+                    v.BurstShare = Lerp(0.6, 1.0, rank);
+                    v.BurstRadius = 4;
+                    v.EclipseEvery = 8;
+                    v.BothSeconds = 3;
+                    break;
             }
             return v;
         }
@@ -140,6 +159,11 @@ namespace RavenNest.Combat
 
         /// <summary>Hellfire Bastion: the burn (in all, over <see cref="BondValues.BurnSeconds"/>) on an attacker that thorns hurt for <paramref name="reflected"/>.</summary>
         public static int Burn(BondValues v, int reflected) => reflected <= 0 || v.BurnShare <= 0 ? 0 : Math.Max(1, (int)Math.Round(reflected * v.BurnShare));
+
+        private static string Ordinal(int n) => n == 8 ? "eighth" : n.ToString(CultureInfo.InvariantCulture) + "th";
+
+        /// <summary>Eclipse: the burst on each enemy near the target from a blow of <paramref name="damage"/>.</summary>
+        public static int Burst(BondValues v, int damage) => damage <= 0 || v.BurstShare <= 0 ? 0 : Math.Max(1, (int)Math.Round(damage * v.BurstShare));
 
         /// <summary>Hellfire Bastion: does a roll in [0, 1) freeze an enemy whose blow landed on the wielder (never a boss).</summary>
         public static bool Feared(BondValues v, bool boss, double roll) => !boss && v.FearChance > 0 && roll < v.FearChance;
@@ -159,6 +183,10 @@ namespace RavenNest.Combat
                 case BondPower.HonestEdge:
                     return "Held one in each hand: fortune favors the honest. " + Pct(v.LootLuck) + " more loot from raids, gates and dungeons, and " +
                            Pct(v.WoodcuttingExp) + " more Woodcutting experience (the axes remember the woods).";
+                case BondPower.Eclipse:
+                    return "Held one in each hand: your blows alternate between Dawnlight and Duskfall, and every " + Ordinal(v.EclipseEvery) +
+                           " hit is an eclipse: both blades strike at once for " + Pct(v.BurstShare) + " of the blow's damage on every enemy within " +
+                           Math.Round(v.BurstRadius).ToString(CultureInfo.InvariantCulture) + " m of the target, and for " + Sec(v.BothSeconds) + " both powers work on every blow.";
             }
             return "";
         }
@@ -166,5 +194,48 @@ namespace RavenNest.Combat
         /// <summary>What a piece says about its bond: "Bond with the Spiked Bulwark: Hellfire Bastion".</summary>
         public static string Title(BondInfo bond, Guid pieceItemId) =>
             bond == null ? "" : "Bond with the " + bond.OtherName(pieceItemId) + ": " + bond.Name;
+
+        // ---- Eclipse ------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        ///     Eclipse: a hit landed. Counts it and says which power it carries: odd hits Dawnlight, even hits Duskfall,
+        ///     both on the eclipse (every <see cref="BondValues.EclipseEvery"/>th) and while its afterglow lasts.
+        /// </summary>
+        public static EclipseBlow EclipseHit(EclipseState state, BondValues v, double now)
+        {
+            if (state == null) return EclipseBlow.Dawn;
+            state.Hits++;
+            if (v.EclipseEvery > 0 && state.Hits >= v.EclipseEvery)
+            {
+                state.Hits = 0;
+                state.BothUntil = now + v.BothSeconds;
+                return EclipseBlow.Eclipse;
+            }
+            if (now < state.BothUntil) return EclipseBlow.Both;
+            return state.Hits % 2 == 1 ? EclipseBlow.Dawn : EclipseBlow.Dusk;
+        }
+
+        /// <summary>Is the next hit the eclipse.</summary>
+        public static bool EclipseNext(EclipseState state, BondValues v) => state != null && v.EclipseEvery > 0 && state.Hits >= v.EclipseEvery - 1;
+    }
+
+    /// <summary>Which power an Eclipse blow carries.</summary>
+    public enum EclipseBlow
+    {
+        Dawn,
+        Dusk,
+        /// <summary>Both powers (the eclipse's afterglow).</summary>
+        Both,
+        /// <summary>The eclipse itself: both powers and the burst.</summary>
+        Eclipse,
+    }
+
+    /// <summary>What the Eclipse bond remembers between blows (one per fighter).</summary>
+    public sealed class EclipseState
+    {
+        /// <summary>Hits since the last eclipse.</summary>
+        public int Hits;
+        /// <summary>Both powers work on every blow until this time, on the caller's clock in seconds.</summary>
+        public double BothUntil;
     }
 }

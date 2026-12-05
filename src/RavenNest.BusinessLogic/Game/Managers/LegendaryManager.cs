@@ -88,6 +88,8 @@ namespace RavenNest.BusinessLogic.Game
                 case LegendarySkill.Defense: return skills.DefenseLevel;
                 case LegendarySkill.Magic: return skills.MagicLevel;
                 case LegendarySkill.Strength: return skills.StrengthLevel;
+                case LegendarySkill.Healing: return skills.HealingLevel;
+                case LegendarySkill.Slayer: return skills.SlayerLevel;
                 default: return skills.RangedLevel;
             }
         }
@@ -136,22 +138,49 @@ namespace RavenNest.BusinessLogic.Game
 
                 var forced = Forced(character.Id);
                 var roll = rng.NextDouble();
+                LegendaryInfo sibling = null;
                 if (!forced && !Legendary.Found(source, row.Kills, roll))
                 {
-                    row.Kills++;
-                    row.Updated = DateTime.UtcNow;
-                    return null;
+                    // the sibling calls (Eclipse, docs/winter-festival-design.md): owning one of a bonded pair gives a
+                    // second roll of its own for the other, which doubles its chance
+                    sibling = SiblingFound(character, findable, source, row.Kills);
+                    if (sibling == null)
+                    {
+                        row.Kills++;
+                        row.Updated = DateTime.UtcNow;
+                        return null;
+                    }
                 }
 
-                legendary = findable.Count > 0 ? findable[Math.Min(findable.Count - 1, (int)(rng.NextDouble() * findable.Count))] : null;
+                legendary = sibling ?? (findable.Count > 0 ? findable[Math.Min(findable.Count - 1, (int)(rng.NextDouble() * findable.Count))] : null);
                 logger.LogWarning("Legendary: {Character} found {What} from a {Source} after {Kills} qualifying kill(s){Forced}.",
-                    character.Name, legendary != null ? "the " + legendary.Name : "a Legend's Echo", source, row.Kills + 1, forced ? " (forced for a test)" : "");
+                    character.Name, legendary != null ? "the " + legendary.Name : "a Legend's Echo", source, row.Kills + 1,
+                    forced ? " (forced for a test)" : sibling != null ? " (its sibling called it)" : "");
                 row.Kills = 0;
                 row.Finds++;
                 row.Updated = DateTime.UtcNow;
             }
 
             return legendary != null ? Give(character, legendary, (int)source) : Echo(character, qualified);
+        }
+
+        /// <summary>
+        ///     The sibling's roll: of the findable Legendaries whose bond partner (a Legendary too) the character owns,
+        ///     the first one a roll of its own finds, or null.
+        /// </summary>
+        private LegendaryInfo SiblingFound(Character character, IReadOnlyList<LegendaryInfo> findable, LegendarySource source, int kills)
+        {
+            if (findable.Count == 0) return null;
+            HashSet<Guid> owned = null;
+            foreach (var l in findable)
+            {
+                var bond = Bonds.Of(l.ItemId);
+                if (bond == null || !Legendary.IsLegendary(bond.Other(l.ItemId))) continue;
+                owned ??= inventories.Get(character.Id).GetAllItems().Select(x => x.ItemId).ToHashSet();
+                if (!owned.Contains(bond.Other(l.ItemId))) continue;
+                if (Legendary.Found(source, kills, rng.NextDouble())) return l;
+            }
+            return null;
         }
 
         /// <summary>

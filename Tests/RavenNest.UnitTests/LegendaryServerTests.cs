@@ -11,7 +11,7 @@ namespace RavenNest.UnitTests
     public class LegendaryServerTests
     {
         [TestMethod]
-        public void TheFive_AreTheDarkFortressPieces()
+        public void EveryLegendary_IsADarkFortressPiece()
         {
             foreach (var l in Legendary.All)
             {
@@ -35,7 +35,7 @@ namespace RavenNest.UnitTests
         public void TheTitle_IsHiddenWithTwoTiers()
         {
             Assert.AreEqual("legend", LegendaryManager.Achievement);
-            Assert.AreEqual(5, Legendary.Count);
+            Assert.AreEqual(7, Legendary.Count);
         }
     }
 }

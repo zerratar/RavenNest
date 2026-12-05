@@ -25,6 +25,46 @@ namespace RavenNest.Combat.Tests
         }
 
         [Fact]
+        public void Eclipse_is_dawnbrand_and_duskbrand()
+        {
+            var dawn = Legendary.ItemId("dawnbrand");
+            var dusk = Legendary.ItemId("duskbrand");
+            var bond = Bonds.GetByKey("eclipse");
+            Assert.NotNull(bond);
+            Assert.Same(bond, Bonds.Of(dawn));
+            Assert.Same(bond, Bonds.Of(dusk));
+            Assert.Equal(dusk, bond.Other(dawn));
+            Assert.True(Legendary.IsLegendary(bond.First) && Legendary.IsLegendary(bond.Second));
+            var one = Bonds.Values(BondPower.Eclipse, 1);
+            var five = Bonds.Values(BondPower.Eclipse, 5);
+            Assert.Equal(0.6, one.BurstShare, 3);
+            Assert.Equal(1.0, five.BurstShare, 3);
+            Assert.Equal(8, one.EclipseEvery);
+            Assert.Equal(4, one.BurstRadius, 3);
+            Assert.Equal(3, one.BothSeconds, 3);
+            Assert.Equal(60, Bonds.Burst(one, 100));
+            Assert.DoesNotContain("—", Bonds.Describe(BondPower.Eclipse, 3));
+        }
+
+        [Fact]
+        public void Eclipse_alternates_and_every_eighth_hit_is_the_eclipse()
+        {
+            var v = Bonds.Values(BondPower.Eclipse, 1);
+            var state = new EclipseState();
+            var blows = new List<EclipseBlow>();
+            for (var i = 0; i < 8; ++i)
+            {
+                Assert.Equal(i == 7, Bonds.EclipseNext(state, v));
+                blows.Add(Bonds.EclipseHit(state, v, now: i * 0.5));
+            }
+            Assert.Equal(new[] { EclipseBlow.Dawn, EclipseBlow.Dusk, EclipseBlow.Dawn, EclipseBlow.Dusk, EclipseBlow.Dawn, EclipseBlow.Dusk, EclipseBlow.Dawn, EclipseBlow.Eclipse }, blows.ToArray());
+            // the afterglow: both powers for three seconds, then the alternation again
+            Assert.Equal(EclipseBlow.Both, Bonds.EclipseHit(state, v, 4.0));
+            Assert.Equal(EclipseBlow.Both, Bonds.EclipseHit(state, v, 6.4));
+            Assert.Equal(EclipseBlow.Dawn, Bonds.EclipseHit(state, v, 7.0));
+        }
+
+        [Fact]
         public void A_bond_wakes_only_with_both_pieces_worn()
         {
             var other = Guid.NewGuid();

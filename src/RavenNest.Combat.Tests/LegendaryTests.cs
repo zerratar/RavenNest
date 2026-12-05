@@ -21,10 +21,10 @@ namespace RavenNest.Combat.Tests
         }
 
         [Fact]
-        public void The_five_are_the_dark_fortress_pieces_with_their_fixed_ids()
+        public void The_seven_are_the_dark_fortress_pieces_with_their_fixed_ids()
         {
-            Assert.Equal(5, Legendary.Count);
-            Assert.Equal(new[] { "soulreaver", "hellhorn-mace", "batwing-staff", "spiked-bulwark", "fortress-hand-cannon" }, Legendary.All.Select(x => x.Key).ToArray());
+            Assert.Equal(7, Legendary.Count);
+            Assert.Equal(new[] { "soulreaver", "hellhorn-mace", "batwing-staff", "spiked-bulwark", "fortress-hand-cannon", "dawnbrand", "duskbrand" }, Legendary.All.Select(x => x.Key).ToArray());
             foreach (var l in Legendary.All)
             {
                 Assert.True(Legendary.IsLegendary(l.ItemId));
@@ -33,7 +33,40 @@ namespace RavenNest.Combat.Tests
                 Assert.Equal(Legendary.ItemId(l.Key), l.ItemId);
             }
             Assert.False(Legendary.IsLegendary(Legendary.ItemId("skullcrusher")));
-            Assert.Equal(5, Legendary.All.Select(x => x.Power).Distinct().Count());
+            Assert.Equal(7, Legendary.All.Select(x => x.Power).Distinct().Count());
+        }
+
+        [Fact]
+        public void The_eclipse_swords_are_found_by_healing_and_slayer_and_worn_with_attack()
+        {
+            var dawn = Legendary.GetByKey("dawnbrand");
+            var dusk = Legendary.GetByKey("duskbrand");
+            Assert.Equal(2, dawn.ItemType); // one handed swords: one in each hand for the bond
+            Assert.Equal(2, dusk.ItemType);
+            Assert.Equal(LegendarySkill.Attack, dawn.Skill);
+            Assert.Equal(LegendarySkill.Attack, dusk.Skill);
+            Assert.Equal(LegendarySkill.Healing, dawn.FindSkill);
+            Assert.Equal(SkillTree.Restoration, dawn.Tree);
+            Assert.Equal(LegendarySkill.Slayer, dusk.FindSkill);
+            Assert.Equal(SkillTree.Hunter, dusk.Tree);
+            Assert.Equal(3, Legendary.Sockets(1, dawn.ItemType));
+        }
+
+        [Fact]
+        public void Dawnlight_heals_and_duskfall_drains_armor_at_half_on_bosses()
+        {
+            var dawn = Legendary.Values(LegendaryPower.Dawnlight, 1);
+            Assert.Equal(0.12, dawn.HitHeal, 3);
+            Assert.Equal(0.24, Legendary.Values(LegendaryPower.Dawnlight, 5).HitHeal, 3);
+            Assert.Equal(12, LegendaryRules.HitHeal(dawn, 100));
+            Assert.Equal(0, LegendaryRules.HitHeal(dawn, 0));
+            var dusk = Legendary.Values(LegendaryPower.Duskfall, 1);
+            Assert.Equal(0.04, dusk.ArmorDrain, 3);
+            Assert.Equal(0.08, Legendary.Values(LegendaryPower.Duskfall, 5).ArmorDrain, 3);
+            Assert.Equal(3, dusk.DrainStacks);
+            Assert.Equal(4, dusk.DrainSeconds, 3);
+            Assert.Equal(0.04, LegendaryRules.Drain(dusk, false), 3);
+            Assert.Equal(0.02, LegendaryRules.Drain(dusk, true), 3);
         }
 
         [Fact]
@@ -251,6 +284,9 @@ namespace RavenNest.Combat.Tests
                     case LegendaryPower.BatSwarm: Assert.True(five.SwarmShare > one.SwarmShare && five.SwarmEvery < one.SwarmEvery && five.SwarmBites == 3); break;
                     case LegendaryPower.IronAegis: Assert.True(five.Thorns > one.Thorns && five.ShieldShare > one.ShieldShare); break;
                     case LegendaryPower.ThunderShot: Assert.True(five.BlastBonus > one.BlastBonus && five.BlastSplash > one.BlastSplash); break;
+                    case LegendaryPower.Dawnlight: Assert.True(five.HitHeal > one.HitHeal); break;
+                    case LegendaryPower.Duskfall: Assert.True(five.ArmorDrain > one.ArmorDrain && five.DrainStacks == 3); break;
+                    default: Assert.Fail("a power with no check: " + p); break;
                 }
             }
         }
