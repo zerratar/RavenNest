@@ -270,10 +270,11 @@ On the website: you can put a one-handed sword or axe in your off-hand from the 
 
 - **Two new Legendaries: Dawnbrand and Duskbrand**, one-handed swords forged as a pair and worn with Attack 666. Dawnbrand heals you for part of each hit's damage, Duskbrand lowers the target's armor. Hold one in each hand and they wake the bond **Eclipse**: every eighth blow bursts on every enemy close by. Dawnbrand is found with Healing 666, Duskbrand with Slayer 666, and owning one makes the other come twice as often.
 - **A tower skill.** `!tower skill magic` sets the combat skill you train in the tower, as `!dungeon skill` and `!raid skill` do for theirs.
-- **The query engine for stream overlays** has tables for the tower, battle pets, equipment, stream quests, bounties, Ravebridge and the weather. Every table and column is on the wiki's Query engine page.
+- **The query engine for stream overlays** has tables for the tower, battle pets, equipment, stream quests, bounties, Ravebridge and the weather, and damage per second: each player's now, and a `meters` table for dungeon runs and tower boss fights. Every table and column is on the wiki's Query engine page.
 
 ## Fixes
 
+- `!auto tower` follows the climb up from the tower town when anyone goes up, not only after the streamer's `!tower climb`.
 - The rings and amulets from the tower town quests have a gem socket, like older jewelry.
 - The query engine's boss numbers work in gates and breaks, and decimal numbers in a query's `where` are read right.
 - The climber titles from tower floors 4 to 6 have their names: the Gravewalker, the Bane of Osric, the Cinderwalker, the Bane of Cinderax, the Moonwalker and the Bane of Kagemori.

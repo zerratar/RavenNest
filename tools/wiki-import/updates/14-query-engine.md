@@ -1,7 +1,7 @@
 ---
 title: Query engine
 date: 2026-12-05T18:00:00Z
-summary: Brought up to v0.9.8.3a: the weather table's Snow and Blizzard, Snowfall and SnowCover. Before that, new page: the game's local web API for stream overlays, every table and column, brought up to v0.9.8 (tower, gates, breaks, battle pets, quests, Ravebridge, weather, equipment)
+summary: Brought up to v0.9.8.3a: damage per second (players Combat columns and the new meters table), the weather table's Snow and Blizzard, Snowfall and SnowCover. Before that, new page: the game's local web API for stream overlays, every table and column, brought up to v0.9.8 (tower, gates, breaks, battle pets, quests, Ravebridge, weather, equipment)
 categories: Ravenfall
 aliases: Query server; Overlay API; Query Engine API
 ---
@@ -51,6 +51,9 @@ Every character in the game, one row each. `observed` has the same columns for t
 | Clan | Its clan's name |
 | Pet.Name, Pet.Species, Pet.Level | The [battle pet](/wiki/Battle_Pets) that is out |
 | Pets | How many battle pets it has |
+| Combat.DPS, Combat.HPS | Damage and healing per second right now; 0 once it has done nothing for 10 seconds (from v0.9.8.3a) |
+| Combat.TotalDamage, Combat.TotalHealing | All its damage and healing this session |
+| Combat.BiggestHit, Combat.BiggestHeal, Combat.Kills | Its biggest hit and heal, and how many monsters it has killed this session |
 | Coins | Its coins |
 | CommandIdleTime | Seconds since its last chat command |
 | Stats.CombatLevel | Its combat level |
@@ -120,6 +123,20 @@ The battle pets that are out, one row each.
 | Role, Element, Tier | Its role, element and tier |
 | Level, Experience | Its level |
 | Health, MaxHealth, KnockedOut | In a fight |
+
+### meters
+The meters of the current or last dungeon run and tower boss fight, one row per player who did something in it, as the meters window shows them (from v0.9.8.3a). A fight that has not run this session has no rows.
+
+| Column | What it is |
+|---|---|
+| Fight | `dungeon` (a gate) or `tower` (a boss fight) |
+| Title, Running, Seconds | The fight's name, whether it still goes on, and how long it has lasted |
+| PlayerId, Player, Style | The player and how they fought: Melee, Ranged, Magic or Healing |
+| Damage, Healing, Taken | Their damage, healing and damage taken in the fight |
+| DPS, HPS | Damage and healing per second over the fight |
+| DamageShare | Their share of the group's damage, in percent |
+
+For the top damage dealer of a boss fight: `select player, dps from meters where fight = 'tower' order by dps desc limit 1`
 
 ### equipment
 What every character wears, one row per item.
