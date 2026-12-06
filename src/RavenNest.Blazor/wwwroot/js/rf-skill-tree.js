@@ -1666,6 +1666,9 @@ class SkillTreeView {
         const el = this.element;
         const local = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
         this.onDown = e => {
+            // the middle button drags the map too; the browser's own autoscroll must not move the page meanwhile
+            // (a player on Discord, 2026-12-06: dragging the tree with the wheel held scrolled the page)
+            if (e.pointerType === 'mouse' && e.button === 1) e.preventDefault();
             el.setPointerCapture?.(e.pointerId);
             this.pointers.set(e.pointerId, local(e));
             this.moved = 0;
@@ -1714,6 +1717,19 @@ class SkillTreeView {
             }
         };
         this.onLeave = () => { if (this.pointers.size === 0) this.setHover(null); };
+        // autoscroll starts on the middle button's mousedown, and a middle click would open a link under it
+        this.onMiddle = e => { if (e.button === 1) e.preventDefault(); };
+        // the panels over the map (the points, the picked skill, the loadout) are not part of it: the wheel over one
+        // scrolled the page. A panel that can scroll that way still does; otherwise the wheel does nothing there
+        this.onPanelWheel = e => {
+            if (this.root === el || el.contains(e.target)) return;
+            for (let n = e.target; n && n !== this.root; n = n.parentElement) {
+                const style = getComputedStyle(n);
+                if (!/(auto|scroll)/.test(style.overflowY) || n.scrollHeight <= n.clientHeight + 1) continue;
+                if (e.deltaY < 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1) return;
+            }
+            e.preventDefault();
+        };
         this.onWheel = e => {
             e.preventDefault();
             this.fitted = false;
@@ -1746,6 +1762,12 @@ class SkillTreeView {
         el.addEventListener('pointerleave', this.onLeave);
         el.addEventListener('wheel', this.onWheel, { passive: false });
         el.addEventListener('dblclick', this.onDouble);
+        el.addEventListener('mousedown', this.onMiddle);
+        el.addEventListener('auxclick', this.onMiddle);
+        if (this.root !== el) {
+            this.root.addEventListener('wheel', this.onPanelWheel, { passive: false });
+            this.root.addEventListener('mousedown', this.onMiddle);
+        }
     }
 
     loop(now) {
@@ -1820,6 +1842,12 @@ class SkillTreeView {
         el.removeEventListener('pointerleave', this.onLeave);
         el.removeEventListener('wheel', this.onWheel);
         el.removeEventListener('dblclick', this.onDouble);
+        el.removeEventListener('mousedown', this.onMiddle);
+        el.removeEventListener('auxclick', this.onMiddle);
+        if (this.root !== el) {
+            this.root.removeEventListener('wheel', this.onPanelWheel);
+            this.root.removeEventListener('mousedown', this.onMiddle);
+        }
         document.removeEventListener('pointerdown', this.onOutside, true);
         document.removeEventListener('keydown', this.onKey);
         el.classList.remove('is-hover', 'is-dragging');
