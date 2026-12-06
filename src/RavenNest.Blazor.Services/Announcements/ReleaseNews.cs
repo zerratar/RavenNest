@@ -275,6 +275,7 @@ On the website: you can put a one-handed sword or axe in your off-hand from the 
 ## Fixes
 
 - `!auto tower` follows the climb up from the tower town when anyone goes up, not only after the streamer's `!tower climb`.
+- Dragging the skill tree on the website with the mouse wheel held no longer scrolls the page, and the wheel over its panels no longer does either.
 - The rings and amulets from the tower town quests have a gem socket, like older jewelry.
 - The query engine's boss numbers work in gates and breaks, and decimal numbers in a query's `where` are read right.
 - The climber titles from tower floors 4 to 6 have their names: the Gravewalker, the Bane of Osric, the Cinderwalker, the Bane of Cinderax, the Moonwalker and the Bane of Kagemori.
