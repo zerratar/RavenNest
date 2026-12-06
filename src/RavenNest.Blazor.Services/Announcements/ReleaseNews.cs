@@ -274,6 +274,7 @@ On the website: you can put a one-handed sword or axe in your off-hand from the 
 
 ## Fixes
 
+- Tower floors no longer pop out of sight when the camera zooms far out.
 - `!auto tower` follows the climb up from the tower town when anyone goes up, not only after the streamer's `!tower climb`.
 - Dragging the skill tree on the website with the mouse wheel held no longer scrolls the page, and the wheel over its panels no longer does either.
 - The rings and amulets from the tower town quests have a gem socket, like older jewelry.
