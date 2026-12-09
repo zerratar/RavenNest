@@ -811,28 +811,48 @@ namespace RavenNest.BusinessLogic.Game
         }
 
         /// <summary>
-        ///     Spade's first character finished The perfect cup on 2026-12-07 and got no Oolongs Jade Charm, as their
-        ///     second one wore the account's only charm (moved between them; see <see cref="GiveOnce"/>). The owner,
-        ///     2026-12-09: give it. Runs at every start and does nothing once the account holds a charm for each finished
-        ///     chain, or if one of its characters sold a charm to the vendor since.
+        ///     Chain rewards found nowhere on the account (not on its characters, in its bank or sold to the vendor) in the
+        ///     production backup of 2026-12-09. Most were keepsakes moved between characters before
+        ///     <see cref="GiveOnce"/> counted the account. Spade's charm went out at the deploy of 2026-12-09; the owner
+        ///     asked for the rest the same day.
         /// </summary>
-        public void GiveSpadesOolongCharm()
+        private static readonly (string Name, int Index, string Chain, string[] Items)[] MissedChainRewards =
         {
-            try
+            ("spadeoftwohearts", 0, "teatime", new[] { "Oolongs Jade Charm" }),
+            ("shadowsakana", 0, "lanterns", new[] { "Wicks Ghostlight" }),
+            ("kingdomluan", 0, "honest", new[] { "Golden Axe", "Silver Axe" }),
+            ("protagonist_of_entropia", 0, "honest", new[] { "Golden Axe", "Silver Axe" }),
+        };
+
+        /// <summary>
+        ///     Gives the <see cref="MissedChainRewards"/>. Runs at start until 2026-12-12, then never. Nothing is given
+        ///     once the account holds one per finished chain (<see cref="GiveOnce"/>), or if the account sold that item
+        ///     to the vendor since the backup, so a restart cannot give a second one.
+        /// </summary>
+        public void GiveMissedChainRewards()
+        {
+            if (DateTime.UtcNow >= new DateTime(2026, 12, 12, 0, 0, 0, DateTimeKind.Utc)) return;
+            var since = new DateTime(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
+            foreach (var (name, index, chain, items) in MissedChainRewards)
             {
-                var character = gameData.GetCharacters(c => c.CharacterIndex == 0 && string.Equals(c.Name, "spadeoftwohearts", StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
-                if (character == null) return;
-                if (!gameData.GetCharacterQuests(character.Id).Any(q => q.Kind == Chain && q.State == Done && q.Key == "teatime")) return;
-                var charm = gameData.GetItems().FirstOrDefault(i => GameData.IsItemName(i.Name, "Oolongs Jade Charm"));
-                if (charm == null) return;
-                var account = gameData.GetCharactersByUserId(character.UserId).Select(c => c.Id).ToHashSet();
-                var since = new DateTime(2026, 12, 7, 0, 0, 0, DateTimeKind.Utc);
-                if (gameData.GetVendorTransactions(since, DateTime.UtcNow).Any(t => t.ItemId == charm.Id && account.Contains(t.CharacterId))) return;
-                GiveOnce(character, "Oolongs Jade Charm", "teatime");
-            }
-            catch (Exception exc)
-            {
-                logger.LogError("Spade's Oolong charm: " + exc.Message);
+                try
+                {
+                    var character = gameData.GetCharacters(c => c.CharacterIndex == index && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
+                    if (character == null) continue;
+                    if (!gameData.GetCharacterQuests(character.Id).Any(q => q.Kind == Chain && q.State == Done && q.Key == chain)) continue;
+                    var account = gameData.GetCharactersByUserId(character.UserId).Select(c => c.Id).ToHashSet();
+                    var sales = gameData.GetVendorTransactions(since, DateTime.UtcNow).Where(t => !t.TransactionType && account.Contains(t.CharacterId)).ToList();
+                    foreach (var itemName in items)
+                    {
+                        var item = gameData.GetItems().FirstOrDefault(i => GameData.IsItemName(i.Name, itemName));
+                        if (item == null || sales.Any(t => t.ItemId == item.Id)) continue;
+                        GiveOnce(character, itemName, chain);
+                    }
+                }
+                catch (Exception exc)
+                {
+                    logger.LogError("Missed chain reward for " + name + ": " + exc.Message);
+                }
             }
         }
 
