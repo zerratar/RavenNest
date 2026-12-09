@@ -806,6 +806,34 @@ namespace RavenNest.BusinessLogic.Game
             // a write the data layer turns down is logged now
             if (!inventory.TryAddItem(item.Id, 1, out _, equipped: false, soulbound: true))
                 logger.LogError("Quest reward: {Item} could not be saved for {Character}.", item.Name, character.Name);
+            else
+                logger.LogInformation("Quest reward: {Character} (#{Index}) got {Item}.", character.Name, character.CharacterIndex, item.Name);
+        }
+
+        /// <summary>
+        ///     Spade's first character finished The perfect cup on 2026-12-07 and got no Oolongs Jade Charm, as their
+        ///     second one wore the account's only charm (moved between them; see <see cref="GiveOnce"/>). The owner,
+        ///     2026-12-09: give it. Runs at every start and does nothing once the account holds a charm for each finished
+        ///     chain, or if one of its characters sold a charm to the vendor since.
+        /// </summary>
+        public void GiveSpadesOolongCharm()
+        {
+            try
+            {
+                var character = gameData.GetCharacters(c => c.CharacterIndex == 0 && string.Equals(c.Name, "spadeoftwohearts", StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
+                if (character == null) return;
+                if (!gameData.GetCharacterQuests(character.Id).Any(q => q.Kind == Chain && q.State == Done && q.Key == "teatime")) return;
+                var charm = gameData.GetItems().FirstOrDefault(i => GameData.IsItemName(i.Name, "Oolongs Jade Charm"));
+                if (charm == null) return;
+                var account = gameData.GetCharactersByUserId(character.UserId).Select(c => c.Id).ToHashSet();
+                var since = new DateTime(2026, 12, 7, 0, 0, 0, DateTimeKind.Utc);
+                if (gameData.GetVendorTransactions(since, DateTime.UtcNow).Any(t => t.ItemId == charm.Id && account.Contains(t.CharacterId))) return;
+                GiveOnce(character, "Oolongs Jade Charm", "teatime");
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Spade's Oolong charm: " + exc.Message);
+            }
         }
 
         private static void SetStep(CharacterQuest quest, QuestChains.Chain definition, int index, Skills skills)

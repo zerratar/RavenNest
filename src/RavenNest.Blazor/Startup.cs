@@ -511,6 +511,9 @@ namespace RavenNest.Blazor
             // 0.9.7.0a's first stream and Early Birds as they should have been (UpdateHonourManager, does nothing once done)
             app.ApplicationServices.GetService<UpdateHonourManager>()?.CorrectFirstOf0970();
 
+            // Spade's Oolong charm (QuestManager.GiveSpadesOolongCharm, does nothing once given)
+            app.ApplicationServices.GetService<QuestManager>()?.GiveSpadesOolongCharm();
+
             // cheers and subs the bot sent while nothing counted them (January 2025 to 2026-11-30), once
             app.ApplicationServices.GetService<TwitchLoyaltyManager>()?.BackfillFromBotLog();
         }
