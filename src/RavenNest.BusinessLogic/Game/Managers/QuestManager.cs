@@ -735,8 +735,8 @@ namespace RavenNest.BusinessLogic.Game
             if (quest.Key == "shipwright") GiveBoat(character);
             // a tower town's chain ends with an item found nowhere else; a pet egg (the speckled egg) is given whatever
             // eggs the character has already, soulbound like the other chain rewards
-            if (definition?.RewardItem != null && !GiveEgg(character, definition.RewardItem)) GiveOnce(character, definition.RewardItem);
-            if (definition?.RewardItems != null) foreach (var reward in definition.RewardItems) GiveOnce(character, reward);
+            if (definition?.RewardItem != null && !GiveEgg(character, definition.RewardItem)) GiveOnce(character, definition.RewardItem, quest.Key);
+            if (definition?.RewardItems != null) foreach (var reward in definition.RewardItems) GiveOnce(character, reward, quest.Key);
             Reward(character, quest, done, decor);
             QuestTracker.Achievements?.Set(character, "storyteller",
                 gameData.GetCharacterQuests(character.Id).Count(q => q.Kind == Chain && q.State == Done));
@@ -766,8 +766,13 @@ namespace RavenNest.BusinessLogic.Game
             return true;
         }
 
-        /// <summary>An item by its name, soulbound, unless the character has one already.</summary>
-        private void GiveOnce(Character character, string itemName)
+        /// <summary>
+        ///     A chain's item by its name, soulbound, unless the account already holds one for every character of it
+        ///     that finished the chain. Counted over the account (its characters and its bank), not the character:
+        ///     players move keepsakes between their characters, and one that held another's when it finished got
+        ///     none of its own (Spade on Discord, 2026-12-08: no Oolongs Jade Charm for the second character).
+        /// </summary>
+        private void GiveOnce(Character character, string itemName, string chainKey)
         {
             // item names hold no apostrophes, whatever the chain calls its reward: "Woolly's Bell" found no item and
             // the chain gave nothing
@@ -778,9 +783,29 @@ namespace RavenNest.BusinessLogic.Game
                 logger.LogError("Quest reward: no item is named '{Item}', nothing was given to {Character}.", itemName, character.Name);
                 return;
             }
-            if (inventory == null) return;
-            if (inventory.GetAllItems().Any(i => i.ItemId == item.Id)) return;
-            inventory.AddItem(item.Id, 1, equipped: false, soulbound: true);
+            if (inventory == null)
+            {
+                logger.LogError("Quest reward: no inventory for {Character}, {Item} was not given.", character.Name, item.Name);
+                return;
+            }
+            var held = 0L;
+            var finished = 0;
+            foreach (var c in gameData.GetCharactersByUserId(character.UserId))
+            {
+                if (gameData.GetCharacterQuests(c.Id).Any(q => q.Kind == Chain && q.State == Done && q.Key == chainKey)) finished++;
+                var items = c.Id == character.Id ? inventory : inventoryProvider.Get(c.Id);
+                if (items != null) held += items.GetAllItems().Where(i => i.ItemId == item.Id).Sum(i => Math.Max(1, i.Amount));
+            }
+            held += gameData.GetUserBankItems(character.UserId).Where(b => b.ItemId == item.Id).Sum(b => Math.Max(1, b.Amount));
+            if (held >= Math.Max(1, finished))
+            {
+                logger.LogInformation("Quest reward: {Character}'s account holds {Held} {Item} for {Finished} finished chain(s), none given.", character.Name, held, item.Name, finished);
+                return;
+            }
+            // a second character missed the Oolongs Jade Charm once (Spade on Discord, 2026-12-08) and nothing said why:
+            // a write the data layer turns down is logged now
+            if (!inventory.TryAddItem(item.Id, 1, out _, equipped: false, soulbound: true))
+                logger.LogError("Quest reward: {Item} could not be saved for {Character}.", item.Name, character.Name);
         }
 
         private static void SetStep(CharacterQuest quest, QuestChains.Chain definition, int index, Skills skills)
