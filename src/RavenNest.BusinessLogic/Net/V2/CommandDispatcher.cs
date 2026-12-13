@@ -112,7 +112,8 @@ namespace RavenNest.BusinessLogic.Net.V2
                 CommandArgs.Unpack(a, out Guid ch, out string outfit);
                 c.Watch(ch);
                 var done = p.EquipBestItems(c.SessionToken, ch, outfit);
-                if (done) outfits.EquippedBest(c.SessionToken, ch, outfit);
+                // not after "!equip daggers": it is no outfit, and the outfit's pinned pieces would go back on
+                if (done && !PlayerManager.IsDaggersWord(outfit)) outfits.EquippedBest(c.SessionToken, ch, outfit);
                 return done;
             });
             Add(Commands.Unequip, (c, a) => { CommandArgs.Unpack(a, out Guid ch, out Guid inv); c.Watch(ch); return p.UnequipItemInstance(c.SessionToken, ch, inv); });

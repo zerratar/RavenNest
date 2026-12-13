@@ -130,6 +130,15 @@ namespace RavenNest.Combat
         public const double MaxAttackSpeed = 2.0;
         public const double MaxBlockChance = 0.5;
 
+        /// <summary>
+        ///     The least a fighter's threat is multiplied by, however much gear and passives take off (daggers, the Rogue
+        ///     line, Gentle Presence): anyone fighting can still be picked (the game's docs/daggers-design.md).
+        /// </summary>
+        public const double MinThreatMultiplier = 0.5;
+
+        /// <summary>Threat times this: 1 plus the THREAT stats, at least <see cref="MinThreatMultiplier"/>.</summary>
+        public static double ThreatMultiplier(double threatStat) => Math.Max(MinThreatMultiplier, 1 + threatStat);
+
         /// <summary>Below this share of health a target takes the attacker's ExecuteDamage.</summary>
         public const double ExecuteThreshold = 0.3;
 

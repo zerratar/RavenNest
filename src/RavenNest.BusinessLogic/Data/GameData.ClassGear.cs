@@ -337,8 +337,9 @@ namespace RavenNest.BusinessLogic.Data
             new ClassGearLineInfo
             {
                 Line = ItemLine.Rogue, Requires = ClassGearSkill.Attack,
-                Description = "Light leather for those who train Attack and strike first: less armor than plate, but more critical hits, attack speed, melee power and evasion.",
-                Stats = new[] { Stat(GearStat.CritChance, 1, 6), Stat(GearStat.AttackSpeed, 1, 8), Stat(GearStat.MeleePowerBonus, 1, 8), Stat(GearStat.Evasion, 1, 6) },
+                Description = "Light leather for those who train Attack and strike first: less armor than plate, but more critical hits, attack speed, melee power and evasion, and enemies mind you less. Made for daggers.",
+                // the threat (the game's docs/daggers-design.md, 2026-12-13): Nightstalker -5%, Nightfall -8%, for the dagger fighter
+                Stats = new[] { Stat(GearStat.CritChance, 1, 6), Stat(GearStat.AttackSpeed, 1, 8), Stat(GearStat.MeleePowerBonus, 1, 8), Stat(GearStat.Evasion, 1, 6), Stat(GearStat.Threat, -1, -8) },
                 Cost = new ClassGearCost { Leather = ClassGearCloth, Bars = ClassGearOne },
             },
             new ClassGearLineInfo
@@ -439,6 +440,8 @@ namespace RavenNest.BusinessLogic.Data
         /// </summary>
         internal static int ClassGearShare(int total, ItemType type)
         {
+            // a stat that takes off (the Rogue's threat): the same shares as of the amount taken off
+            if (total < 0) return -ClassGearShare(-total, type);
             var other = (total * 15 + 49) / 100;   // a half goes down
             var leggings = (total * 25 + 50) / 100; // a half goes up
             switch (type)

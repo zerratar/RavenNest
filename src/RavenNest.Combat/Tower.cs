@@ -333,6 +333,8 @@ namespace RavenNest.Combat
         ///     (crits, elements, attack speed, enchantments) counts in full. The melee row is a two-hander's: a dual
         ///     wielder (<see cref="CombatSheet.OffHandShare"/>) counts up to what two one-handed weapons of that level
         ///     give (<see cref="DualWield.SyncedPower"/>), so its blows stay lighter than a two-hander's when synced too.
+        ///     Daggers (<see cref="CombatSheet.Daggers"/>) scale the weapon part of the power again
+        ///     (<see cref="Daggers.SyncScale"/>): they keep their speed, so they may not keep a sword's power.
         /// </summary>
         public static void CapGear(CombatSheet sheet, int level)
         {
@@ -341,11 +343,10 @@ namespace RavenNest.Combat
             for (var i = 0; i < GearSteps.GetLength(0); ++i) if (GearSteps[i, 0] <= level) row = i;
             var meleePower = GearSteps[row, 1];
             var meleeAim = GearSteps[row, 2];
-            if (sheet.OffHandShare > 0)
-            {
-                meleePower = OtherMeleePower + (int)Math.Round((meleePower - OtherMeleePower) * DualWield.SyncedPower(sheet.OffHandShare));
-                meleeAim = OtherMeleeAim + (int)Math.Round((meleeAim - OtherMeleeAim) * DualWield.SyncedAim(sheet.OffHandShare));
-            }
+            var weaponShare = sheet.OffHandShare > 0 ? DualWield.SyncedPower(sheet.OffHandShare) : 1.0;
+            weaponShare *= Daggers.SyncScale(sheet.Daggers);
+            if (weaponShare != 1.0) meleePower = OtherMeleePower + (int)Math.Round((meleePower - OtherMeleePower) * weaponShare);
+            if (sheet.OffHandShare > 0) meleeAim = OtherMeleeAim + (int)Math.Round((meleeAim - OtherMeleeAim) * DualWield.SyncedAim(sheet.OffHandShare));
             sheet.Melee.Power = Math.Min(sheet.Melee.Power, meleePower);
             sheet.Melee.Accuracy = Math.Min(sheet.Melee.Accuracy, meleeAim);
             sheet.Ranged.Power = Math.Min(sheet.Ranged.Power, GearSteps[row, 3]);

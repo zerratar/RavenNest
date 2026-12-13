@@ -319,6 +319,8 @@ namespace RavenNest.BusinessLogic.Game
                     // what is worn now, by item: everything is taken off first, and between equal sets or pieces the
                     // one that was worn stays, as in the game (GearScore.OneLine, GearScore.PickOfLine)
                     var wornBefore = new HashSet<Guid>(GetEquippedItems().Select(x => x.ItemId));
+                    // the Rogue line worn before anything moves: its wearers prefer daggers (RavenNest.Combat.Daggers.Prefers)
+                    var roguePiecesWorn = RoguePiecesWorn();
 
                     // a dual wielder stays one (the game's docs/dual-wield-design.md): the best one-handed weapon in the
                     // main hand and the best other one in the off-hand, and no shield in its place
@@ -336,22 +338,36 @@ namespace RavenNest.BusinessLogic.Game
                         .ToList();
 
                     // every melee weapon (one-handed axes and spears too), as the outfits' best rule counts them
-                    // (RavenNest.Models.OutfitRules.SlotOf): the two pick the same weapon
-                    var meleeWeaponToEquip = inventoryItems.FirstOrDefault(x => x.Item.Category == (int)ItemCategory.Weapon && (x.Item.Type == (int)ItemType.OneHandedSword || x.Item.Type == (int)ItemType.TwoHandedSword || x.Item.Type == (int)ItemType.TwoHandedAxe || x.Item.Type == (int)ItemType.OneHandedAxe || x.Item.Type == (int)ItemType.TwoHandedSpear)
-                        && (!dualWielding || RavenNest.Models.InventoryItemFlags.CanBeOffHand((RavenNest.Models.ItemType)(int)x.Item.Type)));
-                    if (meleeWeaponToEquip.IsNotNull())
+                    // (RavenNest.Models.OutfitRules.SlotOf): the two pick the same weapon. Daggers (the game's
+                    // docs/daggers-design.md) count as the sword of their metal, a little under it, and over it for those
+                    // who prefer them (the Rogue line worn or asked for): RavenNest.Combat.Daggers.Score, the game's rule
+                    // too. Equal ones go by name, then by id, so the game and the server pick the same. The one in the
+                    // main hand stays unless another is worth more.
+                    var prefersDaggers = RavenNest.Combat.Daggers.Prefers(roguePiecesWorn, outfit != null && outfit.Line == RavenNest.Models.ItemLine.Rogue);
+                    int MeleeValue(ReadOnlyInventoryItem x) => WeaponValue(x, prefersDaggers);
+                    var mainBefore = GetEquippedItem(EquipmentSlot.MeleeWeapon);
+                    var meleeWeaponToEquip = inventoryItems
+                        .Where(x => x.Item.Category == (int)ItemCategory.Weapon && (x.Item.Type == (int)ItemType.OneHandedSword || x.Item.Type == (int)ItemType.TwoHandedSword || x.Item.Type == (int)ItemType.TwoHandedAxe || x.Item.Type == (int)ItemType.OneHandedAxe || x.Item.Type == (int)ItemType.TwoHandedSpear)
+                            && (!dualWielding || RavenNest.Models.InventoryItemFlags.CanBeOffHand((RavenNest.Models.ItemType)(int)x.Item.Type)))
+                        .OrderByDescending(MeleeValue)
+                        .ThenBy(x => x.Item.Name, StringComparer.Ordinal)
+                        .ThenBy(x => x.ItemId)
+                        .FirstOrDefault();
+                    if (meleeWeaponToEquip.IsNotNull() && (mainBefore.IsNull() || MeleeValue(meleeWeaponToEquip) > MeleeValue(mainBefore)))
                         EquipItem(meleeWeaponToEquip);
 
                     if (dualWielding)
                     {
                         // the best one-handed weapon left, when it beats the one in the off-hand
                         var held = GetEquippedItem(EquipmentSlot.Shield);
-                        var heldValue = held.IsNotNull() && RavenNest.Models.InventoryItemFlags.IsOffHand(held.Flags) ? GetItemValue(held) : -1;
+                        var heldValue = held.IsNotNull() && RavenNest.Models.InventoryItemFlags.IsOffHand(held.Flags) ? MeleeValue(held) : -1;
                         var offHand = GetUnequippedItems()
                             .Where(x => x.Item != null && RavenNest.Models.InventoryItemFlags.CanBeOffHand((RavenNest.Models.ItemType)(int)x.Item.Type) && CanEquipItem(x.Item, gameData.GetCharacterSkills(character.SkillsId)))
-                            .OrderByDescending(x => GetItemValue(x))
+                            .OrderByDescending(MeleeValue)
+                            .ThenBy(x => x.Item.Name, StringComparer.Ordinal)
+                            .ThenBy(x => x.ItemId)
                             .FirstOrDefault();
-                        if (offHand.IsNotNull() && GetItemValue(offHand) > heldValue)
+                        if (offHand.IsNotNull() && MeleeValue(offHand) > heldValue)
                             EquipOffHand(Get(offHand));
                     }
 
@@ -2084,6 +2100,82 @@ namespace RavenNest.BusinessLogic.Game
         public int GetItemValue(ReadOnlyInventoryItem i, int fits)
         {
             return RavenNest.Models.GearScore.Value(MaterialOf(i), GetItemValue(i), fits);
+        }
+
+        /// <summary>
+        ///     A melee weapon's worth for "equip best": <see cref="GetItemValue(ReadOnlyInventoryItem)"/>, with a dagger
+        ///     counted as the sword of its metal, a little under it, or over it for those who prefer daggers
+        ///     (RavenNest.Combat.Daggers.Score, the game's rule too).
+        /// </summary>
+        private int WeaponValue(ReadOnlyInventoryItem i, bool prefersDaggers)
+        {
+            if (i.IsNull()) return -1;
+            var value = GetItemValue(i);
+            if (!RavenNest.Combat.Daggers.IsDagger(i.ItemId)) return value;
+            var item = i.Item ?? gameData.GetItem(i.ItemId);
+            return item == null ? value : RavenNest.Combat.Daggers.Score(i.ItemId, value, item.WeaponPower, prefersDaggers);
+        }
+
+        /// <summary>How many pieces of the Rogue line are worn (daggers are preferred from RavenNest.Combat.Daggers.RoguePiecesToPrefer).</summary>
+        private int RoguePiecesWorn()
+        {
+            var count = 0;
+            foreach (var worn in GetEquippedItems())
+            {
+                if (RavenNest.Models.ItemLines.IsOf(RavenNest.Models.ItemLine.Rogue, MaterialOf(worn))) count++;
+            }
+            return count;
+        }
+
+        /// <summary>
+        ///     "!equip daggers" (the game's docs/daggers-design.md): the best dagger the character can wield in the main
+        ///     hand and, with Twin Blades, the next one (or a second of the same) in the off-hand; without Twin Blades
+        ///     the shield stays. Picked by RavenNest.Combat.Daggers.Pick, as the game picks for its reply. Nothing else
+        ///     changes. False when there is no dagger to hold or the pick is worn already.
+        /// </summary>
+        public bool EquipDaggers()
+        {
+            lock (mutex)
+            {
+                var character = gameData.GetCharacter(characterId);
+                if (character == null) return false;
+                var skills = gameData.GetCharacterSkills(character.SkillsId);
+                var twinBlades = SkillTreeManager.BuildOf(gameData, characterId).DualWield;
+                var owned = new List<RavenNest.Combat.Daggers.Owned>();
+                foreach (var stack in items)
+                {
+                    if (!RavenNest.Combat.Daggers.IsDagger(stack.ItemId) || stack.Amount <= 0) continue;
+                    var item = gameData.GetItem(stack.ItemId);
+                    if (item == null || !CanEquipItem(item, skills)) continue;
+                    var ro = stack.AsReadOnly(gameData);
+                    owned.Add(new RavenNest.Combat.Daggers.Owned { ItemId = stack.ItemId, Name = item.Name, Score = WeaponValue(ro, true), Amount = (long)stack.Amount });
+                }
+                RavenNest.Combat.Daggers.Pick(owned, twinBlades, out var mainId, out var offId);
+                if (mainId == Guid.Empty) return false;
+
+                var main = GetEquippedItem(EquipmentSlot.MeleeWeapon);
+                var off = GetEquippedItem(EquipmentSlot.Shield);
+                var offIsWeapon = off.IsNotNull() && RavenNest.Models.InventoryItemFlags.IsOffHand(off.Flags);
+                var mainDone = main.IsNotNull() && main.ItemId == mainId;
+                var offDone = offId == Guid.Empty || (offIsWeapon && off.ItemId == offId);
+                if (mainDone && offDone) return false;
+
+                // the off-hand weapon comes off first, so its stack can go to either hand
+                if (offIsWeapon && !offDone) UnequipItem(off);
+                if (!mainDone)
+                {
+                    // (EquipItem takes off the one there)
+                    var toMain = GetUnequippedItem(mainId);
+                    if (toMain.IsNull()) return false;
+                    EquipItem(toMain);
+                }
+                if (offId != Guid.Empty && !offDone)
+                {
+                    var toOff = GetUnequippedItem(offId);
+                    if (toOff.IsNotNull()) EquipOffHand(Get(toOff));
+                }
+                return true;
+            }
         }
 
         private RavenNest.Models.ItemMaterial MaterialOf(ReadOnlyInventoryItem i)

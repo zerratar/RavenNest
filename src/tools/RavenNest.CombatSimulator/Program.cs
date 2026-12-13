@@ -174,6 +174,10 @@ namespace RavenNest.CombatSimulator
                     // what the levels earn and what the trees cost
                     ClassScenarios.Points();
                     return 0;
+                case "daggers":
+                    // daggers (the game's docs/daggers-design.md): every way of holding melee weapons, threat, a synced veteran, crowds
+                    DaggerScenarios.Run(gear, args.Length > 1 && int.TryParse(args[1], out var dr) ? dr : 40);
+                    return 0;
                 case "legendary":
                     // the Legendaries against the best normal item of their type, rank 1 and rank 5 (docs/legendary-design.md)
                     LegendaryScenarios.Run(gear, args.Length > 1 && int.TryParse(args[1], out var lr) ? lr : 200, args.Skip(2).ToArray());

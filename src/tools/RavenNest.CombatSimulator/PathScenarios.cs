@@ -71,6 +71,23 @@ namespace RavenNest.CombatSimulator
             ///     off-hand blow with a swing (RavenNest.Combat.DualWield, as the game does it).
             /// </summary>
             public bool TwinBlades;
+            /// <summary>
+            ///     What is held, in place of the kit the style picks (the daggers' tables, DaggerScenarios): with an
+            ///     off-hand weapon and Twin Blades it is dual wielding. Null: the style's kit, and TwinBlades as above.
+            /// </summary>
+            public Hands Hold;
+            /// <summary>Level sync of the gear: the sheet capped at this level by Tower.CapGear (with the daggers' scale unless <see cref="NoDaggerSync"/>); 0: none.</summary>
+            public int CapAt;
+            public bool NoDaggerSync;
+        }
+
+        /// <summary>The weapons of a fight (DaggerScenarios): the kit (main hand, shield or not, armor) and the off-hand weapon.</summary>
+        public sealed class Hands
+        {
+            public string Name;
+            public Loadout Kit;
+            public ItemData OffHand;
+            public bool MainDagger, OffDagger;
         }
 
         public sealed class Outcome
@@ -346,15 +363,18 @@ namespace RavenNest.CombatSimulator
         {
             var o = new Outcome();
             var Seconds = setup.Seconds;
-            var twin = setup.TwinBlades && setup.Style == AttackStyle.Melee && setup.Build != null && setup.Build.DualWield;
-            var kit = twin ? gear.TwinBlades(Level) : Kit(gear, setup.Style);
+            var hold = setup.Hold;
+            var twin = hold != null
+                ? hold.OffHand != null && setup.Build != null && setup.Build.DualWield
+                : setup.TwinBlades && setup.Style == AttackStyle.Melee && setup.Build != null && setup.Build.DualWield;
+            var kit = hold != null ? hold.Kit : twin ? gear.TwinBlades(Level) : Kit(gear, setup.Style);
             var build = setup.Build;
             var player = Player(kit, setup.Style, build);
             double twinChance = 0, twinShare = 0;
             if (twin)
             {
                 var passives = build.Passives(false, _ => SkillLevel > 0 ? SkillLevel : Level);
-                var offHand = gear.OneHanded(Level);
+                var offHand = hold?.OffHand ?? gear.OneHanded(Level);
                 twinShare = DualWield.Share(passives[GearStat.OffHandShare]);
                 // (another share to try counts for a fighter with all of Off-hand Mastery; below it, in proportion)
                 if (TryTwinShare.HasValue) twinShare = DualWield.BaseShare + (TryTwinShare.Value - DualWield.BaseShare) * (twinShare - DualWield.BaseShare) / (DualWield.MaxShare - DualWield.BaseShare);
@@ -363,6 +383,20 @@ namespace RavenNest.CombatSimulator
                 player.Melee.Power += (int)Math.Round(offHand.WeaponPower * twinShare);
                 player.Melee.Accuracy += (int)Math.Round(offHand.WeaponAim * twinShare);
                 player.AttackSpeed += TryTwinSpeed ?? DualWield.SpeedBonus;
+                // an off-hand dagger: its speed and threat in full beside a main-hand dagger, at the share beside a sword
+                if (hold != null && hold.OffDagger)
+                {
+                    var off = offHand.GearStats();
+                    var counted = Daggers.Pair(hold.MainDagger, true) ? 1 : twinShare;
+                    player.AttackSpeed = Math.Min(CombatMath.MaxAttackSpeed, player.AttackSpeed + off[GearStat.AttackSpeed] * counted);
+                    player.ThreatMultiplier += off[GearStat.Threat] * counted;
+                }
+            }
+            if (setup.CapAt > 0)
+            {
+                player.OffHandShare = twin ? twinShare : 0;
+                player.Daggers = setup.NoDaggerSync || hold == null ? 0 : Daggers.Count(hold.MainDagger, hold.OffDagger && twin);
+                Tower.CapGear(player, setup.CapAt);
             }
             var melee = gear.Melee(Level);
             var baseTaken = player.DamageTakenMultiplier;

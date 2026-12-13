@@ -90,6 +90,12 @@ namespace RavenNest.Combat
         ///     in the off-hand. Level sync caps a dual wielder's weapon numbers lower with it (Tower.CapGear).
         /// </summary>
         public double OffHandShare;
+        /// <summary>
+        ///     Daggers held that count in full (Daggers.Count: the main hand's, and the off-hand's beside it). Level sync
+        ///     caps the weapon part of melee power lower with them (Tower.CapGear, Daggers.SyncScale): a dagger's speed
+        ///     stays when its power is capped.
+        /// </summary>
+        public int Daggers;
 
         /// <summary>The share of a melee blow taken that hurts the attacker back.</summary>
         public double Thorns;

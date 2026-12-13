@@ -707,6 +707,7 @@ namespace RavenNest.BusinessLogic.Data
                 EnsureClassGear(); // before the prices: a piece is worth what it is made of
                 EnsureDarkFortress(); // the same, for the Dreadforged pieces
                 EnsureFabled(); // the honest woodcutter's axes (after it: a price of 1 is theirs, not a vendor's)
+                EnsureDaggers(); // after the class gear (its Leather), before the prices (a dagger is worth its recipe)
                 ApplyVendorPrices();
                 //ConvertUserResources();
 

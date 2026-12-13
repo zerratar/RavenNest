@@ -3391,8 +3391,17 @@ namespace RavenNest.BusinessLogic.Game
             var character = GetCharacter(token, characterId);
             if (character == null) return false;
             var inventory = inventoryProvider.Get(character.Id);
+            // "!equip daggers" (the game's docs/daggers-design.md): the best daggers, nothing else changes
+            if (IsDaggersWord(outfit)) { inventory.EquipDaggers(); return true; }
             inventory.EquipBestItems(RavenNest.Models.GearOutfit.Parse(outfit));
             return true;
+        }
+
+        /// <summary>The word of "!equip daggers" (RavenNest.Combat.Daggers.Word): not an outfit, the best daggers.</summary>
+        public static bool IsDaggersWord(string outfit)
+        {
+            return string.Equals(outfit?.Trim(), RavenNest.Combat.Daggers.Word, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(outfit?.Trim(), "dagger", StringComparison.OrdinalIgnoreCase);
         }
 
         [Obsolete]

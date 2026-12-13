@@ -648,7 +648,12 @@ namespace RavenNest.Blazor.Components
             string what;
             switch (e.Kind)
             {
-                case GearKind.Weapons: what = ItemService.GetTypeName(item); break;
+                case GearKind.Weapons:
+                    what = ItemService.GetTypeName(item);
+                    // a weapon held in the off-hand says so (dual wielding): "Off-hand dagger"
+                    if (e.Stack != null && e.Stack.Equipped && RavenNest.Models.InventoryItemFlags.IsOffHand(e.Stack.Flags))
+                        what = "Off-hand " + what.ToLowerInvariant();
+                    break;
                 case GearKind.Armor:
                     what = e.Slot == EquipmentSlot.Shield ? "Shield" : e.Slot == EquipmentSlot.None ? "Armor" : GearRules.Get(e.Slot)?.Label + " armor";
                     break;

@@ -129,6 +129,40 @@ namespace RavenNest.CombatSimulator
             return loadout;
         }
 
+        /// <summary>The best one-handed sword at a level (the daggers' tables: a dagger follows the sword of its metal).</summary>
+        public ItemData Sword(int level) => items.Where(x => x.Type == 2 && x.Name.EndsWith(" Sword") && x.RequiredAttackLevel <= level)
+            .OrderByDescending(x => x.WeaponPower * 2 + x.WeaponAim).ThenByDescending(x => x.Level).FirstOrDefault();
+
+        /// <summary>The best weapon of both hands (a two-handed sword, axe or spear) at a level.</summary>
+        public ItemData TwoHanded(int level) => items.Where(x => (x.Type == 1 || x.Type == 3 || x.Type == 7) && x.RequiredAttackLevel <= level)
+            .OrderByDescending(x => x.WeaponPower * 2 + x.WeaponAim).ThenByDescending(x => x.Level).FirstOrDefault();
+
+        /// <summary>The shield and the armor of the melee kit at a level, without its weapon.</summary>
+        public List<ItemData> MeleeArmor(int level, bool shield) => Melee(level).Items
+            .Where(x => !MeleeWeapons.Contains(x.Type) && (shield || x.Type != Shield)).ToList();
+
+        /// <summary>
+        ///     The dagger of a sword's metal, as the server makes it (GameData.Daggers, RavenNest.Combat.Daggers): the
+        ///     sword's aim and required Attack, its power at the dagger's share, its element, more speed, less threat.
+        /// </summary>
+        public static ItemData Dagger(ItemData sword)
+        {
+            if (sword == null) return null;
+            var metal = sword.Name.Substring(0, sword.Name.Length - " Sword".Length);
+            var elder = metal.StartsWith("Elder ");
+            var power = Daggers.Power(sword.WeaponPower, elder);
+            var stats = sword.GearStats();
+            if (stats[GearStat.MeleePower] != 0) stats[GearStat.MeleePower] = power;
+            var extra = Combat.GearStats.Parse(Daggers.ExtraStats(sword.Stats));
+            stats[GearStat.AttackSpeed] = extra[GearStat.AttackSpeed];
+            stats[GearStat.Threat] = extra[GearStat.Threat];
+            return new ItemData
+            {
+                Name = metal + " Dagger", Level = sword.Level, Type = 2, WeaponAim = sword.WeaponAim, WeaponPower = power,
+                RequiredAttackLevel = sword.RequiredAttackLevel, Stats = stats.ToString(),
+            };
+        }
+
         /// <summary>The best one-handed melee weapon (a sword or an axe) at a level.</summary>
         public ItemData OneHanded(int level) => items.Where(x => (x.Type == 2 || x.Type == 4) && x.RequiredAttackLevel <= level)
             .OrderByDescending(x => x.WeaponPower * 2 + x.WeaponAim).ThenByDescending(x => x.Level).FirstOrDefault();

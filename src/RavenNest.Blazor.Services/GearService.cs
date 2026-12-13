@@ -839,6 +839,20 @@ namespace RavenNest.Blazor.Services
             var build = string.IsNullOrEmpty(skillBuild) ? null : SkillBuild.Parse(skillBuild);
             var offHandShare = DualWield.Share(build != null ? build.Passives(false)[GearStat.OffHandShare] : 0);
             var dualWielding = false;
+            // daggers (the game's docs/daggers-design.md): an off-hand dagger's speed and threat count in full only
+            // beside a dagger in the main hand (the pair rule, Daggers; the game's PlayerController does the same)
+            var mainHandDagger = false;
+            var offHandDagger = false;
+            if (style == AttackStyle.Melee)
+            {
+                foreach (var worn in (player.InventoryItems ?? Array.Empty<InventoryItem>()).Where(x => x.Equipped))
+                {
+                    if (!Daggers.IsDagger(worn.ItemId)) continue;
+                    if (InventoryItemFlags.IsOffHand(worn.Flags)) offHandDagger = true;
+                    else mainHandDagger = true;
+                }
+            }
+            var daggerPair = Daggers.Pair(mainHandDagger, offHandDagger);
 
             foreach (var worn in (player.InventoryItems ?? Array.Empty<InventoryItem>()).Where(x => x.Equipped))
             {
@@ -913,6 +927,7 @@ namespace RavenNest.Blazor.Services
                     weaponExtras ??= new GearStats[4];
                     (weaponExtras[(int)gearStyle.Value] ??= new GearStats()).Add(gear, held);
                     if (gems != null && held != 1.0) weaponExtras[(int)gearStyle.Value].Add(gems);
+                    if (offHand && daggerPair && Daggers.IsDagger(item.Id)) Daggers.AddPairInFull(weaponExtras[(int)gearStyle.Value], gear, held, true);
                 }
                 else
                 {
@@ -953,6 +968,7 @@ namespace RavenNest.Blazor.Services
             sheet.Melee.AimLevel = Level("ATTACK");
             sheet.Melee.Power = meleePower;
             sheet.Melee.Accuracy = meleeAim;
+            sheet.Daggers = Daggers.Count(mainHandDagger, offHandDagger && dualWielding);
             sheet.Ranged.DamageLevel = Level("RANGED");
             sheet.Ranged.AimLevel = Level("RANGED");
             sheet.Ranged.Power = rangedPower;
@@ -1042,7 +1058,11 @@ namespace RavenNest.Blazor.Services
             if (sheet.ArmorPenetration > 0) offense.Add(new GearStatRow(GearStats.Label(GearStat.ArmorPenetration), Percent(sheet.ArmorPenetration)));
             if (sheet.BossDamage > 0) offense.Add(new GearStatRow(GearStats.Label(GearStat.BossDamage), SignedPercent(sheet.BossDamage), true));
             if (sheet.ExecuteDamage > 0) offense.Add(new GearStatRow(GearStats.Label(GearStat.ExecuteDamage), SignedPercent(sheet.ExecuteDamage), true));
-            if (sheet.ThreatMultiplier != 1) offense.Add(new GearStatRow(GearStats.Label(GearStat.Threat), SignedPercent(sheet.ThreatMultiplier - 1)));
+            // threat as enemies count it: never under half (CombatMath.MinThreatMultiplier)
+            var threat = Math.Max(CombatMath.MinThreatMultiplier, sheet.ThreatMultiplier);
+            if (threat != 1) offense.Add(new GearStatRow(GearStats.Label(GearStat.Threat), SignedPercent(threat - 1)));
+            // daggers that count in full (an off-hand one beside a sword counts at its share)
+            if (Style == AttackStyle.Melee && sheet.Daggers > 0) offense.Add(new GearStatRow("Daggers", sheet.Daggers >= 2 ? "A pair" : "One"));
             groups.Add(("Offense: " + StyleName, offense));
 
             var elements = new List<GearStatRow>();

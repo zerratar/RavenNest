@@ -402,6 +402,8 @@ namespace RavenNest.Blazor.Services
 
         public string GetTypeName(RavenNest.Models.Item item)
         {
+            // a dagger is a one-handed sword in the item list (the game's docs/daggers-design.md)
+            if (RavenNest.Combat.Daggers.IsDagger(item.Id)) return "Dagger";
             var str = item.Type.ToString();
             var start = Char.ToUpper(str[0]);
             var process = str[1..];
