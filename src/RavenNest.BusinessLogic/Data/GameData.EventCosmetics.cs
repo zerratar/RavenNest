@@ -62,7 +62,7 @@ namespace RavenNest.BusinessLogic.Data
                 "Workshop green, with room in the pockets for tools and candy." + LookNote),
             Look("748a3fab-8328-4fd5-9d35-1c4475089b17", "Elf Leggings", ItemType.Leggings, ItemMaterial.Elfin, "6", HeadMask.None, 20,
                 "Striped where it counts." + LookNote),
-            Look("9d4f86f8-7b88-49bd-af76-f22a49be3192", "Elf Shoes", ItemType.Boots, ItemMaterial.Elfin, "3", HeadMask.None, 15,
+            Look("9d4f86f8-7b88-49bd-af76-f22a49be3192", "Elf Shoes", ItemType.Boots, ItemMaterial.Elfin, "4", HeadMask.None, 15,
                 "Curled at the toes. Nobody knows why." + LookNote),
 
             PrefabLook("72d7cc46-32b9-4e76-9c80-64796a6657e2", "Candy Cane", ItemType.OneHandedSword, "Character/Weapons/Festive/Candy Cane", 20,
