@@ -562,6 +562,10 @@ namespace RavenNest.Blazor.Components
                     return list.OrderBy(x => x.Name).ToList();
                 case "rarity":
                     return list.OrderByDescending(x => x.Rarity).ThenByDescending(x => x.Classic).ThenBy(x => x.Name).ToList();
+                case "line":
+                    return list.OrderBy(x => LineOf(x)).ThenBy(x => SlotOrder(x)).ThenByDescending(x => x.Item?.Level ?? 0).ThenBy(x => x.Name).ToList();
+                case "tier":
+                    return list.OrderByDescending(x => x.Item?.Level ?? 0).ThenBy(x => LineOf(x)).ThenBy(x => SlotOrder(x)).ThenBy(x => x.Name).ToList();
                 default:
                     return list
                         .OrderBy(x => Array.FindIndex(GearRules.All, s => s.Slot == x.Slot))
@@ -572,6 +576,10 @@ namespace RavenNest.Blazor.Components
                         .ToList();
             }
         }
+
+        private static int SlotOrder(Entry x) => x.Slot == EquipmentSlot.None ? int.MaxValue : Array.FindIndex(GearRules.All, s => s.Slot == x.Slot);
+
+        private static int LineOf(Entry x) => x.Item != null && x.Slot != EquipmentSlot.None ? (int)ItemLines.Of(x.Item.Material) : int.MaxValue;
 
         private int WearKindCount(GearKind kind) => entries.Count(x => x.Slot != EquipmentSlot.None && !x.Stack.Equipped && (kind == GearKind.All || x.Kind == kind));
 
@@ -619,6 +627,24 @@ namespace RavenNest.Blazor.Components
                     break;
                 case "kind":
                     list = list.OrderBy(x => x.Kind).ThenBy(x => x.Group).ThenByDescending(x => x.Rarity).ThenBy(x => x.Name);
+                    break;
+                // the tiers of one armor line next to each other: Plate, then the class lines, each by slot, best tier
+                // first (Antol on Discord, 2026-12-13); what is not gear comes after
+                case "line":
+                    list = list.OrderByDescending(x => x.Slot != EquipmentSlot.None)
+                        .ThenBy(x => LineOf(x))
+                        .ThenBy(x => SlotOrder(x))
+                        .ThenByDescending(x => x.Item?.Level ?? 0)
+                        .ThenBy(x => x.Kind)
+                        .ThenBy(x => x.Name);
+                    break;
+                case "tier":
+                    list = list.OrderByDescending(x => x.Slot != EquipmentSlot.None)
+                        .ThenByDescending(x => x.Item?.Level ?? 0)
+                        .ThenBy(x => LineOf(x))
+                        .ThenBy(x => SlotOrder(x))
+                        .ThenBy(x => x.Kind)
+                        .ThenBy(x => x.Name);
                     break;
                 default:
                     // what is worn, then gear by how good it is, then everything else by rarity
