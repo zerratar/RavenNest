@@ -283,6 +283,46 @@ On the website: you can put a one-handed sword or axe in your off-hand from the 
 "
                 }
             },
+            // v0.9.8.4a, festival looks and pets, daggers, the tower boss rush, stacking; written before the release.
+            new ReleaseNewsPost
+            {
+                Id = new Guid("8c41d7a2-5e3b-4f19-a6d0-098a0f1d2e05"),
+                Version = new Version(0, 9, 8, 4),
+                Post = new Announcement
+                {
+                    Title = "Ravenfall 0.9.8.4: festival looks, daggers and a tower boss rush",
+                    Summary = "Santa and Elf looks, Christmas weapon looks, two festival pets and the old Santa pets back in the shop, more Christmas Tokens, daggers, a tower boss rush, and potions and scrolls that stack.",
+                    Author = "Zerratar",
+                    Kind = AnnouncementKind.Update,
+                    Body = @"More for the winter festival, daggers, a tower boss rush, and potions that stack.
+
+## The festival shop
+
+- **Santa and Elf looks.** The Christmas Token shop sells the Santa Coat, Trousers, Mittens and Boots (and the Santa Hat), and the Elf Hat, Tunic, Leggings and Shoes. Christmas weapon looks too: the **Candy Cane**, **Candy Cane Staff**, **Wreath Shield**, **Holly Bow** and **Icicle Greatsword**. Sold only during the festival, to January 6.
+- **Looks go over your gear.** `!skin` lists yours, `!skin santa coat` puts one on (or `!equip santa coat`), `!skin off chest` takes it off. A look has no stats and stays on when you upgrade the gear under it.
+- **Two festival pets**: the **Gingerbread Man**, an Epic healer that grows into a Knight and a King (80 tokens), and the **Frostwing**, a Legendary ice dragon whose breath slows its target (120 tokens). Epic and Legendary pets are a little stronger than others of their level.
+- **The old Christmas pets are back**: the Santa Raven, Black and Magic Santa Raven, and the Red, Green and Purple Santa Metalon.
+- **More Christmas Tokens**: one for each day's festival quest, a pouch of 10 for the sleigh chain (once per account, also if you finished it before), and better drops: 8% in dungeons and 5% in raids.
+- The new **Winter festival** page has the dates, how to earn tokens and the whole shop.
+
+## New
+
+- **Daggers**, one for every sword metal, crafted from 2 bars and 1 Leather. They are 7.5% faster than their sword with 10% less threat, and a pair of daggers deals about what a pair of swords does in more, smaller hits, without pulling the boss off the tank. `!equip daggers` puts on your best pair, and Rogue gear lowers threat further.
+- **Tower boss rush.** `!tower rush` fights the stream's beaten tower bosses one after another: `!tower rush 4` for floor 4, `!tower rush 3-1 4-10` for a range, `!tower rush all` for every one. The streamer or a moderator starts it, viewers vote for it.
+- **The tower climbs on by itself**: a part's boss is called two minutes after its goals are done when enough of the group is there, and the group climbs on from the tower town a few minutes after a clear. `!tower wait` buys time.
+- **Potions, food and ferry scrolls stack** up to two hours, each extra one adding 75% of its time. A weaker one never replaces a stronger buff by accident: use it twice to swap.
+- **`!auto use`** for everyone: `!auto use strength potion` keeps one going, `!auto use raid scroll 10` reads scrolls one after another. `!raid start 50` and `!dungeon start 50` queue scrolls too.
+
+## Fixes
+
+- The query engine no longer freezes the game during tower boss fights.
+- Tower towns train your normal skill again, and a boss vote on a beaten part calls that part's boss.
+- Break bosses and their horde attack again, big bosses no longer circle their target, and sailors no longer end up at sea after the tower.
+- `!ferry boost` no longer resets a boost that is running, and the ferry boost survives a restart.
+- The tavern keeps its Christmas look until January 6.
+"
+                }
+            },
         };
     }
 
