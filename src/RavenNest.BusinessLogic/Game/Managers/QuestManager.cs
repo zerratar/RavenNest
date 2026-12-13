@@ -737,6 +737,9 @@ namespace RavenNest.BusinessLogic.Game
             // eggs the character has already, soulbound like the other chain rewards
             if (definition?.RewardItem != null && !GiveEgg(character, definition.RewardItem)) GiveOnce(character, definition.RewardItem, quest.Key);
             if (definition?.RewardItems != null) foreach (var reward in definition.RewardItems) GiveOnce(character, reward, quest.Key);
+            // a festival chain pays a pouch of its event's tokens, once an account (SeasonalTokens.ForChain)
+            if (definition != null && SeasonalTokens.ForChain(definition.Key) > 0 && FinishedOnAccount(character, definition.Key) == 1)
+                GiveTokens(character, definition.Event, SeasonalTokens.ForChain(definition.Key));
             Reward(character, quest, done, decor);
             QuestTracker.Achievements?.Set(character, "storyteller",
                 gameData.GetCharacterQuests(character.Id).Count(q => q.Kind == Chain && q.State == Done));
@@ -829,9 +832,69 @@ namespace RavenNest.BusinessLogic.Game
         ///     once the account holds one per finished chain (<see cref="GiveOnce"/>), or if the account sold that item
         ///     to the vendor since the backup, so a restart cannot give a second one.
         /// </summary>
+        /// <summary>The event a seasonal quest belongs to, by its template ("christmas_wood": christmas).</summary>
+        private static string EventOf(CharacterQuest quest) => Catalog.FirstOrDefault(t => t.Key == quest.Key)?.Event;
+
+        private RavenNest.DataModels.Item TokenOf(string ev)
+        {
+            var known = gameData.GetKnownItems();
+            return ev == "christmas" ? known.ChristmasToken : ev == "halloween" ? known.HalloweenToken : null;
+        }
+
+        private string TokenName(string ev) => TokenOf(ev)?.Name;
+
+        private void GiveTokens(Character character, string ev, int amount)
+        {
+            try
+            {
+                var token = TokenOf(ev);
+                if (token == null || amount <= 0) return;
+                inventoryProvider.Get(character.Id)?.AddItem(token.Id, amount);
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Could not give " + character.Name + " seasonal tokens: " + exc.Message);
+            }
+        }
+
+        private int FinishedOnAccount(Character character, string chainKey) =>
+            gameData.GetCharactersByUserId(character.UserId).Count(c => gameData.GetCharacterQuests(c.Id).Any(q => q.Kind == Chain && q.State == Done && q.Key == chainKey));
+
+        /// <summary>
+        /// Once (a server setting marks it): accounts that finished a festival chain before it paid tokens get its pouch,
+        /// on the character that finished it first (2026-12-13, the sleigh chain's 10 Christmas Tokens).
+        /// </summary>
+        public void GiveEarlierChainTokens()
+        {
+            const string marker = "grant:chain-tokens:sleigh:2026";
+            var setting = gameData.GetOrCreateServerSettings(marker);
+            if (setting.Value == "done") return;
+            var given = 0;
+            try
+            {
+                var amount = SeasonalTokens.ForChain("sleigh");
+                var firsts = gameData.GetCharacters(c => gameData.GetCharacterQuests(c.Id).Any(q => q.Kind == Chain && q.State == Done && q.Key == "sleigh"))
+                    .GroupBy(c => c.UserId)
+                    .Select(g => g.OrderBy(c => gameData.GetCharacterQuests(c.Id).First(q => q.Kind == Chain && q.State == Done && q.Key == "sleigh").Completed).First())
+                    .ToList();
+                foreach (var character in firsts)
+                {
+                    GiveTokens(character, "christmas", amount);
+                    given++;
+                }
+                setting.Value = "done";
+                logger.LogWarning("Gave the sleigh chain's " + amount + " Christmas Tokens to " + given + " accounts that finished it earlier.");
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Could not give the earlier sleigh chain tokens (" + given + " given): " + exc);
+                if (given > 0) setting.Value = "done"; // never twice
+            }
+        }
+
         public void GiveMissedChainRewards()
         {
-            if (DateTime.UtcNow >= new DateTime(2026, 12, 12, 0, 0, 0, DateTimeKind.Utc)) return;
+            if (DateTime.UtcNow >= new DateTime(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc)) return; // moved from Dec 12: not deployed by then
             var since = new DateTime(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
             foreach (var (name, index, chain, items) in MissedChainRewards)
             {
@@ -913,6 +976,9 @@ namespace RavenNest.BusinessLogic.Game
 
             var resources = gameData.GetResources(character);
             if (resources != null) resources.Coins += (long)(quest.RewardCoins * bonus);
+
+            // a seasonal quest pays its event's token too (2026-12-13), said with the reward (InfoWith)
+            if (quest.Kind == Seasonal) GiveTokens(character, EventOf(quest), SeasonalTokens.PerSeasonalQuest);
 
             // a reward skill at the highest level gains nothing more: its experience comes as books of the skill's
             // category (ExperienceBooks), read for another skill of it. Info names them and leaves the experience out,
@@ -1177,6 +1243,17 @@ namespace RavenNest.BusinessLogic.Game
                 info.RewardTitle = q.Key;
                 info.RewardDecor = DecorOf(q.Key);
                 if (definition?.RewardText != null) info.RewardItem = definition.RewardText;
+                var pouch = definition != null ? SeasonalTokens.ForChain(definition.Key) : 0;
+                if (pouch > 0 && TokenName(definition.Event) != null)
+                {
+                    var text = "pouch of " + pouch + " " + TokenName(definition.Event) + "s";
+                    info.RewardItem = string.IsNullOrEmpty(info.RewardItem) ? text : info.RewardItem + " and a " + text;
+                }
+            }
+            else if (q.Kind == Seasonal && TokenName(EventOf(q)) != null)
+            {
+                var text = TokenName(EventOf(q));
+                info.RewardItem = string.IsNullOrEmpty(info.RewardItem) ? text : info.RewardItem + " and a " + text;
             }
 
             // the reward skill is at the highest level: books in place of the experience (Reward gives them). The game

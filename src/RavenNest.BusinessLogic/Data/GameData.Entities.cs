@@ -879,6 +879,14 @@ namespace RavenNest.BusinessLogic.Data
             EnsureRedeemable(p.SantaRaccoon, typedItems.ChristmasToken, 20);
             EnsureRedeemable(p.MagicRaccoon, typedItems.ChristmasToken, 30);
 
+            // the old Christmas pets nobody could get any more, back in the shop (2026-12-13)
+            EnsureRedeemable(p.SantaRaven, typedItems.ChristmasToken, 30);
+            EnsureRedeemable(p.BlackSantaRaven, typedItems.ChristmasToken, 40);
+            EnsureRedeemable(p.MagicSantaRaven, typedItems.ChristmasToken, 40);
+            EnsureRedeemable(p.RedSantaMetalon, typedItems.ChristmasToken, 35);
+            EnsureRedeemable(p.GreenSantaMetalon, typedItems.ChristmasToken, 35);
+            EnsureRedeemable(p.PurpleSantaMetalon, typedItems.ChristmasToken, 35);
+
             EnsureRedeemable(typedItems.BlackSantaHat, typedItems.ChristmasToken, 50);
             EnsureRedeemable(typedItems.Snowball, typedItems.ChristmasToken, 1, amount: 10); // ten for a token
         }
