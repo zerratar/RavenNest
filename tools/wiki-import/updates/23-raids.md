@@ -1,7 +1,7 @@
 ---
 title: Raids
-date: 2026-12-02T16:03:00Z
-summary: Brought up to v0.9.8: raids are breaks (a gate's guardian and horde out on an island, havoc on everyone there, stages every five minutes, a second island after ten, gone after twenty, calm while the whole stream climbs, rewards like a gate of its rank, the Gate breaks setting for classic raids); auto join priced by combat level from the game's data; camera in the tower
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: !raid start 50 and !auto use raid scroll queue scrolls. Before that, v0.9.8: raids are breaks (a gate's guardian and horde out on an island, havoc on everyone there, stages every five minutes, a second island after ten, gone after twenty, calm while the whole stream climbs, rewards like a gate of its rank, the Gate breaks setting for classic raids); auto join priced by combat level from the game's data; camera in the tower
 categories: Ravenfall
 aliases: Breaks; Break
 ---
@@ -53,6 +53,10 @@ Settings > Game > World > **Gate breaks** turns breaks off. Raids are then the c
 `!raid start`
 `!use raid scroll`
 :   Uses a Raid Scroll and starts a new raid for players to join. The player starting the raid joins it by themselves.
+
+`!raid start <count>`
+`!auto use raid scroll [count]`
+:   Puts up to 50 Raid Scrolls on auto use: one is used whenever nothing else is running, for example `!raid start 50`. `!auto use stop` ends it. See [[Commands#Auto use|Auto use]].
 
 `!raid stop`
 :   Ends the raid and returns everyone to their [islands](/wiki/Islands). Only the streamer and channel moderators can do so.

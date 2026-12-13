@@ -1,7 +1,7 @@
 ---
 title: Cooking
-date: 2026-12-02T16:24:00Z
-summary: Brought up to v0.9.8: recipes that make more than one at a time (Golden Leaf, Raw Chicken Leg) now do, with their recipes from the game's data; gates in place of dungeons
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: food buffs stack (75% of their time per extra dish, up to two hours) and !auto use. Before that, v0.9.8: recipes that make more than one at a time (Golden Leaf, Raw Chicken Leg) now do, with their recipes from the game's data; gates in place of dungeons
 categories: Items, Skills
 ---
 `!train cooking`
@@ -119,6 +119,11 @@ All food items recover some Health Points. Some consumable items give temporary 
 `!status`
 `!effects`
 :   Displays the current status effects on your character and how long they last.
+
+`!auto use <dish> [count]`
+:   Eats the next one each time the last one's effect runs out, up to 50. `!auto use stop` ends it. See [[Commands#Auto use|Auto use]].
+
+Food buffs stack: eat the same dish while its effect runs and 75% of its time is added, up to two hours. A weaker dish does not replace a stronger buff that runs (it still heals); eat it again within 30 seconds to swap to it anyway.
 
 | Level Req | Dish | Effect | Duration [minutes + seconds] |
 |---|---|---|---|

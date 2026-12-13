@@ -1,7 +1,7 @@
 ---
 title: Other skills
-date: 2026-12-02T13:31:00Z
-summary: Brought up to v0.9.7: Slayer from tower bosses, Slayer drop gates and the Hunter tree; Sailing to the tower and the banana island, own boats, trade skill points; Taming; the Rookery clan skill
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: ferry boosts stack up to two hours. Before that, v0.9.7: Slayer from tower bosses, Slayer drop gates and the Hunter tree; Sailing to the tower and the banana island, own boats, trade skill points; Taming; the Rookery clan skill
 categories: Skills
 ---
 Most skills can be directly trained by the player by typing `!train <skill name>` into chat once their character has joined a server. The skills on this page are trained in other ways.
@@ -39,7 +39,7 @@ You can train sailing by sailing between [Islands](/wiki/Islands), or by sailing
 
 `!ferry boost`
 `!use ferry scroll`
-:   Consumes a ferry scroll and increases the boat speed by 5x for 15 minutes.
+:   Consumes a ferry scroll and increases the boat speed by 5x for 15 minutes. Another scroll while the boost runs adds 75% of that time (about 11 minutes), up to two hours, and the boost lasts through a game restart. `!auto use ferry scroll` reads the next one each time the boost runs out.
 
 You can also build a boat of your own and sail it with your friends aboard; captains earn Sailing experience. See [[Boats]].
 

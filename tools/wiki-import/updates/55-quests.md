@@ -1,7 +1,7 @@
 ---
 title: Quests
-date: 2026-12-05T18:00:00Z
-summary: Brought up to v0.9.8.3a: the winter festival chain The sleigh that fell (the Reindeer Calf, the Sleigh Mender, the Mended sleigh). Before that, v0.9.8: The honest woodcutter (the Golden and Silver Axes), Strange doors (a Tower Boss Scroll), the town stories of Lingerwick, Bellowsend and Mistwillow, the stream quest for two tower bosses, gates and breaks in quests, yes and no answers, the setting that turns the bot's achievement messages off
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: each day's seasonal quest gives a holiday token, and The sleigh that fell a pouch of 10 Christmas Tokens once per account. v0.9.8.3a: the winter festival chain The sleigh that fell (the Reindeer Calf, the Sleigh Mender, the Mended sleigh). Before that, v0.9.8: The honest woodcutter (the Golden and Silver Axes), Strange doors (a Tower Boss Scroll), the town stories of Lingerwick, Bellowsend and Mistwillow, the stream quest for two tower bosses, gates and breaks in quests, yes and no answers, the setting that turns the bot's achievement messages off
 categories: Ravenfall
 aliases: Quest; Quest chains; Daily quests; Achievements; Titles
 ---
@@ -83,7 +83,7 @@ Finishing a daily on days in a row builds a streak: **10% more coins and experie
 
 ### Seasonal quests
 
-During the holiday events there is also one seasonal quest a day, outside the three daily slots: Halloween (October 15 to November 5) and Christmas, the [[Winter festival]] (December 1 to January 6). It pays about one and a half dailies. See [[Seasonal Tokens]] for the other holiday events.
+During the holiday events there is also one seasonal quest a day, outside the three daily slots: Halloween (October 15 to November 5) and Christmas, the [[Winter festival]] (December 1 to January 6). It pays about one and a half dailies, and a token of its event (a Halloween or Christmas Token). See [[Seasonal Tokens]] for the other holiday events.
 
 ## Quest chains
 
@@ -145,7 +145,7 @@ The [[Winter festival]]'s chain, open from December 1 to January 6 (UTC). A stor
 5. Get the presents back from the thieves in tiny hats (defeat 50 enemies, any kind).
 6. Bring it all home to the village on Home.
 
-It pays like the other chains (coins, Woodcutting experience and a Tome of Forgetting), and gives the **Reindeer Calf**, a pet whose red nose glows (see [[Pets]]), the title **the Sleigh Mender** and the **Mended sleigh**, a decor piece for the [[Village]] where you finish it.
+It pays like the other chains (coins, Woodcutting experience and a Tome of Forgetting), a pouch of 10 Christmas Tokens (once per account; if you finished it before v0.9.8.4a, you got yours when the server updated), and gives the **Reindeer Calf**, a pet whose red nose glows (see [[Pets]]), the title **the Sleigh Mender** and the **Mended sleigh**, a decor piece for the [[Village]] where you finish it.
 
 ### Chains in the tower's towns
 

@@ -1,7 +1,7 @@
 ---
 title: Armor
-date: 2026-12-02T16:08:00Z
-summary: Brought up to v0.9.8: the Spiked Bulwark from level 666 (from the game's data) and its bond, Elder Black from the higher-rank gates instead of heroic dungeons, class gear from gates and the off-hand weapon in the shield slot
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: the Rogue leathers lower threat (1% to 8%) and make equip best pick daggers. Before that, v0.9.8: the Spiked Bulwark from level 666 (from the game's data) and its bond, Elder Black from the higher-rank gates instead of heroic dungeons, class gear from gates and the off-hand weapon in the shield slot
 categories: Equipment
 ---
 **Armor** is equipment that takes a share off every blow you take. The more armor you wear, the bigger the share, though it never takes all of it, and half that share comes off element damage. Every point of armor on your helmet, chest, gloves, boots, leggings and shield also adds 0.8 health. Each item requires a certain level of [Defense](/wiki/Combat_skills#defense) to equip.
@@ -356,18 +356,18 @@ For those who train Defense and stand in front: the armor of plate, with more he
 
 ### Rogue leathers
 
-For those who train Attack and strike first: less armor than plate, but more critical hits, attack speed, melee power and evasion. Needs the tier's level in Attack. Made from Leather (4 for the tunic, 3 for the breeches, 2 for the others, times the tier) and one bar.
+For those who train Attack and strike first: less armor than plate, but more critical hits, attack speed, melee power and evasion, and less threat. Needs the tier's level in Attack. With three Rogue pieces on, `!equip all` picks [daggers](/wiki/Weapons#daggers) over swords. Made from Leather (4 for the tunic, 3 for the breeches, 2 for the others, times the tier) and one bar.
 
 | Tier | Level | Pieces | A full set of five gives |
 |---|---|---|---|
-| 1 | 1 | Cutpurse: Hood or Mask; Tunic, Breeches, Gloves, Boots | Crit chance 1%, Attack speed 1%, Melee power 1%, Evasion +1 |
-| 2 | 30 | Footpad: Hood or Mask; Tunic, Breeches, Gloves, Boots | Crit chance 1.5%, Attack speed 2%, Melee power 2%, Evasion +2 |
-| 3 | 70 | Prowler: Hood or Mask; Tunic, Breeches, Gloves, Boots | Evasion +7, Crit chance 2.5%, Attack speed 3%, Melee power 3% |
-| 4 | 120 | Shadowblade: Hood or Mask; Tunic, Breeches, Gloves, Boots | Evasion +14, Crit chance 3%, Attack speed 4%, Melee power 4% |
-| 5 | 200 | Nightstalker: Hood or Mask; Tunic, Breeches, Gloves, Boots | Evasion +32, Crit chance 4%, Attack speed 5%, Melee power 5% |
-| 6 | 400 | Assassin: Hood or Mask; Tunic, Breeches, Gloves, Boots | Evasion +72, Crit chance 4.5%, Attack speed 6%, Melee power 6% |
-| 7 | 650 | Wraithwalker: Hood or Mask; Tunic, Breeches, Gloves, Boots | Evasion +143, Crit chance 5.5%, Attack speed 7%, Melee power 7% |
-| 8 | 900 | Nightfall: Hood or Mask; Tunic, Breeches, Gloves, Boots | Evasion +216, Crit chance 6%, Attack speed 8%, Melee power 8% |
+| 1 | 1 | Cutpurse: Hood or Mask; Tunic, Breeches, Gloves, Boots | Crit chance 1%, Attack speed 1%, Melee power 1%, Evasion +1, Threat -1% |
+| 2 | 30 | Footpad: Hood or Mask; Tunic, Breeches, Gloves, Boots | Crit chance 1.5%, Attack speed 2%, Melee power 2%, Evasion +2, Threat -2% |
+| 3 | 70 | Prowler: Hood or Mask; Tunic, Breeches, Gloves, Boots | Evasion +7, Crit chance 2.5%, Attack speed 3%, Melee power 3%, Threat -3% |
+| 4 | 120 | Shadowblade: Hood or Mask; Tunic, Breeches, Gloves, Boots | Evasion +14, Crit chance 3%, Attack speed 4%, Melee power 4%, Threat -4% |
+| 5 | 200 | Nightstalker: Hood or Mask; Tunic, Breeches, Gloves, Boots | Evasion +32, Crit chance 4%, Attack speed 5%, Melee power 5%, Threat -5% |
+| 6 | 400 | Assassin: Hood or Mask; Tunic, Breeches, Gloves, Boots | Evasion +72, Crit chance 4.5%, Attack speed 6%, Melee power 6%, Threat -6% |
+| 7 | 650 | Wraithwalker: Hood or Mask; Tunic, Breeches, Gloves, Boots | Evasion +143, Crit chance 5.5%, Attack speed 7%, Melee power 7%, Threat -7% |
+| 8 | 900 | Nightfall: Hood or Mask; Tunic, Breeches, Gloves, Boots | Evasion +216, Crit chance 6%, Attack speed 8%, Melee power 8%, Threat -8% |
 
 {{items:type=armor,hat,mask,headcovering|material=cutpurse,footpad,prowler,shadowblade,nightstalker,assassin,wraithwalker,nightfall}}
 

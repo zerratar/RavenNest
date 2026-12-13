@@ -1,7 +1,7 @@
 ---
 title: Pets
-date: 2026-12-05T18:00:00Z
-summary: Brought up to v0.9.8.3a: the Reindeer Calf from the winter festival's quest chain; Christmas Tokens drop to January 6. Before that, v0.9.7: every cosmetic pet with its picture (Fox, the Halloween and Christmas token pets with their costs, the Monkey Pet), where they come from, how they follow you, and a short section on battle pets
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: the Gingerbread Man (Epic) and the Frostwing (Legendary), sold during the winter festival; the Santa Ravens and Santa Metalons back in the shop at new prices. v0.9.8.3a: the Reindeer Calf from the winter festival's quest chain; Christmas Tokens drop to January 6. Before that, v0.9.7: every cosmetic pet with its picture (Fox, the Halloween and Christmas token pets with their costs, the Monkey Pet), where they come from, how they follow you, and a short section on battle pets
 categories: Items
 aliases: Pet; Cosmetic pets
 ---
@@ -100,20 +100,29 @@ Redeemed with Halloween Tokens, which drop in raids and dungeons in October. See
 
 ## Christmas Pets
 
-Redeemed with Christmas Tokens, which drop in raids and dungeons during the [[Winter festival]], December 1 to January 6. See [Seasonal Tokens](/wiki/Seasonal_Tokens).
+Redeemed with Christmas Tokens, which drop in raids and dungeons during the [[Winter festival]], December 1 to January 6. See [Seasonal Tokens](/wiki/Seasonal_Tokens). The Santa Ravens and the Santa Metalons could not be had for a while; since v0.9.8.4a they are back in the shop.
 
 | Picture | Name | Christmas Tokens |
 |---|---|---|
-| ![Green Santa Metalon](/imgs/items/green-santa-metalon.png) | Green Santa Metalon | 5 |
-| ![Purple Santa Metalon](/imgs/items/purple-santa-metalon.png) | Purple Santa Metalon | 10 |
-| ![Red Santa Metalon](/imgs/items/red-santa-metalon.png) | Red Santa Metalon | 15 |
 | ![Santa Octopus](/imgs/items/santa-octopus.png) | Santa Octopus | 20 |
 | ![Santa Raccoon](/imgs/items/santa-raccoon.png) | Santa Raccoon | 20 |
-| ![Santa Raven](/imgs/items/santa-raven.png) | Santa Raven | 20 |
 | ![White Cat](/imgs/items/white-cat.png) | White Cat | 20 |
-| ![Black Santa Raven](/imgs/items/black-santa-raven.png) | Black Santa Raven | 25 |
 | ![Magic Raccoon](/imgs/items/magic-raccoon.png) | Magic Raccoon | 30 |
-| ![Magic Santa Raven](/imgs/items/magic-santa-raven.png) | Magic Santa Raven | 30 |
+| ![Santa Raven](/imgs/items/santa-raven.png) | Santa Raven | 30 |
+| ![Green Santa Metalon](/imgs/items/green-santa-metalon.png) | Green Santa Metalon | 35 |
+| ![Purple Santa Metalon](/imgs/items/purple-santa-metalon.png) | Purple Santa Metalon | 35 |
+| ![Red Santa Metalon](/imgs/items/red-santa-metalon.png) | Red Santa Metalon | 35 |
+| ![Black Santa Raven](/imgs/items/black-santa-raven.png) | Black Santa Raven | 40 |
+| ![Magic Santa Raven](/imgs/items/magic-santa-raven.png) | Magic Santa Raven | 40 |
+
+### Festival pets
+
+Two pets are sold only while the [[Winter festival]] runs, and come back every year. They are soulbound and stronger than most when woken to fight (see [[Battle pets#Rarity|Rarity]]).
+
+| Picture | Name | Christmas Tokens | When woken |
+|---|---|---|---|
+| ![Gingerbread Man](/imgs/items/gingerbread-man.png) | Gingerbread Man | 80 | Epic healer, fire: grows into the Gingerbread Knight and the Gingerbread King |
+| ![Frostwing](/imgs/items/frostwing.png) | Frostwing | 120 | Legendary damage, ice: grows into the Frostwing Drake and the Winter Wyrm |
 
 ## Other Pets
 

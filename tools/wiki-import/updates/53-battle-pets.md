@@ -1,7 +1,7 @@
 ---
 title: Battle pets
-date: 2026-12-02T16:21:00Z
-summary: Brought up to v0.9.8: the Beastmaster endings open at the last tier level (from the game's data), eggs from gates by rank, pets fight at their owner's synced level in the tower
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: rarity (Epic and Legendary pets are 8% and 15% stronger), the winter festival's Gingerbread Man and Frostwing with their own skills. Before that, v0.9.8: the Beastmaster endings open at the last tier level (from the game's data), eggs from gates by rank, pets fight at their owner's synced level in the tower
 categories: Ravenfall, Items
 aliases: Battle pet; Pet battles; Eggs; Pet eggs
 ---
@@ -225,6 +225,19 @@ Each kind has its own places: parrots come from the pirates and the regatta, rat
 ## Pet items that wake
 
 Every pet item can fight once woken with `!pets wake`: the raven, the orb pets, the cats, the Halloween pets, the Monkey Pet from the banana island and the rest. A woken pet keeps the item's look, has a role and element of its own, and grows a little at each stage instead of changing its look. It only comes out while you still have the pet item. `!pets about <kind>` tells you what a pet item wakes into.
+
+Two festival pet items have looks of their own for each stage: the Gingerbread Man grows into the Gingerbread Knight and the Gingerbread King, and the Frostwing into the Frostwing Drake and the Winter Wyrm. See [[Winter festival#Festival pets|Festival pets]].
+
+## Rarity
+
+Most pets are Common. A few are rarer and stronger than other pets of their level: **Epic** pets by 8% and **Legendary** pets by 15%, also when the tower or a gate syncs levels down. The [pets page](/pets) and your stable show the rarity with a purple (Epic) or gold (Legendary) mark.
+
+| Pet | Rarity | Role | Element | Its own skill |
+|---|---|---|---|---|
+| Gingerbread Man | Epic | Healer | Fire | **Fresh Batch**: every 10 seconds it heals the most hurt ally at once and a little more over 6 seconds (in place of Lick Wounds) |
+| Frostwing | Legendary | Damage | Ice | **Winter's Breath**: every 14 seconds a cone of ice that slows the attacks of what it hits for 5 seconds (less on bosses) |
+
+Both are sold for Christmas Tokens during the [[Winter festival]].
 
 ## The Rookery
 

@@ -1,7 +1,7 @@
 ---
 title: Settings
-date: 2026-12-05T18:00:00Z
-summary: Brought up to v0.9.8.3a: Snow cover, and snow in the changing weather during the winter festival. Before that, v0.9.8: Tower camera takes turns, Gate breaks, Milestone auras and the bot's Achievements messages; the stream quest bar is in the bottom left corner
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: Turn off auto use and Tower goes on by itself. v0.9.8.3a: Snow cover, and snow in the changing weather during the winter festival. Before that, v0.9.8: Tower camera takes turns, Gate breaks, Milestone auras and the bot's Achievements messages; the stream quest bar is in the bottom left corner
 categories: Ravenfall
 ---
 The game's **settings** are in the settings window: click the cog in the top right corner, or open the menu (Esc) and pick Settings. The window has tabs for Game, Graphics, Sound, Interface, Bot and Keys. Changes apply right away and are saved when you close the window, in the `game-settings.json` file in the game folder.
@@ -57,10 +57,12 @@ Every setting has a hint (hover it) and a button that puts it back to its defaul
 | Give empty houses to players | Moves players into village houses that have nobody living in them. |
 | Turn off raids | No [raids](/wiki/Raids) start at all, neither on their own nor by chat command. |
 | Turn off dungeons | No [dungeons](/wiki/Dungeons) (gates) start at all, neither on their own nor by chat command. |
+| Turn off auto use | Players cannot put scrolls, potions or food on auto use (`!auto use raid scroll 50`). Queued ones wait until it is on again. See [[Commands#Auto use|Auto use]]. |
 | Gate breaks | On (the default): raids are breaks, a gate's guardian and its horde out on an island; a gate nobody goes into breaks, and an open break grows, spreads and takes the village's bonus. Off: the classic raids, and a gate nobody goes into just closes. |
 | Ravebridge uprisings | Off (the default): [Ravebridge](/wiki/Ravebridge) only opens when you start it. On: now and then the goblins of Ravebridge rise by themselves and pull players into the event. |
 | Silly surprises | Little jokes hidden around the world, rare silly moments and a few on special days. Always off in potato mode. |
 | Tower open to chat | Viewers can go into [the tower](/wiki/The_Tower) with `!tower` and climb it together, by vote when you are away. Turn it off to close the tower on your stream; players inside can still leave. |
+| Tower goes on by itself | On (the default): when a part's objectives are done and enough players are there, its boss is called by itself after 2 minutes, and after a clear everyone climbs on after a short rest in the town. Chat can ask for more time with `!tower wait`. Off: every boss and climb is called by hand or by vote. See [[The Tower#The tower goes on by itself|The tower goes on by itself]]. |
 | Join with a code | Raids and dungeons show a word on stream, and viewers join by typing it, such as `!raid apple`. Keeps out those who are not watching. |
 | Physics | Simulated physics in the world. Off (the default) saves CPU with many players. Shortcut: F4. |
 

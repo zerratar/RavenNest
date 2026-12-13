@@ -1,7 +1,7 @@
 ---
 title: Alchemy
-date: 2026-12-02T15:47:00Z
-summary: Brought up to v0.9.7: real potion effects and durations, Tome of Ironhill and Tome of Eldara, tome prices, item names as in the game, Vial is Crafting, !teleport, the Artisan tree
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: potions stack (75% of their time per extra potion, up to two hours) and !auto use. Before that, v0.9.7: real potion effects and durations, Tome of Ironhill and Tome of Eldara, tome prices, item names as in the game, Vial is Crafting, !teleport, the Artisan tree
 categories: Items, Skills
 ---
 The **Alchemy** skill allows the player to create consumable Items with various effects, such as [potions](#potions-and-tomes) and [tomes](#potions-and-tomes).
@@ -61,6 +61,11 @@ Each one goes into one tome: the Hearthstone into the Tome of Home, the Wanderer
 | Great Magic Potion | +40% Magic Power for 10 minutes. |
 | Great Ranged Potion | +40% Ranged Power for 10 minutes. |
 | Great Healing Potion | +40% Healing Power for 10 minutes. |
+
+**Stacking**: drink another of the same potion while its effect runs and 75% of its time is added, up to two hours: a Great potion adds 7.5 minutes, a plain one 90 seconds. The reply says how long it lasts now. A stronger potion replaces a weaker one at its own full time. A weaker one does not replace a stronger one that runs: you keep the potion and are told so, and drinking it again within 30 seconds swaps to it anyway.
+
+`!auto use <potion name> [count]`
+:   Drinks the next potion each time the last one runs out, up to 50, for example `!auto use great strength potion`. `!auto use stop` ends it. See [[Commands#Auto use|Auto use]].
 
 ### Tomes
 

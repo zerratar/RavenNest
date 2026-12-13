@@ -1,7 +1,7 @@
 ---
 title: Commands
-date: 2026-12-05T18:00:00Z
-summary: Brought up to v0.9.8.3a: !snowball, !tower skill, !weather snow and blizzard in the winter festival, !redeem snowball. Before that, v0.9.8: gates and breaks behind !dungeon and !raid, auto join priced by combat level (from the game's data), !equip offhand, !tower scroll, !tower records, !auto tower, !quest answer yes or no, endings from the last tier level, !sail refused inside the tower or a gate
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: !skin and !skin off for looks, !equip daggers, !tower rush, !tower wait, !auto use, !raid start 50 and !dungeon start 50, potions, food and ferry scrolls that stack, !tower skill on the floors only. v0.9.8.3a: !snowball, !tower skill, !weather snow and blizzard in the winter festival, !redeem snowball. Before that, v0.9.8: gates and breaks behind !dungeon and !raid, auto join priced by combat level (from the game's data), !equip offhand, !tower scroll, !tower records, !auto tower, !quest answer yes or no, endings from the last tier level, !sail refused inside the tower or a gate
 categories: Ravenfall
 aliases: Cmds; Command list
 ---
@@ -121,6 +121,16 @@ You can also go to the [Ravenfall website](https://www.ravenfall.stream/characte
 `!snowball <name>`
 `!use snowball <name>`
 :   Throws one of your snowballs at another player on your island: a little lob, a puff of snow and a line in chat about who got it in the face. No damage and no experience. One throw a second each. Snowballs come 10 for one Christmas Token with `!redeem snowball` (see [[Seasonal Tokens]]).
+
+`!skin`
+:   Lists your looks. A look, such as the Santa Coat from the [[Winter festival]], changes how a piece of your gear looks and nothing else.
+
+`!skin <look>`
+`!equip <look>`
+:   Puts a look over what you wear in its slot, for example `!skin santa coat`. The piece under it keeps its own stats, and the look stays on when you change that piece: upgrade your chest piece and the new one keeps the look.
+
+`!skin off <slot>`
+:   Takes the look off a slot: head, chest, legs, hands, feet, weapon, shield or amulet. For example `!skin off chest`.
 
 ### Pets
 
@@ -373,6 +383,7 @@ In this example, the "42" indicates the number of the item you have.
 `!use <item> [amount]`
 `!consume <item>`
 :   Uses the specified item: drink a potion, eat food, use a scroll, open a Message in a Bottle (`!use bottle`) or dig up a Treasure Map on its island (`!use treasure map`).
+:   Potions, food and Ferry Scrolls stack: another one used while its effect runs adds 75% of its time, up to two hours, and the reply says how long it lasts now. A weaker one does not replace a stronger one that runs: you keep the item and are told so. Use it again within 30 seconds to swap to the weaker one anyway (for a long, weaker buff while you are away). To keep using them by themselves, see [Auto use](#auto-use).
 
 `!use <kind> book <skill> [amount]`
 :   Reads an experience book for a skill of its kind. Quests give a book instead of exp for a skill at level 999. The kinds are combat, gathering, artisan and adventure: `!use gathering book fishing`, `!use adventure book taming`. Add an amount, or `max`, to read several.
@@ -401,7 +412,10 @@ In this example, the "42" indicates the number of the item you have.
 :   Equips a specific item from your inventory, if you are able to equip it.
 
 `!equip offhand <weapon>`
-:   Puts a one-handed sword or axe in your off-hand, in the shield's place, for dual wielding. Needs Twin Blades from the Precision tree (see [[Combat skills#Dual wielding|Dual wielding]]). A two-handed weapon takes it off.
+:   Puts a one-handed sword, axe or dagger in your off-hand, in the shield's place, for dual wielding. Needs Twin Blades from the Precision tree (see [[Combat skills#Dual wielding|Dual wielding]]). A two-handed weapon takes it off.
+
+`!equip daggers`
+:   Puts on your best pair of [daggers](/wiki/Weapons#daggers), or your best dagger if you have not learned Twin Blades. `!equip dagger` works too. Your armor and outfit are left as they are.
 
 `!equip <role or gear line>`
 :   Puts on your best class gear for a role, whatever you are training: `!equip tank`, `melee`, `ranger`, `mage` or `healer` (a skill's name works too: `!equip defense`, `ranged`, `magic`). A gear line's name wears just that line: `!equip rogue`, `barbarian`, `samurai`, `paladin`, `dark knight`, `witch hunter`, `monk`, `beastmaster` (or `tamer`), and `!equip plate` for the metal armor. It stays on until you use `!equip all`. See [[Armor]].
@@ -522,7 +536,7 @@ Raw gems come from mining and gathering, and more from the tower, raids and dung
 
 `!ferry boost`
 `!use ferry scroll`
-:   Consumes a Ferry Scroll and makes the ferry sail faster for everyone for a while.
+:   Consumes a Ferry Scroll and makes the ferry sail faster for everyone for a while. Another scroll while the boost runs adds to its time (75% of a scroll's time, up to two hours), and the boost lasts through a game restart.
 
 `!teleport <destination>`
 :   Consumes a Tome of Teleportation or the Tome of the specified island (Home, Away, Ironhill, Kyo, Heim, Atria or Eldara) and instantly arrive there. You cannot teleport during a raid, dungeon, duel, arena fight, raid war or on Ravebridge.
@@ -588,6 +602,30 @@ See [[Boats]].
 `!scrolls`
 :   Checks how many exp, raid and dungeon scrolls your character has.
 
+### Auto use
+
+Auto use keeps using an item for you, up to 50 at a time. It is open to everyone.
+
+`!auto use <potion or food> [count]`
+:   Uses the next one each time the last one's effect runs out, for example `!auto use strength potion`. Ferry Scrolls work the same way.
+
+`!auto use raid scroll [count]`
+`!auto use dungeon scroll [count]`
+:   Reads up to that many raid or dungeon scrolls, one whenever nothing else is running, for example `!auto use raid scroll 10`. `all` is 50. Scrolls started by hand go first, and the queue takes turns between players, so one player with many scrolls does not shut the others out. `!raid start 50` and `!dungeon start 50` do the same.
+
+`!auto use`
+`!auto use status`
+:   Says what you have on auto use and how many have been used.
+
+`!auto use stop`
+`!auto use <item> stop`
+:   Ends all of your auto use, or just that item's.
+
+`!auto use clear`
+:   Ends auto use for everyone on the stream. Streamer and moderators only.
+
+Auto use stops by itself when you run out of the item or reach the count. The streamer can turn it off with Settings > Game > World > Turn off auto use; queued items then wait until it is on again.
+
 ## Raids
 
 Raids are **breaks**: a guardian from the tower and a horde of its floor's monsters out on an island, which go for anyone there until the break is beaten. See [[Raids]].
@@ -601,6 +639,9 @@ Raids are **breaks**: a guardian from the tower and a horde of its floor's monst
 
 `!raid start`
 :   Consumes a raid scroll and initiates a new raid for players to join. The player starting the raid automatically joins the raid.
+
+`!raid start <count>`
+:   Puts that many raid scrolls on [auto use](#auto-use), up to 50: one is read whenever nothing else is running. For example `!raid start 50`.
 
 `!raid stop`
 :   Forcibly stops a raid and returns everyone to their [islands](/wiki/Islands). Streamer and moderators only.
@@ -653,6 +694,9 @@ Dungeons are **gates**: rifts from the tower floors your stream has reached, ran
 
 `!dungeon start`
 :   Consumes a dungeon scroll and initiates a new dungeon for players to join. The player starting the dungeon automatically joins the dungeon.
+
+`!dungeon start <count>`
+:   Puts that many dungeon scrolls on [auto use](#auto-use), up to 50: one is read whenever nothing else is running. For example `!dungeon start 50`.
 
 `!dungeon stop`
 :   Forcibly stops a dungeon and returns everyone to their [islands](/wiki/Islands). Streamer and moderators only.
@@ -733,7 +777,7 @@ A climb the whole stream makes together. The tower has floors, each a world with
 
 `!tower skill [skill]`
 `!tower skill clear`
-:   Sets the combat skill you train in the tower (attack, defense, strength, all, ranged, magic or healing), as `!dungeon skill` and `!raid skill` do, or tells you which one is set. You start on it when you go in (also with `!auto tower`) and go back to what you trained before when you leave. Kept with your character for every stream; `!tower skill clear` removes it.
+:   Sets the combat skill you train on the tower's floors (attack, defense, strength, all, ranged, magic or healing), as `!dungeon skill` and `!raid skill` do, or tells you which one is set. You start on it when you go in (also with `!auto tower`) and go back to what you trained before when you leave. In a tower town you train your normal skill. Kept with your character for every stream; `!tower skill clear` removes it.
 
 `!auto tower on`
 `!auto tower off`
@@ -742,6 +786,21 @@ A climb the whole stream makes together. The tower has floors, each a world with
 
 `!tower climb`
 :   After a clear, takes everyone from the town up to the next part.
+
+`!tower rush`
+`!tower rush <floor>`
+`!tower rush <floor>-<part> [<floor>-<part>]`
+`!tower rush all`
+:   A boss rush: the group fights the stream's beaten bosses one after another, lowest first. Alone it goes from floor 3, part 1 to the highest part beaten; `!tower rush 4` is floor 4, `!tower rush 3-1` from part 3-1 up, `!tower rush 3-1 4-10` a range and `!tower rush all` every beaten boss. Rewards are those of a boss fought again. See [[The Tower#Boss rush|Boss rush]].
+
+`!tower rush stop`
+`!tower rush skip`
+`!tower rush info`
+:   Ends the boss rush (from viewers it takes most of the players), leaves out the boss it is on (streamer and moderators only), or says where the rush is and how long is left.
+
+`!tower wait`
+`!tower wait off`
+:   The tower calls a part's boss by itself two minutes after its objectives are done, and climbs on by itself a few minutes after a clear. `!tower wait` asks for 5 more minutes. From the streamer or a moderator it holds the tower until `!tower boss`, `!tower climb` or `!tower wait off`.
 
 `!tower part <number>`
 `!tower <floor>-<part>`
@@ -760,7 +819,7 @@ A climb the whole stream makes together. The tower has floors, each a world with
 `!tower talk [name]`
 :   Goes to the floor's town (Mossgate, Rimeholt, Galewharf, Lingerwick, Bellowsend or Mistwillow), rests by its campfire, or talks to its people.
 
-The streamer or a moderator decides `!tower boss`, `!tower climb`, `!tower all` and `!tower close` at once. Anyone else in the tower opens a vote instead, which passes a minute later, or at once when most of the players who are at their keyboards vote too. The streamer can close the tower to chat with Settings > Game > World > Tower open to chat.
+The streamer or a moderator decides `!tower boss`, `!tower climb`, `!tower all`, `!tower rush` and `!tower close` at once. Anyone else in the tower opens a vote instead, which passes a minute later, or at once when most of the players who are at their keyboards vote too. The streamer can close the tower to chat with Settings > Game > World > Tower open to chat, and stop it from going on by itself with Settings > Game > World > Tower goes on by itself.
 
 ## Battle pets
 
@@ -1022,7 +1081,7 @@ The banana island; see [[Mangrove]].
 
 `!redeem <item>`
 `!claim <item>`
-:   Redeems event pets and items with your [seasonal tokens](/wiki/Seasonal_Tokens). Pets can be redeemed at any time. No need to rush redeeming pets to use all of your event tokens. `!redeem snowball` gives 10 snowballs for one Christmas Token.
+:   Redeems event pets and items with your [seasonal tokens](/wiki/Seasonal_Tokens). Most can be redeemed at any time, so there is no need to rush. The winter festival's looks, its two new pets and the Santa Hat are sold only during the festival (December 1 to January 6). `!redeem snowball` gives 10 snowballs for one Christmas Token.
 :   The redeemables are displayed in the Tavern. Ask your favorite streamer to enter the Tavern and show you your options.
 
 Messages:

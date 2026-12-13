@@ -1,7 +1,7 @@
 ---
 title: Dungeons
-date: 2026-12-02T16:02:00Z
-summary: Brought up to v0.9.8: dungeons are gates now (ranks E to S capped by the stream's climb, goals, red gates, level sync, portals, sigils for the climb, loot by rank, a gate nobody enters breaks); auto join priced by combat level from the game's data; Legendaries and Substitution from S-rank gates
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: !dungeon start 50 and !auto use dungeon scroll queue scrolls; more Christmas Tokens. Before that, v0.9.8: dungeons are gates now (ranks E to S capped by the stream's climb, goals, red gates, level sync, portals, sigils for the climb, loot by rank, a gate nobody enters breaks); auto join priced by combat level from the game's data; Legendaries and Substitution from S-rank gates
 categories: Ravenfall
 aliases: Gates; Gate
 ---
@@ -82,6 +82,10 @@ While the climb waits for sigils, gates open sooner: the next one comes within 1
 `!use dungeon scroll`
 :   Uses a Dungeon Scroll and opens a new gate for players to join. The player opening it joins it by themselves. It cannot start while a raid or a war is going on.
 
+`!dungeon start <count>`
+`!auto use dungeon scroll [count]`
+:   Puts up to 50 Dungeon Scrolls on auto use: one is used whenever nothing else is running, for example `!dungeon start 50`. `!auto use stop` ends it. See [[Commands#Auto use|Auto use]].
+
 `!dungeon stop`
 :   Stops the gate and returns everyone to their [islands](/wiki/Islands). Only the streamer and channel moderators can do so.
 
@@ -137,7 +141,7 @@ Everyone who joined gets the gate's rewards when the guardian falls:
 - Now and then the gate's floor's **class gear**, with its element's gem already in it (see [[Armor#Class gear|Class gear]]).
 - More chest rolls for a red gate and for what the goal earned (see [Goals](#goals)).
 - Now and then a **battle pet egg** (see [[Battle pets]]).
-- In October and December, a chance of a [seasonal token](/wiki/Seasonal_Tokens) instead of the item.
+- In season (Halloween, and the [[Winter festival]] from December 1 to January 6), an 8% chance of a [seasonal token](/wiki/Seasonal_Tokens) instead of the item.
 - The guardian of an S-rank gate (or a red A-rank gate) may drop one of the [[Weapons#Legendary weapons|Legendary weapons]] for a player who has earned the right to find one, and very rarely gear or a gem with Substitution, which lets its wearer escape a boss's big telegraphed attacks.
 - The sigils it brings back count for your stream's climb (see [Sigils](#sigils-for-the-climb)).
 
@@ -157,7 +161,7 @@ Which item you get is drawn from the table, and gear you do not have the levels 
 - Scrolls: Dungeon Scroll, Raid Scroll, Exp Multiplier Scroll and Ferry Scroll.
 - Teleport stones: Hearthstone, Iron Emblem, Kyo Crystal, Heim Rune, Atrias Feather, Eldaras Mark and Wanderers Gem.
 - [Pets](/wiki/Pets): Bear, Wolf, Fox, Deer, Polar Bear, Raven, Octopus, Red Panda and Rajah, the Blue, Green and Red Orb pets, the cats (Cat, Black, Beige, Cream, Mix, Orange, Siamese and Raccoon Cat) and the raccoons (Raccoon, Baby Raccoon, Brown Raccoon).
-- Halloween Tokens in October; Christmas Tokens and the Santa Hat in December.
+- Halloween Tokens in October; Christmas Tokens and the Santa Hat during the winter festival, December 1 to January 6.
 
 {{items:type=armor|material=black}}
 

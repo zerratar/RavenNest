@@ -1,7 +1,7 @@
 ---
 title: Ravenfall
-date: 2026-12-02T16:14:00Z
-summary: Brought up to v0.9.8: dungeons are gates and raids are breaks, auto join priced by combat level (from the game's data), six tower floors and !auto tower, dual wielding and bonds, loyalty from bits and subs with any bot, the auto rest cost from the game's data
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: !equip daggers, !skin, stacking potions, food and ferry scrolls, !auto use, !tower rush and the tower going on by itself, the Christmas token shop at its new prices. Before that, v0.9.8: dungeons are gates and raids are breaks, auto join priced by combat level (from the game's data), six tower floors and !auto tower, dual wielding and bonds, loyalty from bits and subs with any bot, the auto rest cost from the game's data
 categories: Ravenfall
 aliases: How to Play; How to play
 ---
@@ -236,7 +236,10 @@ In this example, the "42" indicates the number of the item you have.
 
 `!use <item>`
 `!consume <item>`
-:   Consumes the specified item and applies its effects.
+:   Consumes the specified item and applies its effects. Another potion, dish or Ferry Scroll while its effect runs adds 75% of its time, up to two hours.
+
+`!auto use <item> [count]`
+:   Uses up to 50 of a potion, dish or scroll by itself: the next potion or dish when the last one runs out, a raid or dungeon scroll whenever nothing else is running. `!auto use stop` ends it. See [[Commands#Auto use|Auto use]].
 
 `!usage <item>`
 `!uses <item>`
@@ -261,6 +264,13 @@ In this example, the "42" indicates the number of the item you have.
 `!equip mage`
 `!equip healer`
 :   Puts on your best class gear for that role. A gear line's name works too, such as `!equip rogue` or `!equip plate`. See [Armor](/wiki/Armor).
+
+`!equip daggers`
+:   Puts on your best pair of [daggers](/wiki/Weapons#daggers): lighter, faster blows than a sword, and less threat.
+
+`!skin <look>`
+`!skin off <slot>`
+:   Puts a look, such as the Santa Coat from the [[Winter festival]], over what you wear in its slot, or takes it off again. `!skin` lists your looks.
 
 `!unequip all`
 :   Unequips all items currently equipped, moving them to your inventory.
@@ -418,7 +428,7 @@ Scrolls are bought on the [loyalty page](https://ravenfall.stream/loyalty) with 
 
 `!raid start`
 `!dungeon start`
-:   Uses a raid or dungeon scroll and starts one.
+:   Uses a raid or dungeon scroll and starts one. With a number, such as `!raid start 50`, it puts that many scrolls on auto use, one whenever nothing else is running.
 
 `!raid auto on`
 `!dungeon auto on`
@@ -437,6 +447,12 @@ Scrolls are bought on the [loyalty page](https://ravenfall.stream/loyalty) with 
 
 `!auto tower on`
 :   Goes into the tower by itself whenever someone in the stream climbs. It is free.
+
+`!tower rush`
+:   Fights the stream's beaten tower bosses one after another, lowest first. `!tower rush 4` is floor 4, `!tower rush all` every one. See [[The Tower#Boss rush|Boss rush]].
+
+`!tower wait`
+:   The tower calls its bosses and climbs on by itself after a while; `!tower wait` asks for 5 more minutes.
 
 ### Quests
 
@@ -476,7 +492,7 @@ Seasonal tokens drop from raids and dungeons during their season and can be rede
 
 `!redeem <item name>`
 `!claim <item name>`
-:   Redeems an item for your tokens. You can redeem at any time; there is no need to rush.
+:   Redeems an item for your tokens. Most items can be redeemed at any time; there is no need to rush. The winter festival's looks, its two new pets and the Santa Hat are sold only during the festival.
 :   The redeemables are displayed in the Tavern. Ask your favorite streamer to enter the Tavern and show you your options.
 :   `!redeem` also buys from the streamer's shelves in the tavern.
 
@@ -488,5 +504,5 @@ Halloween Tokens
 :   Drop from raids and dungeons in October.
 
 Christmas Tokens
-:   Drop from raids and dungeons in December.
-:   Available Christmas [Pets](/wiki/Pets) and token requirements: `Green Santa Metalon - 5, Purple Santa Metalon - 10, Red Santa Metalon - 15, Santa Raven - 20, White Cat - 20, Santa Octopus - 20, Santa Raccoon - 20, Black Santa Raven - 25, Magic Santa Raven - 30, Magic Raccoon - 30`. The Black Santa Hat costs 50.
+:   Drop from raids and dungeons during the [[Winter festival]], December 1 to January 6, and come from its quests.
+:   Available Christmas [Pets](/wiki/Pets) and token requirements: `White Cat - 20, Santa Octopus - 20, Santa Raccoon - 20, Santa Raven - 30, Magic Raccoon - 30, Red, Green and Purple Santa Metalon - 35, Black Santa Raven - 40, Magic Santa Raven - 40`. The Black Santa Hat costs 50. During the festival also the Gingerbread Man (80), the Frostwing (120), the Santa Hat (15) and the Santa and Elf looks and Christmas weapon looks.

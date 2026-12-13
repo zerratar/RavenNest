@@ -1,7 +1,7 @@
 ---
 title: Seasonal Tokens
-date: 2026-12-05T18:00:00Z
-summary: Brought up to v0.9.8.3a: Christmas Tokens and Santa Hats drop for the whole winter festival, to January 6; Snowballs, 10 for one token
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: more tokens (8% from gates and breaks, 5% from classic raids, one for each seasonal quest, 10 for the sleigh chain), the festival looks and the Gingerbread Man and Frostwing sold during the winter festival, the Santa Hat for 15, the old Santa Ravens and Santa Metalons back at their new prices. v0.9.8.3a: Christmas Tokens and Santa Hats drop for the whole winter festival, to January 6; Snowballs, 10 for one token
 categories: Items
 ---
 **Seasonal tokens** drop from [raids](/wiki/Raids) and [dungeons](/wiki/Dungeons) during their season, and are spent in the tavern on event pets and items. Tokens cannot be gifted.
@@ -9,11 +9,11 @@ categories: Items
 - **Halloween Tokens** drop in October.
 - **Christmas Tokens** drop during the [[Winter festival]], from December 1 to January 6. The Santa Hat can also drop from raids and dungeons in those days.
 
-In season, every player rewarded for a gate (dungeon) or a break (raid) has a 5% chance of a token in place of its item; for a classic raid (with Gate breaks turned off) the chance is 2.5%. A token can also come up as the item itself.
+In season, every player rewarded for a gate (dungeon) or a break (raid) has an 8% chance of a token in place of its item; for a classic raid (with Gate breaks turned off) the chance is 5%. A token can also come up as the item itself. Each day's seasonal quest gives a token too (see [[Quests#Seasonal quests|Seasonal quests]]), and the winter festival's quest chain The sleigh that fell gives a pouch of 10 Christmas Tokens, once per account.
 
 `!redeem <item name>`
 `!claim <item name>`
-:   Redeems an item for your tokens. Items can be redeemed at any time, also after the season: there is no need to rush to use all of your tokens.
+:   Redeems an item for your tokens. Most items can be redeemed at any time, also after the season: there is no need to rush to use all of your tokens. The winter festival's looks, its two new pets and the Santa Hat are the exception: they are sold only during the festival, December 1 to January 6, and come back every year.
 :   The redeemables are displayed in the Tavern. Ask your favorite streamer to enter the Tavern and show you your options.
 :   `!redeem` also buys items from the streamer's shelves in the tavern, with coins (see `!shop`).
 
@@ -66,16 +66,47 @@ Christmas tokens drop from dungeons and raids during the [[Winter festival]], fr
 
 | Picture | Name |
 |---|---|
-| ![Green Santa Metalon - 5 Tokens](/imgs/items/green-santa-metalon.png) | Green Santa Metalon - 5 Tokens |
-| ![Purple Santa Metalon - 10 Tokens](/imgs/items/purple-santa-metalon.png) | Purple Santa Metalon - 10 Tokens |
-| ![Red Santa Metalon - 15 Tokens](/imgs/items/red-santa-metalon.png) | Red Santa Metalon - 15 Tokens |
-| ![Santa Raven - 20 Tokens](/imgs/items/santa-raven.png) | Santa Raven - 20 Tokens |
-| ![Black Santa Raven - 25 Tokens](/imgs/items/black-santa-raven.png) | Black Santa Raven - 25 Tokens |
-| ![Magic Santa Raven - 30 Tokens](/imgs/items/magic-santa-raven.png) | Magic Santa Raven - 30 Tokens |
 | ![White Cat - 20 Tokens](/imgs/items/white-cat.png) | White Cat - 20 Tokens |
 | ![Santa Octopus - 20 Tokens](/imgs/items/santa-octopus.png) | Santa Octopus - 20 Tokens |
 | ![Santa Raccoon - 20 Tokens](/imgs/items/santa-raccoon.png) | Santa Raccoon - 20 Tokens |
+| ![Santa Raven - 30 Tokens](/imgs/items/santa-raven.png) | Santa Raven - 30 Tokens |
 | ![Magic Raccoon - 30 Tokens](/imgs/items/magic-raccoon.png) | Magic Raccoon - 30 Tokens |
+| ![Red Santa Metalon - 35 Tokens](/imgs/items/red-santa-metalon.png) | Red Santa Metalon - 35 Tokens |
+| ![Green Santa Metalon - 35 Tokens](/imgs/items/green-santa-metalon.png) | Green Santa Metalon - 35 Tokens |
+| ![Purple Santa Metalon - 35 Tokens](/imgs/items/purple-santa-metalon.png) | Purple Santa Metalon - 35 Tokens |
+| ![Black Santa Raven - 40 Tokens](/imgs/items/black-santa-raven.png) | Black Santa Raven - 40 Tokens |
+| ![Magic Santa Raven - 40 Tokens](/imgs/items/magic-santa-raven.png) | Magic Santa Raven - 40 Tokens |
+
+The Santa Ravens and the Santa Metalons could not be had for a while; since v0.9.8.4a they are back in the shop at these prices.
+
+### Festival pets
+
+Sold only during the [[Winter festival]], December 1 to January 6. Both are soulbound.
+
+| Picture | Name |
+|---|---|
+| ![Gingerbread Man - 80 Tokens](/imgs/items/gingerbread-man.png) | Gingerbread Man - 80 Tokens: an Epic healer battle pet |
+| ![Frostwing - 120 Tokens](/imgs/items/frostwing.png) | Frostwing - 120 Tokens: a Legendary damage battle pet |
+
+### Festival looks
+
+Sold only during the [[Winter festival]]. A look has no stats: it goes over what you wear in its slot with `!skin <look>`. See [[Winter festival#Festival looks|Festival looks]].
+
+| Picture | Name |
+|---|---|
+| ![Santa Coat - 30 Tokens](/imgs/items/santa-coat.png) | Santa Coat - 30 Tokens |
+| ![Santa Trousers - 20 Tokens](/imgs/items/santa-trousers.png) | Santa Trousers - 20 Tokens |
+| ![Santa Mittens - 10 Tokens](/imgs/items/santa-mittens.png) | Santa Mittens - 10 Tokens |
+| ![Santa Boots - 15 Tokens](/imgs/items/santa-boots.png) | Santa Boots - 15 Tokens |
+| ![Elf Hat - 15 Tokens](/imgs/items/elf-hat.png) | Elf Hat - 15 Tokens |
+| ![Elf Tunic - 25 Tokens](/imgs/items/elf-tunic.png) | Elf Tunic - 25 Tokens |
+| ![Elf Leggings - 20 Tokens](/imgs/items/elf-leggings.png) | Elf Leggings - 20 Tokens |
+| ![Elf Shoes - 15 Tokens](/imgs/items/elf-shoes.png) | Elf Shoes - 15 Tokens |
+| ![Candy Cane - 20 Tokens](/imgs/items/candy-cane.png) | Candy Cane (one-handed sword) - 20 Tokens |
+| ![Candy Cane Staff - 25 Tokens](/imgs/items/candy-cane-staff.png) | Candy Cane Staff - 25 Tokens |
+| ![Wreath Shield - 20 Tokens](/imgs/items/wreath-shield.png) | Wreath Shield - 20 Tokens |
+| ![Holly Bow - 20 Tokens](/imgs/items/holly-bow.png) | Holly Bow - 20 Tokens |
+| ![Icicle Greatsword - 25 Tokens](/imgs/items/icicle-greatsword.png) | Icicle Greatsword (two-handed sword) - 25 Tokens |
 
 ### Snowballs
 
@@ -91,7 +122,7 @@ Christmas tokens drop from dungeons and raids during the [[Winter festival]], fr
 |---|---|
 | ![Black Santa Hat -  50 Tokens](/imgs/items/black-santa-hat.png) | Black Santa Hat -  50 Tokens |
 
-The plain ![Santa Hat](/imgs/items/santa-hat.png) Santa Hat is not redeemed: it drops from raids and dungeons during the festival, December 1 to January 6.
+The plain ![Santa Hat](/imgs/items/santa-hat.png) Santa Hat drops from raids and dungeons during the festival, December 1 to January 6. Since v0.9.8.4a it is also sold for 15 tokens, only while the festival runs.
 
 ### The Reindeer Calf
 

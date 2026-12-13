@@ -1,7 +1,7 @@
 ---
 title: Islands
-date: 2026-12-02T16:15:00Z
-summary: Brought up to v0.9.8: gate portals and breaks on the islands (havoc, spreading, the village's bonus), no sailing from inside the tower or a gate, the hot spring spirit on Kyo, the auto rest cost from the game's data
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: ferry boosts stack up to two hours and last through a restart. Before that, v0.9.8: gate portals and breaks on the islands (havoc, spreading, the village's bonus), no sailing from inside the tower or a gate, the hot spring spirit on Kyo, the auto rest cost from the game's data
 categories: Ravenfall
 ---
 The world of Ravenfall is a ring of islands in one sea.
@@ -27,7 +27,7 @@ Seven of them are training islands with a level range: Home, Away, Ironhill, Kyo
 
 `!ferry boost`
 `!use ferry scroll`
-:   Uses a ferry boost scroll, and the ferry moves faster for a while.
+:   Uses a ferry boost scroll, and the ferry moves faster for a while. Another scroll while the boost runs adds 75% of a scroll's time, up to two hours, and the boost lasts through a game restart.
 
 `!teleport <destination>`
 :   Consume a Tome of Teleportation or Tome of the specified island and instantly arrive at the specified island.

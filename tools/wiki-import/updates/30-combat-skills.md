@@ -1,7 +1,7 @@
 ---
 title: Combat skills
-date: 2026-12-02T16:06:00Z
-summary: Brought up to v0.9.8: dual wielding (Twin Blades, !equip offhand), classes closer in groups (area skills), Charge and Lunge, endings from skill level 500 and mastery at 999, milestone auras; gates and breaks
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: daggers (faster blows and less threat, best in pairs, !equip daggers), threat never below half. Before that, v0.9.8: dual wielding (Twin Blades, !equip offhand), classes closer in groups (area skills), Charge and Lunge, endings from skill level 500 and mastery at 999, milestone auras; gates and breaks
 categories: Skills
 ---
 Most skills can be directly trained by the player by typing *`!train <skill name>`* into chat once their character has joined a server. `!train all` trains Attack, Defense and Strength together.
@@ -69,7 +69,7 @@ Support skill. Governs how many hit points players can restore when healing othe
 
 ## Roles and threat
 
-Enemies hit whoever worries them most. Damage builds threat, and heals build some too. Tanks build more threat with the Threat attribute, the Bulwark tree and Taunt, and fighting in melee with a one-handed sword draws two and a half times the threat. So a tank in front, damage dealers behind and a healer keeping everyone up works, most of all against bosses.
+Enemies hit whoever worries them most. Damage builds threat, and heals build some too. Tanks build more threat with the Threat attribute, the Bulwark tree and Taunt, and fighting in melee with a one-handed sword draws two and a half times the threat. Damage dealers can draw less: a [dagger](/wiki/Weapons#daggers) takes 10% off your threat, and the Rogue leathers take off more, but threat never falls below half. So a tank in front, damage dealers behind and a healer keeping everyone up works, most of all against bosses.
 
 The classes need not deal the same damage, but none runs far ahead in a group. Every damage tree has area skills for packs of monsters: Cleave and Multishot hit five enemies at full strength, Whirlwind hits every enemy around you and Arrow Rain the enemies around your target, Fireball and Chain Lightning hit four enemies, and the Attack tree has Sweeping Strike and Thousand Cuts. Melee fighters can learn **Charge** (Might) or **Lunge** (Precision) to dash to a target out of reach, so bows and staffs do not fell everything before a blade gets there. See [[Skill trees]].
 
@@ -120,7 +120,10 @@ Equipment must be equipped to use it.
 :   Equips a specific item from your inventory, if you are able to equip it.
 
 *`!equip offhand <weapon>`*
-:   Puts a one-handed sword or axe in your off-hand, in the shield's place. Needs Twin Blades (see [Dual wielding](#dual-wielding)).
+:   Puts a one-handed sword, axe or dagger in your off-hand, in the shield's place. Needs Twin Blades (see [Dual wielding](#dual-wielding)).
+
+*`!equip daggers`*
+:   Puts on your best pair of [daggers](/wiki/Weapons#daggers), or your best dagger if you have not learned Twin Blades.
 
 *`!equip tank`*, *`!equip melee`*, *`!equip ranger`*, *`!equip mage`*, *`!equip healer`*
 :   Puts on your best class gear for that role, whatever you are training. A line's name works too (`!equip rogue`, `!equip paladin`), and `!equip plate` puts on metal armor. See [Armor](/wiki/Armor#class-gear).
@@ -141,6 +144,7 @@ Melee fighters can hold a one-handed sword or axe in each hand. Learn [[Talent:T
 - [[Talent:Off-hand Mastery]] (3 ranks) makes more of the off-hand weapon count, up to a quarter. [[Talent:Twin Strike]] (3 ranks) gives up to a 15% chance that a swing also lands an off-hand blow, half as strong as the swing.
 - A two-handed weapon takes the off-hand weapon off.
 - Your outfits remember the off-hand weapon, and `!equip all` keeps you dual wielding.
+- **Daggers** go in either hand. A dagger in each hand counts both daggers' speed (7.5% each) and threat (10% less each) in full; beside a sword the off-hand dagger counts only its share. A pair of daggers deals about what a pair of swords does, in more and smaller hits, without the sword's extra threat. `!equip daggers` puts on your best pair. See [[Weapons#Daggers|Daggers]].
 
 Two named one-handed axes, the Golden Axe and the Silver Axe, wake a bond when held together. See [[Bonds]].
 

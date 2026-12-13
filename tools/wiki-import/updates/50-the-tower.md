@@ -1,7 +1,7 @@
 ---
 title: The Tower
-date: 2026-12-03T21:00:00Z
-summary: Brought up to v0.9.8: floors 4 to 6 (the Dread Citadel, the Emberforge Deeps, the Moonblossom Keep) with their places, towns and floor bosses; floor elements and !tower info; sigils from gates; bosses that come back, the Tower Boss Scroll and records (and the website's tower records page, v0.9.8.2); !auto tower; keepsakes for the village; fairer guardians for mixed crowds; softer monster blows; camera turns and the tower's music
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: the boss rush (!tower rush and its ranges, stop, skip, info, votes), the tower going on by itself (bosses called and the climb going on after a while, !tower wait, the Tower goes on by itself setting), !tower skill on the floors only. Before that, v0.9.8: floors 4 to 6 (the Dread Citadel, the Emberforge Deeps, the Moonblossom Keep) with their places, towns and floor bosses; floor elements and !tower info; sigils from gates; bosses that come back, the Tower Boss Scroll and records (and the website's tower records page, v0.9.8.2); !auto tower; keepsakes for the village; fairer guardians for mixed crowds; softer monster blows; camera turns and the tower's music
 categories: Ravenfall
 aliases: Tower; Tower floors; Mossgate; Rimeholt; Galewharf; Lingerwick; Bellowsend; Mistwillow
 ---
@@ -96,6 +96,16 @@ Players far below the part's level count as a twentieth of a player each toward 
 
 The streamer or a moderator decides at once. When the streamer is away, anyone in the tower can vote instead with the same command (`!tower boss`, `!tower climb`, `!tower all part 7`, `!tower close`). One voice opens a vote that passes a minute later, or at once when most of the players who are at their keyboards vote too (idle players do not count). `!tower close` still takes most of them.
 
+### The tower goes on by itself
+
+The climb does not wait for the streamer. When a part's objectives are done, its boss is called by itself two minutes later, as long as at least 3 players are on the part (5 for a floor boss) and at least half of the climbing group is there. After a clear, everyone in the town climbs on to the next part after 3 minutes (5 after a floor boss). Players resting by the campfire stay in the town.
+
+- `!tower wait` adds 5 minutes to the clock. Each clock can be put off once this way.
+- The streamer's or a moderator's `!tower wait` holds the tower: nothing is called or climbed by itself until someone uses `!tower boss` or `!tower climb`, or `!tower wait off`.
+- Two lost attempts in a row pause the boss call until more players come to the part, or someone calls the boss.
+- An open vote stops the clocks, and so does a tower where nobody has typed a command for a while. A boss rush turns them off while it runs.
+- Streamers who want to call every boss and climb by hand or by vote turn it off: Settings > Game > World > Tower goes on by itself.
+
 ## Beaten bosses come back
 
 Every boss your stream has beaten returns after a while: **30 minutes** for a mini boss, **an hour** for the boss of every fifth part and **two hours** for a floor boss. Go to its part (`!tower part 3` or `!tower 1-3`) and use `!tower boss` to fight it again; the stream's climb stays where it is. `!tower info` says how many are back and which comes next, and the tower panel shows it on each part.
@@ -113,6 +123,22 @@ The **Tower Boss Scroll** calls every boss your stream has beaten back at once. 
 Every won boss fight is timed. A stream that beats its own best time, or the fastest of any stream, gets a record line in chat and a gold notice on screen. `!tower records` shows your stream's fastest kills, and `!tower records 1-10` one boss's time beside the world's.
 
 The [tower records](/tower/records) page on the website has every boss's ten fastest kills with the team that made them, and the ten fighters who did the most damage per second to it. Repeat kills count, and so does any group size (it is shown, not grouped). The game also tells chat when someone sets a new damage world record on a boss. Only fights won since v0.9.8.2 are on these boards.
+
+## Boss rush
+
+`!tower rush` fights the bosses your stream has beaten, one after another, lowest part first. The climbing group goes along, and so do the players in the town (but not those resting there).
+
+- `!tower rush` alone starts at floor 3, part 1 (or at the first part, if your stream has not beaten 3-1 yet) and goes up to the highest part your stream has beaten.
+- `!tower rush 4` is floor 4, `!tower rush 3-1` goes from part 3-1 up, `!tower rush 3-1 4-10` is a range, and `!tower rush all` is every beaten boss.
+- The streamer or a moderator starts it at once. Anyone else in the tower votes for it, as for a boss. It says how many bosses there are and about how long it takes.
+- For each boss the group goes to its part and gathers for up to 30 seconds, then a 20 second countdown starts the fight. A win is one line in chat and a short break before the next boss. A loss means a regroup and one more try; a second loss ends the rush.
+- Bosses that are not back yet are skipped and fought at the end, if they are back by then. The rush never reads a Tower Boss Scroll.
+- Rewards are the usual rewards for a boss fought again (see [Beaten bosses come back](#beaten-bosses-come-back)).
+- While a rush runs, `!tower` takes you to it. Calling a boss, climbing and `!tower all` wait until it is over. Started in the middle of a climb, the group goes back to the climb's part at the end.
+
+`!tower rush stop` ends it: at once from the streamer or a moderator, by a vote that takes most of the players otherwise. A fight under way is fought out first. `!tower rush skip` (streamer and moderators) leaves out the boss it is on, and `!tower rush info` says where the rush is and how long is left. The tower panel shows the rush, "Rush 5 / 38", and the clock of the gathering, the break or the regroup.
+
+Once every floor is cleared, chat hears about `!tower rush` now and then.
 
 ## Rewards
 
@@ -212,7 +238,22 @@ While everyone in the stream is in the tower, a break does no havoc: it does not
 
 `!tower skill [skill]`
 `!tower skill clear`
-:   From v0.9.8.3: sets the combat skill you train in the tower (attack, defense, strength, all, ranged, magic or healing), as `!dungeon skill` and `!raid skill` do, or tells you which one is set. You start on it when you go in and go back to what you trained before when you leave. Kept with your character for every stream; `!tower skill clear` removes it.
+:   From v0.9.8.3: sets the combat skill you train on the tower's floors (attack, defense, strength, all, ranged, magic or healing), as `!dungeon skill` and `!raid skill` do, or tells you which one is set. You start on it when you go in and go back to what you trained before when you leave. In a tower town you train your normal skill, and a `!train` there is kept for next time. Kept with your character for every stream; `!tower skill clear` removes it.
+
+`!tower rush`
+`!tower rush <floor>`
+`!tower rush <floor>-<part> [<floor>-<part>]`
+`!tower rush all`
+:   Fights the stream's beaten bosses one after another, lowest first (see [Boss rush](#boss-rush)). `!tower rush 4` is floor 4, `!tower rush 3-1` from part 3-1 up, `!tower rush 3-1 4-10` a range. The streamer or a moderator starts it at once; from anyone else it is a vote.
+
+`!tower rush stop`
+`!tower rush skip`
+`!tower rush info`
+:   Ends the rush (a vote that takes most of the players, unless the streamer or a moderator types it), leaves out the boss it is on (the streamer and moderators only), or says where the rush is.
+
+`!tower wait`
+`!tower wait off`
+:   Asks for 5 more minutes before the tower calls a boss or climbs on by itself. From the streamer or a moderator it holds the tower until `!tower boss`, `!tower climb` or `!tower wait off`. See [The tower goes on by itself](#the-tower-goes-on-by-itself).
 
 `!auto tower on`
 `!auto tower off`
@@ -242,6 +283,6 @@ The tower has its own music: a song for each of the first three towns (Mossgate,
 - **The players list** follows the camera: in the tower it lists the players on that part (or in that town), with who is knocked out or recovering.
 - **Cutscenes** play when the tower opens its gate, at each new floor's town, at each boss's first appearance and fall, and after a floor boss falls. Settings > Game > Observer camera > Cutscenes turns them off, and Settings > Game > Observer camera > Looks at the tower turns off the slow looks at the tower on a quiet stream.
 - Settings > Game > Observer camera > Trees fade in the tower fades tree tops that block the view (off in potato mode).
-- Streamers who do not want the tower: Settings > Game > World > Tower open to chat.
+- Streamers who do not want the tower: Settings > Game > World > Tower open to chat. To call every boss and climb by hand or by vote: Settings > Game > World > Tower goes on by itself.
 
 See also: [[Dungeons]], [[Raids]], [[Skill trees]], [[Gems]], [[Battle pets]], [[Quests]], [[Combat skills]], [[Islands]], [[Village]], and the website's [combat guide](/combat).

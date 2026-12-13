@@ -1,7 +1,7 @@
 ---
 title: Weapons
-date: 2026-12-05T18:00:00Z
-summary: Brought up to v0.9.8.3a: Dawnbrand and Duskbrand, two Legendary one-handed swords forged as a pair (Dawnlight, Duskfall, the Eclipse bond), found with Healing 666 and Slayer 666. Before that, v0.9.8: Legendaries found and worn from level 666 and growing with their wearer until 950 (stats from the game's data), found in S-rank gates; dual wielding one-handed swords and axes; the Fabled Golden Axe and Silver Axe and their bond; drops from gates instead of heroic dungeons
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: daggers, a one-handed weapon for every sword metal (lighter, faster blows and less threat, best in pairs, crafted from 2 bars and 1 Leather, !equip daggers). v0.9.8.3a: Dawnbrand and Duskbrand, two Legendary one-handed swords forged as a pair (Dawnlight, Duskfall, the Eclipse bond), found with Healing 666 and Slayer 666. Before that, v0.9.8: Legendaries found and worn from level 666 and growing with their wearer until 950 (stats from the game's data), found in S-rank gates; dual wielding one-handed swords and axes; the Fabled Golden Axe and Silver Axe and their bond; drops from gates instead of heroic dungeons
 categories: Equipment
 ---
 **Weapons** decide how often and how hard you hit. They require certain skill levels to unlock: Attack for melee weapons, Magic for staffs (a Healing level works too) and Ranged for bows.
@@ -36,11 +36,29 @@ Melee weapons are used for Attack, Strength and Defense.
 
 **Spears** are more powerful than a 2H Sword, but have less aim. It's a tier in between Katanas and 2H Swords in terms of power and aim. They cannot be paired with a shield.
 
+**Daggers** are one-handed blades that hit lighter and faster than a sword and draw less attention. See [Daggers](#daggers).
+
 A weapon's kind is in its name: a Sword or an Axe without "2H" is one-handed, and a Katana is a 2H Sword.
 
 **Dual wielding**: with Twin Blades learned in the Precision tree, a one-handed sword or axe can go in your off-hand instead of a shield (`!equip offhand <weapon>`). You swing faster with lighter blows, for about a two-handed weapon's damage over time. See [[Combat skills#Dual wielding|Dual wielding]].
 
 {{items:type=melee|material=bronze,iron,steel,black,mithril,adamantite,rune,dragon,abraxas,phantom,lionsbane,ether,ancient,atlarus,elder bronze,elder iron,elder steel,elder black,elder mithril,elder adamantite,elder rune,elder dragon,elder abraxas,elder phantom,elder lionsbane,elder ether,elder ancient,elder atlarus}}
+
+## Daggers
+
+![Rune Dagger](/imgs/items/rune-dagger.png "thumb")
+A **dagger** is a one-handed weapon for melee fighters, one for every sword metal from Bronze to Elder Atlarus. It needs the same Attack level as the sword of its metal and has the sword's accuracy and element, but less power. In return it is quicker and quieter:
+
+- **7.5% faster** attacks.
+- **10% less threat**, and it does not draw the extra threat a one-handed sword does. So a dagger fighter stops pulling the boss off the tank.
+
+Daggers are best in pairs. With [[Talent:Twin Blades]] learned you can hold one in each hand (`!equip offhand <dagger>`), and an off-hand dagger beside a dagger in the main hand counts its speed and threat in full. A pair of daggers deals about what a pair of swords does, in more and smaller hits. Threat never falls below half, so nobody becomes impossible to target.
+
+The [Rogue leathers](/wiki/Armor#rogue-leathers) lower threat more, 1% to 8% for a full set by tier, and with three Rogue pieces on, `!equip all` picks daggers. `!equip daggers` puts on your best pair (or your best dagger, without Twin Blades).
+
+Daggers are [crafted](/wiki/Crafting#weapons) from 2 bars of their metal and 1 Leather, at a Crafting level one below their sword's. Black and Elder Black daggers cannot be crafted: they drop where their swords do, in [gates](/wiki/Dungeons) and breaks.
+
+{{items:type=sword|name=dagger}}
 
 ## Staves
 

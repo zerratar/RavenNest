@@ -1,7 +1,7 @@
 ---
 title: Crafting
-date: 2026-12-02T15:45:00Z
-summary: Brought up to v0.9.7: class gear (Linen, Leather, Hide, Flax, thirteen lines), boat parts and Wood Plank, jewelry, plate armor numbers and vendor prices from the item data, resistances, Dreadforged; fixed Silver and the Elder Ether/Lionsbane levels
+date: 2026-12-13T18:00:00Z
+summary: v0.9.8.4a: daggers, 2 bars and 1 Leather each. Before that, v0.9.7: class gear (Linen, Leather, Hide, Flax, thirteen lines), boat parts and Wood Plank, jewelry, plate armor numbers and vendor prices from the item data, resistances, Dreadforged; fixed Silver and the Elder Ether/Lionsbane levels
 categories: Skills
 ---
 Players must be training **crafting** in order to craft an item. Materials for crafting can be obtained as [dungeon](/wiki/Dungeons)/[raid](/wiki/Raids) drops, or by training [resource skills](/wiki/Resources) like mining and woodcutting.
@@ -119,6 +119,12 @@ Rope also goes into the Mast and Canvas, and Sailcloth into Canvas; everything h
 *Main article: [Weapons](/wiki/Weapons)*
 
 The Dreadforged weapons and shield (Crafting 455 to 464) are made from Atlarus Bars and an Elder Iron Bar.
+
+### Daggers
+
+Every [dagger](/wiki/Weapons#daggers) is made from 2 bars of its metal and 1 Leather, at a Crafting level one below the sword of its metal. Black and Elder Black daggers are not crafted: they drop.
+
+{{recipes:crafting|name=dagger}}
 
 ## Armor
 
