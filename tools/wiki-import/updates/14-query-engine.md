@@ -1,7 +1,7 @@
 ---
 title: Query engine
-date: 2026-12-05T18:00:00Z
-summary: Brought up to v0.9.8.3a: damage per second (players Combat columns and the new meters table), the weather table's Snow and Blizzard, Snowfall and SnowCover. Before that, new page: the game's local web API for stream overlays, every table and column, brought up to v0.9.8 (tower, gates, breaks, battle pets, quests, Ravebridge, weather, equipment)
+date: 2026-12-13T12:00:00Z
+summary: v0.9.8.4a: the players table's tower part, tower town and auto joins, and the new mangrove table (the banana pile, pirate raids, treasure hunts). v0.9.8.3a: damage per second (players Combat columns and the new meters table), the weather table's Snow and Blizzard, Snowfall and SnowCover. Before that, new page: the game's local web API for stream overlays, every table and column, brought up to v0.9.8 (tower, gates, breaks, battle pets, quests, Ravebridge, weather, equipment)
 categories: Ravenfall
 aliases: Query server; Overlay API; Query Engine API
 ---
@@ -46,6 +46,10 @@ Every character in the game, one row each. `observed` has the same columns for t
 | InArena, InDuel, InDungeon, InRaid | Taking part in one of these |
 | Away | Where it is away: Tower, Dungeon and the like, empty when on the islands |
 | InTower, InTowerTown, TowerFloor | In [the tower](/wiki/The_Tower), in its town, the floor it is on |
+| TowerPart, TowerStep | The part of the floor it is on (1 to 10) and the climb's step counted from floor 1, part 1; 0 in a tower town or outside the tower (from v0.9.8.4a) |
+| TowerTown, TowerTownFloor | The tower town it is in, such as Mossgate, and that town's floor; empty and 0 elsewhere (from v0.9.8.4a) |
+| AutoJoin.Dungeon, AutoJoin.Raid | Dungeons and raids it still joins by itself: -1 for always, 0 for off (from v0.9.8.4a) |
+| AutoJoin.Tower, AutoJoin.Rest | Whether `!auto tower` and auto rest are on (from v0.9.8.4a) |
 | InRavebridge | On [Ravebridge](/wiki/Ravebridge) |
 | Title | Its [quest](/wiki/Quests) title, such as "the Lumberjack" |
 | Clan | Its clan's name |
@@ -168,6 +172,19 @@ The streamer's quests (bounties) that run now, one row each: Id, Name, Text, Amo
 
 ### weather
 The weather over the islands, one row: Current and Coming (Clear, Fair, Cloudy, Overcast, Rain, HeavyRain, Thunderstorm, and Snow or Blizzard during the [[Winter festival]]), Enabled, Rain, Storm and Wetness (0 to 1), Snowfall (how hard it snows, 0 to 1 for a blizzard) and SnowCover (how much snow lies on the islands, 0 to 1; counted even with the Snow cover setting off).
+
+### mangrove
+The banana island ([Mangrove](/wiki/Mangrove)), one row (from v0.9.8.4a):
+
+| Column | What it is |
+|---|---|
+| Bananas, BananasMost, BananaMood | The bananas on the pile, the most it holds, and the monkeys' mood (Insufficient, Barely, Sufficient, Abundant) |
+| Pirates.Running, Pirates.Phase | A pirate raid under way, and where it is: Coming, Fighting or Breather |
+| Pirates.Wave, Pirates.Waves, Pirates.Left, Pirates.Kills | The wave now and how many there are, pirates still to beat in this wave, pirates beaten |
+| Pirates.Through, Pirates.ThroughToLose | Pirates that reached the pile, and how many it takes to lose the raid |
+| Pirates.SecondsLeft, Pirates.Hero | Seconds until the ship lands or the next wave; the streamer's character when it defends the island by hand |
+| Treasure.Running, Treasure.Finder | A treasure hunt under way, and who found the map |
+| Treasure.Diggers, Treasure.Digging, Treasure.Progress | Who joined with `!dig`, who digs now, and how far the dig is (0 to 1) |
 
 ### The others
 - **session**: Authenticated, SessionStarted, TwitchUserName, Players, GameVersion, SecondsSinceStart
