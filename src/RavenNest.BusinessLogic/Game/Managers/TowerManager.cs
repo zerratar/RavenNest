@@ -57,6 +57,8 @@ namespace RavenNest.BusinessLogic.Game
         private readonly GameManager gameManager;
         private readonly object mutex = new object();
         private readonly ConcurrentDictionary<Guid, DateTime> lastClear = new ConcurrentDictionary<Guid, DateTime>();
+        // a repeat kill's guard is per (session, boss): a boss rush wins a fight every half minute or so (TowerRush)
+        private readonly ConcurrentDictionary<(Guid Session, int Floor), DateTime> lastRepeat = new ConcurrentDictionary<(Guid, int), DateTime>();
         private readonly Dictionary<(Guid Tower, string Objective), DateTime> lastFind = new Dictionary<(Guid, string), DateTime>();
         // gathering since the last write, per stream and skill (by the skill's name, as the objectives name them): the
         // rounds, and what they are worth together (each by how many of the stream's players were gathering then)
@@ -278,6 +280,9 @@ namespace RavenNest.BusinessLogic.Game
             }
         }
 
+        /// <summary>A clear this soon after the last one of the session (a first clear) or of the same boss (any clear) is refused.</summary>
+        private static readonly TimeSpan ClearGuard = TimeSpan.FromSeconds(30);
+
         /// <summary>
         ///     The stream beat its part's guardian: the part is cleared, the next one opens, and everyone who took part
         ///     (in the session) gets coins and a chest. A mini boss pays the usual; a floor boss (the last part of a
@@ -288,8 +293,10 @@ namespace RavenNest.BusinessLogic.Game
         {
             var session = gameData.GetSession(token.SessionId);
             if (session == null) return new TowerClearResult { Message = "No game session." };
-            if (lastClear.TryGetValue(session.Id, out var last) && DateTime.UtcNow - last < TimeSpan.FromSeconds(30))
-                return new TowerClearResult { Message = "A part was cleared moments ago.", State = State(session.UserId) };
+            // the same boss twice within 30 s is a report sent twice, whichever it is; a first clear also waits 30 s after
+            // any clear of the session (checked below, once it is known to be one)
+            if (lastRepeat.TryGetValue((session.Id, floor), out var lastSame) && DateTime.UtcNow - lastSame < ClearGuard)
+                return new TowerClearResult { Message = "That boss fell moments ago.", State = State(session.UserId) };
 
             var characterIds = (report?.Characters ?? Array.Empty<Guid>()).Distinct().ToArray();
             TowerClear clear;
@@ -311,6 +318,8 @@ namespace RavenNest.BusinessLogic.Game
                 // a boss the stream has beaten fights again once it is back (TowerRepeat); else only the stream's own part
                 repeat = floor >= 1 && floor < tower.Floor && Tower.Get(floor) != null;
                 var definition = Tower.Get(floor);
+                if (!repeat && lastClear.TryGetValue(session.Id, out var last) && DateTime.UtcNow - last < ClearGuard)
+                    return new TowerClearResult { Message = "A part was cleared moments ago.", State = State(session.UserId) };
                 if (repeat)
                 {
                     var left = BossBackIn(tower, floor, DateTime.UtcNow);
@@ -369,6 +378,7 @@ namespace RavenNest.BusinessLogic.Game
                 }
                 tower.Updated = DateTime.UtcNow;
                 lastClear[session.Id] = DateTime.UtcNow;
+                lastRepeat[(session.Id, floor)] = DateTime.UtcNow;
             }
 
             // the rewards: coins for each player, a chest from the dungeon table by the step (step 10's tier is epic),
