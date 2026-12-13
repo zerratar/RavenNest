@@ -3471,7 +3471,7 @@ namespace RavenNest.BusinessLogic.Data
                 return Array.Empty<VillageHouse>();
             }
 
-            var houseCount = Math.Min(village.Level / 10, GameMath.MaxVillageLevel / 10);
+            var houseCount = RavenNest.BusinessLogic.Game.VillageGrowth.HousesForLevel(village.Level);
 
             if (user.PatreonTier >= (int)DataModels.Patreon.Rune)
             {

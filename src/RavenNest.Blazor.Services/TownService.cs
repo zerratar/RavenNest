@@ -279,8 +279,9 @@ namespace RavenNest.Blazor.Services
                 // floor. Working from the count granted rather than from the level is what makes
                 // the answer right for a patron: their next slot from levelling is the one past
                 // the floor they already have, not the next multiple of ten.
-                town.SlotsFromLevel = Math.Min(level / 10, GameMath.MaxVillageLevel / 10);
-                town.MaxSlotCount = GameMath.MaxVillageLevel / 10;
+                town.SlotsFromLevel = RavenNest.BusinessLogic.Game.VillageGrowth.HousesForLevel(level);
+                town.MaxSlotCount = RavenNest.BusinessLogic.Game.VillageGrowth.MaxHouses;
+                town.NextMilestone = RavenNest.BusinessLogic.Game.VillageGrowth.NextMilestone(level);
                 town.NextSlotAtTownLevel = town.TotalSlotCount < town.MaxSlotCount
                     ? (town.TotalSlotCount + 1) * 10
                     : (int?)null;
@@ -863,6 +864,8 @@ namespace RavenNest.Blazor.Services
         public int SlotsFromLevel { get; set; }
         public int MaxSlotCount { get; set; }
         public int? NextSlotAtTownLevel { get; set; }
+        /// <summary>The next village milestone past 400 (what it pays and the decor it unlocks), null at the top.</summary>
+        public RavenNest.BusinessLogic.Game.VillageGrowth.Milestone NextMilestone { get; set; }
 
         public double Coins { get; set; }
         public double Wood { get; set; }

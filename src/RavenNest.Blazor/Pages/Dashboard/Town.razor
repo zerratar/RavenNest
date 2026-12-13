@@ -144,6 +144,19 @@ else
                 }
             </dd>
 
+            @if (town.NextMilestone != null)
+            {
+                <dt>Next milestone</dt>
+                <dd>
+                    <span>
+                        Town level <strong>@town.NextMilestone.Level</strong>: @Utility.FormatAmount(town.NextMilestone.Coins) village coins,
+                        @Utility.FormatAmount(town.NextMilestone.Resources) each of wood, ore, fish and wheat, and the
+                        <strong>@town.NextMilestone.Name</strong> to build
+                    </span>
+                    <span class="rf-meta">&middot; @(town.NextMilestone.Level - town.Level) levels away</span>
+                </dd>
+            }
+
             <dt>Plots</dt>
             <dd>
                 @town.TotalSlotCount in total

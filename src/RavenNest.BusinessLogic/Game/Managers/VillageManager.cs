@@ -43,10 +43,13 @@ namespace RavenNest.BusinessLogic.Game
             if (session == null) return false;
 
             var village = gameData.GetOrCreateVillageBySession(session);
+            // only the huts this game shows (an older game has 40 plots)
+            var limit = VillageGrowth.HouseLimitFor(gameData, session.Id);
             var houses = gameData.GetOrCreateVillageHouses(village);
 
             foreach (var house in houses)
             {
+                if (house.Slot >= limit) continue;
                 house.Type = type;
             }
             return true;
@@ -58,11 +61,13 @@ namespace RavenNest.BusinessLogic.Game
             if (session == null) return false;
 
             var village = gameData.GetOrCreateVillageBySession(session);
+            var limit = VillageGrowth.HouseLimitFor(gameData, session.Id);
             var houses = gameData.GetOrCreateVillageHouses(village);
 
             var i = 0;
             foreach (var house in houses)
             {
+                if (house.Slot >= limit) continue;
                 house.Type = type;
                 if (i < characterIds.Length)
                 {
@@ -114,7 +119,7 @@ namespace RavenNest.BusinessLogic.Game
             // since we can only have limited amount of houses.
             // we have to ensure we don't go beyond certain limit for the different versions of the game clients.
 
-            var maxHouseCount = GameMath.MaxVillageLevel / 10;
+            var maxHouseCount = VillageGrowth.HouseLimitFor(gameData, session.Id);
             var resources = gameData.GetResources(village.ResourcesId);
 
             if (resources == null)
@@ -184,8 +189,9 @@ namespace RavenNest.BusinessLogic.Game
             var village = gameData.GetOrCreateVillageBySession(session);
             if (village == null) return Array.Empty<VillageHousePlacement>();
 
+            var limit = VillageGrowth.HouseLimitFor(gameData, session.Id);
             return gameData.GetOrCreateVillageHouses(village)
-                .Where(x => x.PositionX != null && x.PositionZ != null)
+                .Where(x => x.PositionX != null && x.PositionZ != null && x.Slot < limit)
                 .OrderBy(x => x.Slot)
                 .Select(x => new VillageHousePlacement
                 {

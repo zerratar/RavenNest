@@ -1,7 +1,7 @@
 ---
 title: Village
-date: 2026-12-05T18:00:00Z
-summary: Brought up to v0.9.8.3a: Home's festival look, six new Christmas decor pieces and the Mended sleigh. Before that, v0.9.8: an open break takes the village's experience bonus (not while the whole stream is in the tower), tower keepsakes in build mode's Tower group from each beaten floor boss, gates pay the village like dungeons did
+date: 2026-12-13T18:00:00Z
+summary: The village level cap raised to 999 with milestone rewards past 400 (coins, resources and a Monuments decor piece), and up to 99 building plots from game version 0.9.8.5. Before that, v0.9.8.3a: Home's festival look, six new Christmas decor pieces and the Mended sleigh. Before that, v0.9.8: an open break takes the village's experience bonus (not while the whole stream is in the tower), tower keepsakes in build mode's Tower group from each beaten floor boss, gates pay the village like dungeons did
 categories: Ravenfall
 aliases: Town; Town hall; Village boost; Build mode; Decor
 ---
@@ -34,9 +34,21 @@ A village is created for a channel the first time Ravenfall is started on it. It
 
 ## Village level and buildings
 
-The village gains experience over time while the stream runs, twice as fast for streamers who support Ravenfall on Patreon (Mithril or higher). The highest village level is 400.
+The village gains experience over time while the stream runs, twice as fast for streamers who support Ravenfall on Patreon (Mithril or higher). The highest village level is 999.
 
-The village gets **one building plot for every 10 village levels**, up to 40. Patreon supporters get at least 10 plots (Rune), 20 (Dragon) or 30 (Abraxas) whatever the village's level.
+The village gets **one building plot for every 10 village levels**, up to 99. Patreon supporters get at least 10 plots (Rune), 20 (Dragon) or 30 (Abraxas) whatever the village's level. Plots past the 40th need game version 0.9.8.5 or newer; an older game shows the first 40. The new plots find a free spot of their own near the plaza, and can be moved in build mode like any other.
+
+**Milestones.** Past level 400 the village reaches a milestone now and then. Each pays the village coins and resources (the amount given goes to each of wood, ore, fish and wheat) and unlocks a piece in build mode's Monuments group:
+
+| Level | Milestone | Coins | Resources (each) |
+|---|---|---|---|
+| 450 | Bell tower | 25,000 | 15,000 |
+| 500 | Grand fountain | 50,000 | 25,000 |
+| 600 | Village shrine | 75,000 | 35,000 |
+| 700 | Village throne | 100,000 | 50,000 |
+| 800 | Great windmill | 150,000 | 70,000 |
+| 900 | Great raven statue | 200,000 | 100,000 |
+| 999 | Golden raven monument | 500,000 | 250,000 |
 
 A building boosts one skill (or group of skills). There are buildings for:
 
@@ -94,7 +106,7 @@ The Decor tab places fences, lights, market stalls, farm pieces, banners, statue
 
 Pieces unlock in different ways:
 
-- **Town hall tier and village level**: the bigger pieces need a bigger town hall, and the statues also need a village level (the Knight statue 50, the Hero statue 100, the Angel statue 200).
+- **Town hall tier and village level**: the bigger pieces need a bigger town hall, and the statues also need a village level (the Knight statue 50, the Hero statue 100, the Angel statue 200), and each Monuments piece unlocks at its milestone level (see above; game version 0.9.8.5 or newer).
 - **The seasons**: Christmas and Halloween pieces unlock for good for a village that streams during the event. The [[Winter festival]] (December 1 to January 6) added six Christmas pieces: festive lights (white), festive lights (colored), a giant advent wreath, a toy train, a stocking line and a giant gingerbread man.
 - **Special pieces** (fountains, obelisks, the Great pillar) are unlocked once with coins from the village treasury.
 - **Quests**: finishing some [[Quests|quest chains]] and the village's stories gives the village a piece from the story (Sir Whiskers, the Founder's statue, the Awakened runestone, the monkey chief, the Mended sleigh from the winter festival's chain The sleigh that fell, and more). So do holding 10, 25 and 50 waves in [[Hero mode]] on [[Ravebridge]], finishing Ravebridge's quests, hosting a regatta with two boats or more, and holding off the pirates' raid on [[Mangrove|the banana island]].

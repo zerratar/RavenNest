@@ -94,12 +94,25 @@ namespace RavenNest.BusinessLogic.Game.Processors.Tasks
             // level its experience pays for, which is what the loop was always for.
 
             var levelDelta = 0;
+            System.Collections.Generic.List<VillageMilestoneReached> milestones = null;
             while (village.Experience >= expForNextLevel && village.Level < GameMath.MaxVillageLevel)
             {
                 village.Experience -= expForNextLevel;
                 village.Level++;
                 levelDelta++;
                 expForNextLevel = GameMath.ExperienceForLevel(village.Level + 1);
+
+                // a milestone past 400 pays the village once: the level only goes up, so it is crossed once
+                var milestone = VillageGrowth.MilestoneAt(village.Level);
+                if (milestone != null)
+                {
+                    VillageGrowth.Pay(gameData.GetResources(village.ResourcesId), milestone);
+                    (milestones ??= new System.Collections.Generic.List<VillageMilestoneReached>()).Add(new VillageMilestoneReached
+                    {
+                        Level = milestone.Level, Name = milestone.Name, Coins = (long)milestone.Coins,
+                        Resources = (long)milestone.Resources, Piece = milestone.Piece,
+                    });
+                }
             }
 
             var villageHouses = gameData.GetOrCreateVillageHouses(village);
@@ -111,11 +124,19 @@ namespace RavenNest.BusinessLogic.Game.Processors.Tasks
                     Experience = (long)village.Experience,
                     Level = village.Level,
                     LevelDelta = levelDelta,
-                    HouseSlots = villageHouses.Count
+                    HouseSlots = Math.Min(villageHouses.Count, VillageGrowth.HouseLimitFor(gameData, session.Id)),
+                    Milestones = milestones?.ToArray()
                 };
 
                 gameData.EnqueueGameEvent(gameData.CreateSessionEvent(RavenNest.Models.GameEventType.VillageLevelUp, session, data));
                 lastExpSend = DateTime.UtcNow;
+
+                // a milestone paid the village: the game shows the new coins and resources from the server's word
+                if (milestones != null)
+                {
+                    var info = new VillageManager(gameData).GetVillageInfo(session);
+                    if (info != null) gameData.EnqueueGameEvent(gameData.CreateSessionEvent(RavenNest.Models.GameEventType.VillageInfo, session, info));
+                }
             }
 
             lastUpdate = DateTime.UtcNow;

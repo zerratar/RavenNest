@@ -90,6 +90,16 @@ namespace RavenNest.BusinessLogic.Game
             Piece("statue_hero_01", "Hero statue", "Statues", ore: 500, coins: 250, tier: 3, level: 100),
             Piece("statue_angel_01", "Angel statue", "Statues", ore: 800, coins: 500, tier: 4, level: 200),
 
+            // the village milestones past 400 (VillageGrowth.Milestones, 2026-12-13): each unlocks at its level, and only
+            // a game from 0.9.8.5 on has the models, so older ones are not offered them (GetPieces)
+            Piece("bell_tower_01", "Bell tower", "Monuments", wood: 600, ore: 300, level: 450),
+            Piece("fountain_grand_01", "Grand fountain", "Monuments", ore: 800, coins: 500, level: 500),
+            Piece("shrine_01", "Village shrine", "Monuments", wood: 400, ore: 600, coins: 500, level: 600),
+            Piece("throne_01", "Village throne", "Monuments", ore: 1_000, coins: 1_000, level: 700),
+            Piece("windmill_01", "Great windmill", "Monuments", wood: 1_500, wheat: 1_000, coins: 1_000, level: 800),
+            Piece("statue_raven_great_01", "Great raven statue", "Monuments", ore: 1_500, coins: 2_000, level: 900),
+            Piece("statue_raven_gold_great_01", "Golden raven monument", "Monuments", ore: 3_000, coins: 5_000, level: 999),
+
             // phase 3 (2026-10-25): seasonal pieces, unlocked for good by streaming during their event
             Piece("xmas_tree_01", "Christmas tree", "Christmas", wood: 80, coins: 10, ev: "christmas"),
             Piece("snowman_01", "Snowman", "Christmas", wood: 10, wheat: 10, ev: "christmas"),
@@ -210,7 +220,12 @@ namespace RavenNest.BusinessLogic.Game
             this.gameData = gameData;
         }
 
-        public VillageDecorPiece[] GetPieces(Guid sessionId) => PiecesOf(VillageOf(sessionId));
+        public VillageDecorPiece[] GetPieces(Guid sessionId)
+        {
+            var pieces = PiecesOf(VillageOf(sessionId));
+            // a game from before the milestone pieces has no models for them
+            return VillageGrowth.KnowsGrowth(gameData, sessionId) ? pieces : pieces.Where(p => !VillageGrowth.IsMilestonePiece(p.Key)).ToArray();
+        }
 
         /// <summary>The website's town page: a village's pieces, what it has unlocked and the gifts waiting.</summary>
         public VillageDecorPiece[] GetPiecesOfVillage(Village village) => PiecesOf(village);
