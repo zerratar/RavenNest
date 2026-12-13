@@ -27,7 +27,7 @@ namespace RavenNest.Blazor.Services.Announcements
 
         /// <summary>A line that is nothing but a YouTube link (watch, youtu.be or shorts), and the video id in it.</summary>
         private static readonly Regex VideoLine = new Regex(
-            @"^[ \t]*<?https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:[^\s>]*&)?v=|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})[^\s>]*>?[ \t]*$",
+            @"^[ \t]*<?https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:[^\s>]*&)?v=|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})[^\s>]*>?[ \t\r]*$",
             RegexOptions.Multiline | RegexOptions.IgnoreCase);
 
         private static readonly Regex VideoMark = new Regex(@"<p>rfvideo:([A-Za-z0-9_-]{11})</p>");
