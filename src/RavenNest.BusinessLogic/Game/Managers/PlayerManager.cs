@@ -10,6 +10,7 @@ using RavenNest.DataModels;
 using RavenNest.Models;
 using RavenNest.Models.TcpApi;
 using System;
+using RavenNest.Combat;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -967,14 +968,36 @@ namespace RavenNest.BusinessLogic.Game
             }
 
             var skills = gameData.GetCharacterSkills(character.SkillsId);
+
+            // timed effects stack (RavenNest.Combat.EffectStacking): worked out before the item is taken, so an item
+            // that would change nothing (the effect is at its cap, or a stronger one runs and the player did not confirm
+            // the swap) is kept and the game says why
+            var isTome = item.ItemId == knownItems.TomeOfTeleportation.Id;
+            var ferryLeft = 0d;
+            var replace = false;
+            if (!isTome) EffectStacking.ParseUseArg(arg, out ferryLeft, out replace);
+            var plans = PlanEffects(character.Id, skills, itemEffects, ferryLeft, replace);
+            if (!plans.Any(p => p.Spends))
+            {
+                var held = plans.Where(p => p.Running != null).ToList();
+                return new ItemUseResult
+                {
+                    InventoryItemId = inventoryItemId,
+                    NewStackAmount = (int)item.Amount,
+                    Effects = held.Select(p => p.Running).ToList(),
+                    Outcome = held.Any(p => p.Outcome == EffectStacking.Outcome.Weaker) ? "weaker" : "full",
+                };
+            }
+
             if (inventory.RemoveItem(item, 1))
             {
                 var shouldTeleport = false;
                 var island = RavenNest.Models.Island.None;
                 var effects = new List<RavenNest.Models.CharacterStatusEffect>();
 
-                foreach (var fx in itemEffects)
+                foreach (var plan in plans)
                 {
+                    var fx = plan.Effect;
                     if (fx.Type == DataModels.StatusEffectType.TeleportToIsland)
                     {
                         shouldTeleport = true;
@@ -982,7 +1005,8 @@ namespace RavenNest.BusinessLogic.Game
                         continue;
                     }
 
-                    effects.Add(CreateCharacterEffect(character.Id, skills, fx));
+                    if (!EffectStacking.Changes(plan.Outcome)) continue; // a stronger buff or a full one stays as it is
+                    effects.Add(CreateCharacterEffect(character.Id, skills, fx, plan.TimeLeft));
                 }
 
                 item = inventory.Get(inventoryItemId); // if it does not exist amount will be 0
@@ -1047,58 +1071,97 @@ namespace RavenNest.BusinessLogic.Game
             };
         }
 
-        private RavenNest.Models.CharacterStatusEffect CreateCharacterEffect(Guid characterId, Skills skills, ItemStatusEffect fx)
+        /// <summary>What one item's effects would do, worked out before the item is taken.</summary>
+        private sealed class EffectPlan
         {
-            // if this is an effect we should store, then also create a datamodel version and add to the gameData.
-            // but we will always replace existing effects with these ones.
-            var now = DateTime.UtcNow;
-            var activeEffects = gameData.GetCharacterStatusEffects(characterId);
-            foreach (var ae in activeEffects)
+            public ItemStatusEffect Effect;
+            public EffectStacking.Outcome Outcome;
+            public double TimeLeft;
+
+            /// <summary>Whether this effect alone is worth the item (it changes something, or it is instant).</summary>
+            public bool Spends;
+
+            /// <summary>The running effect that stays, for the game's answer when nothing is spent.</summary>
+            public RavenNest.Models.CharacterStatusEffect Running;
+        }
+
+        /// <summary>Effects that are instant, or keep their own refresh: they never stack.</summary>
+        private static bool Stacks(DataModels.StatusEffectType type) =>
+            type != DataModels.StatusEffectType.Heal && type != DataModels.StatusEffectType.Damage
+            && type != DataModels.StatusEffectType.TeleportToIsland && type != DataModels.StatusEffectType.HealOverTime
+            && type != DataModels.StatusEffectType.None;
+
+        private List<EffectPlan> PlanEffects(Guid characterId, Skills skills, IReadOnlyList<ItemStatusEffect> itemEffects, double ferryLeft, bool replace)
+        {
+            var active = gameData.GetCharacterStatusEffects(characterId);
+            var plans = new List<EffectPlan>();
+            foreach (var fx in itemEffects)
             {
-                if (ae.Type == fx.Type)
+                if (!Stacks(fx.Type))
                 {
-                    // replace
-                    ae.StartUtc = DateTime.UtcNow;
-                    ae.ExpiresUtc = ae.StartUtc.AddSeconds(fx.Duration);
-                    ae.Amount = DetermineEffectAmount(skills, fx.Type, fx.Amount, fx.MinAmount);
-                    ae.LastUpdateUtc = now;
-                    ae.Duration = fx.Duration;
-                    ae.TimeLeft = fx.Duration;
-                    return new RavenNest.Models.CharacterStatusEffect
+                    plans.Add(new EffectPlan { Effect = fx, Outcome = EffectStacking.Outcome.Fresh, TimeLeft = fx.Duration, Spends = true });
+                    continue;
+                }
+
+                var amount = DetermineEffectAmount(skills, fx.Type, fx.Amount, fx.MinAmount);
+                var ae = active.FirstOrDefault(x => x.Type == fx.Type);
+
+                // the ferry boost is the stream's, one for everyone, so the game says how much of it is left
+                var ferry = fx.Type == DataModels.StatusEffectType.IncreasedFerrySpeed;
+                var remaining = ferry ? ferryLeft : Math.Max(0, ae?.TimeLeft ?? 0);
+                var current = ferry ? amount : ae?.Amount ?? 0;
+                var outcome = EffectStacking.Apply(remaining, fx.Duration, current, amount, replace, out var timeLeft);
+                var plan = new EffectPlan { Effect = fx, Outcome = outcome, TimeLeft = timeLeft, Spends = EffectStacking.Changes(outcome) };
+                if (!plan.Spends)
+                {
+                    plan.Running = new RavenNest.Models.CharacterStatusEffect
                     {
                         Type = (RavenNest.Models.StatusEffectType)fx.Type,
-                        Amount = (float)ae.Amount,
-                        ExpiresUtc = ae.ExpiresUtc,
-                        StartUtc = ae.StartUtc,
-                        TimeLeft = fx.Duration,
-                        Duration = fx.Duration,
-                        LastUpdateUtc = now,
+                        Amount = (float)current,
+                        TimeLeft = remaining,
+                        Duration = ae?.Duration ?? fx.Duration,
+                        LastUpdateUtc = DateTime.UtcNow,
+                        ExpiresUtc = DateTime.UtcNow.AddSeconds(remaining),
+                        StartUtc = ae?.StartUtc ?? DateTime.UtcNow,
                     };
                 }
+                plans.Add(plan);
+            }
+            return plans;
+        }
+
+        /// <param name="timeLeft">How long the effect runs from now (EffectStacking.Apply's time left).</param>
+        private RavenNest.Models.CharacterStatusEffect CreateCharacterEffect(Guid characterId, Skills skills, ItemStatusEffect fx, double timeLeft)
+        {
+            // stored, so it is sent back on the next join; an effect of the same kind is replaced by this one, whose
+            // time left already holds what stacking added (PlanEffects)
+            var now = DateTime.UtcNow;
+            var amount = DetermineEffectAmount(skills, fx.Type, fx.Amount, fx.MinAmount);
+            var effect = gameData.GetCharacterStatusEffects(characterId).FirstOrDefault(x => x.Type == fx.Type);
+            if (effect == null)
+            {
+                effect = new RavenNest.DataModels.CharacterStatusEffect
+                {
+                    CharacterId = characterId,
+                    Id = Guid.NewGuid(),
+                    Type = fx.Type
+                };
+                gameData.Add(effect);
             }
 
-
-            var effect = new RavenNest.DataModels.CharacterStatusEffect
-            {
-                StartUtc = now,
-                ExpiresUtc = now.AddSeconds(fx.Duration),
-                Amount = DetermineEffectAmount(skills, fx.Type, fx.Amount, fx.MinAmount),
-                LastUpdateUtc = now,
-                TimeLeft = fx.Duration,
-                Duration = fx.Duration,
-                CharacterId = characterId,
-                Id = Guid.NewGuid(),
-                Type = fx.Type
-            };
-
-            gameData.Add(effect);
+            effect.StartUtc = now;
+            effect.ExpiresUtc = now.AddSeconds(timeLeft);
+            effect.Amount = amount;
+            effect.LastUpdateUtc = now;
+            effect.Duration = timeLeft;
+            effect.TimeLeft = timeLeft;
 
             return new RavenNest.Models.CharacterStatusEffect
             {
                 Type = (RavenNest.Models.StatusEffectType)fx.Type,
                 Amount = (float)effect.Amount,
-                TimeLeft = fx.Duration,
-                Duration = fx.Duration,
+                TimeLeft = timeLeft,
+                Duration = timeLeft,
                 LastUpdateUtc = now,
                 ExpiresUtc = effect.ExpiresUtc,
                 StartUtc = effect.StartUtc,

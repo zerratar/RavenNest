@@ -282,7 +282,7 @@ namespace RavenNest.BusinessLogic.Data
                         .LevelRequirement(60)
                         .SetStats(rangedAim: 60, rangedPower: 50),
 
-                    FerryScroll = GetOrCreateItem(i, "Ferry Scroll", "A scroll that will temporarily increase the speed of the ferry for 15 minutes. This effect cannot  be stacked.", ItemCategory.Scroll, ItemType.Scroll),
+                    FerryScroll = GetOrCreateItem(i, "Ferry Scroll", "A scroll that will temporarily increase the speed of the ferry for 15 minutes. Reading another while one runs adds most of its time, up to two hours.", ItemCategory.Scroll, ItemType.Scroll),
                     ExpMultiplierScroll = GetOrCreateItem(i, "Exp Multiplier Scroll", "A scroll that increases the global experience multiplier by 1 and extends the timer with 15 minutes.", ItemCategory.Scroll, ItemType.Scroll),
                     DungeonScroll = GetOrCreateItem(i, "Dungeon Scroll", "A scroll that allows you to instantanously start and enter a dungeon.", ItemCategory.Scroll, ItemType.Scroll),
                     // fighting tower bosses again (RavenNest.Combat.TowerRepeat): calls a beaten boss back at once

@@ -389,7 +389,7 @@ namespace RavenNest.BusinessLogic.Game.Processors
 
                     if (effect.ExpiresUtc > utcNow && (effect.Duration == 0 || effect.TimeLeft == 0))
                     {
-                        effect.TimeLeft = (utcNow - effect.ExpiresUtc).TotalSeconds;
+                        effect.TimeLeft = (effect.ExpiresUtc - utcNow).TotalSeconds; // was the wrong way round: negative, so it ended at once
                         effect.Duration = (effect.ExpiresUtc - effect.StartUtc).TotalSeconds;
                     }
                     else
