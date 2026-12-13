@@ -101,33 +101,39 @@ namespace RavenNest.Combat
         }
 
         /// <summary>
-        /// The use argument the game sends with a timed item (none for a first use): what the server needs to stack it.
+        /// The use argument the game sends with a timed item: "stack" (the game words a kept item, so the server may keep
+        /// one; an older game sends nothing and gets the old replace), then what the server needs to stack it.
         /// <paramref name="ferrySeconds"/> is the stream's ferry boost left (the game keeps that timer, one for the whole
         /// stream), <paramref name="replace"/> the player's confirmation to swap a stronger running effect for this one.
         /// </summary>
         public static string UseArg(double ferrySeconds, bool replace)
         {
-            var arg = "";
-            if (ferrySeconds > 0) arg = "ferry=" + Math.Round(ferrySeconds).ToString(CultureInfo.InvariantCulture);
-            if (replace) arg += (arg.Length > 0 ? ";" : "") + "replace";
-            return arg.Length > 0 ? arg : null;
+            var arg = "stack";
+            if (ferrySeconds > 0) arg += ";ferry=" + Math.Round(ferrySeconds).ToString(CultureInfo.InvariantCulture);
+            if (replace) arg += ";replace";
+            return arg;
         }
 
-        /// <summary>Reads <see cref="UseArg"/> back. Anything else (an island for a tome, a skill for a book) reads as nothing.</summary>
-        public static void ParseUseArg(string arg, out double ferrySeconds, out bool replace)
+        /// <summary>Reads <see cref="UseArg"/> back: false for anything else (no argument from an older game, an island for
+        /// a tome, a skill for a book), which gets the old behavior.</summary>
+        public static bool ParseUseArg(string arg, out double ferrySeconds, out bool replace)
         {
             ferrySeconds = 0;
             replace = false;
-            if (string.IsNullOrWhiteSpace(arg)) return;
+            if (string.IsNullOrWhiteSpace(arg)) return false;
+            var stacks = false;
             foreach (var raw in arg.Split(';'))
             {
                 var part = raw.Trim();
-                if (part.Equals("replace", StringComparison.OrdinalIgnoreCase)) replace = true;
+                if (part.Equals("stack", StringComparison.OrdinalIgnoreCase)) stacks = true;
+                else if (part.Equals("replace", StringComparison.OrdinalIgnoreCase)) replace = true;
                 else if (part.StartsWith("ferry=", StringComparison.OrdinalIgnoreCase)
                          && double.TryParse(part.Substring(6), NumberStyles.Float, CultureInfo.InvariantCulture, out var s)
                          && !double.IsNaN(s) && !double.IsInfinity(s))
                     ferrySeconds = Math.Max(0, Math.Min(s, MaxSeconds));
             }
+            if (!stacks) { ferrySeconds = 0; replace = false; }
+            return stacks;
         }
     }
 }

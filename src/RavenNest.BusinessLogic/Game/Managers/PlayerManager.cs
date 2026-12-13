@@ -975,8 +975,8 @@ namespace RavenNest.BusinessLogic.Game
             var isTome = item.ItemId == knownItems.TomeOfTeleportation.Id;
             var ferryLeft = 0d;
             var replace = false;
-            if (!isTome) EffectStacking.ParseUseArg(arg, out ferryLeft, out replace);
-            var plans = PlanEffects(character.Id, skills, itemEffects, ferryLeft, replace);
+            var stacks = !isTome && EffectStacking.ParseUseArg(arg, out ferryLeft, out replace);
+            var plans = PlanEffects(character.Id, skills, itemEffects, stacks, ferryLeft, replace);
             if (!plans.Any(p => p.Spends))
             {
                 var held = plans.Where(p => p.Running != null).ToList();
@@ -1091,13 +1091,14 @@ namespace RavenNest.BusinessLogic.Game
             && type != DataModels.StatusEffectType.TeleportToIsland && type != DataModels.StatusEffectType.HealOverTime
             && type != DataModels.StatusEffectType.None;
 
-        private List<EffectPlan> PlanEffects(Guid characterId, Skills skills, IReadOnlyList<ItemStatusEffect> itemEffects, double ferryLeft, bool replace)
+        /// <param name="stacks">The game words a kept item (EffectStacking.ParseUseArg); an older game gets the old replace.</param>
+        private List<EffectPlan> PlanEffects(Guid characterId, Skills skills, IReadOnlyList<ItemStatusEffect> itemEffects, bool stacks, double ferryLeft, bool replace)
         {
             var active = gameData.GetCharacterStatusEffects(characterId);
             var plans = new List<EffectPlan>();
             foreach (var fx in itemEffects)
             {
-                if (!Stacks(fx.Type))
+                if (!stacks || !Stacks(fx.Type))
                 {
                     plans.Add(new EffectPlan { Effect = fx, Outcome = EffectStacking.Outcome.Fresh, TimeLeft = fx.Duration, Spends = true });
                     continue;

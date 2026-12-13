@@ -79,16 +79,18 @@ namespace RavenNest.Combat.Tests
         [Fact]
         public void TheUseArgumentRoundTrips()
         {
-            ParseUseArg(UseArg(830.4, true), out var s, out var r);
+            Assert.True(ParseUseArg(UseArg(830.4, true), out var s, out var r));
             Assert.Equal(830, s);
             Assert.True(r);
-            ParseUseArg(UseArg(0, false), out s, out r);
+            Assert.True(ParseUseArg(UseArg(0, false), out s, out r));
             Assert.Equal(0, s);
             Assert.False(r);
-            ParseUseArg("Kyo", out s, out r);
+            Assert.False(ParseUseArg("Kyo", out s, out r));
+            Assert.False(ParseUseArg(null, out s, out r));
+            Assert.False(ParseUseArg("ferry=60;replace", out s, out r)); // not from a game that words kept items
             Assert.Equal(0, s);
             Assert.False(r);
-            ParseUseArg("ferry=999999", out s, out _);
+            ParseUseArg("stack;ferry=999999", out s, out _);
             Assert.Equal(MaxSeconds, s);
         }
     }
