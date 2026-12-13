@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Markdig;
 
 namespace RavenNest.Blazor.Services.Announcements
@@ -24,9 +25,34 @@ namespace RavenNest.Blazor.Services.Announcements
             .UsePipeTables()
             .Build();
 
+        /// <summary>A line that is nothing but a YouTube link (watch, youtu.be or shorts), and the video id in it.</summary>
+        private static readonly Regex VideoLine = new Regex(
+            @"^[ \t]*<?https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:[^\s>]*&)?v=|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})[^\s>]*>?[ \t]*$",
+            RegexOptions.Multiline | RegexOptions.IgnoreCase);
+
+        private static readonly Regex VideoMark = new Regex(@"<p>rfvideo:([A-Za-z0-9_-]{11})</p>");
+
         public static string ToHtml(string markdown)
         {
-            return string.IsNullOrWhiteSpace(markdown) ? "" : Markdown.ToHtml(markdown, Pipeline);
+            if (string.IsNullOrWhiteSpace(markdown)) return "";
+
+            // A YouTube link on a line of its own becomes the video's player. Raw HTML stays off: the player is
+            // built here from the 11 character id alone, so nothing a post says ends up in the page as markup.
+            var marked = VideoLine.Replace(markdown, m => "rfvideo:" + m.Groups[1].Value);
+            var html = Markdown.ToHtml(marked, Pipeline);
+            return VideoMark.Replace(html, m =>
+                "<div class=\"rf-video\"><iframe src=\"https://www.youtube-nocookie.com/embed/" + m.Groups[1].Value + "\" " +
+                "title=\"YouTube video\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" " +
+                "allow=\"accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\" " +
+                "allowfullscreen></iframe></div>");
+        }
+
+        /// <summary>The first video a post shows (a YouTube link on a line of its own), or null.</summary>
+        public static string FirstVideoId(string markdown)
+        {
+            if (string.IsNullOrWhiteSpace(markdown)) return null;
+            var m = VideoLine.Match(markdown);
+            return m.Success ? m.Groups[1].Value : null;
         }
     }
 }

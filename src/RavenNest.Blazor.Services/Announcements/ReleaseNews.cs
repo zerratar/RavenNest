@@ -323,6 +323,32 @@ On the website: you can put a one-handed sword or axe in your off-hand from the 
 "
                 }
             },
+            // Not a release: the first Ravenfall story on YouTube (Episode 0, 2026-12-13). Tied to 0.9.8.4, which is
+            // already out, so it goes on the site with the deploy.
+            new ReleaseNewsPost
+            {
+                Id = new Guid("23d4a3e5-6fae-4d63-8477-3eeb0509bb52"),
+                Version = new Version(0, 9, 8, 4),
+                Post = new Announcement
+                {
+                    Title = "Episode 0: What if you woke up in your own game?",
+                    Summary = "The first episode of a new animated series set in Ravenfall is out on YouTube. Want to be in a future episode? Comment your in-game name on the video.",
+                    Author = "Zerratar",
+                    Kind = AnnouncementKind.News,
+                    Body = @"On release night, Karl types `!join` one last time and wakes up as Zerratar: level one, no coins, standing in the game he spent years building. Somewhere above him, at the top of a ten-floor Tower, is an Exit door he put there himself. Half as a joke.
+
+He made this world. Nobody in it seems very impressed.
+
+https://www.youtube.com/watch?v=PEVVpxK_xR8
+
+This is Episode 0, the opening of a new series set in Ravenfall, animated in our own 3D studio. It is part of **Odd Little Series**: small, strange, warm-hearted stories.
+
+## Be in an episode
+
+New episodes start next week, and they may feature players who volunteer. Want to be one of them? [Comment your in-game name on the video](https://www.youtube.com/watch?v=PEVVpxK_xR8).
+"
+                }
+            },
         };
     }
 

@@ -36,6 +36,14 @@
             @foreach (var post in posts)
             {
                 <article class="rf-post">
+                    @{ var video = AnnouncementMarkdown.FirstVideoId(post.Body); }
+                    @if (video != null)
+                    {
+                        <a class="rf-post__video" href="/news/@post.Slug" aria-label="Watch: @post.Title">
+                            <img src="https://i.ytimg.com/vi/@video/hqdefault.jpg" alt="" loading="lazy" />
+                            <span class="rf-post__play" aria-hidden="true"></span>
+                        </a>
+                    }
                     <AnnouncementMeta Post="post"></AnnouncementMeta>
                     <h2 class="rf-post__title">
                         <a href="/news/@post.Slug">@post.Title</a>
