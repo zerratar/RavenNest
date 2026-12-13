@@ -48,23 +48,12 @@ namespace RavenNest.Blazor.Services
         }
 
 
-        public bool CanTransmogrify(RavenNest.Models.Item a, RavenNest.Models.Item b)
-        {
-            if (a == null || b == null)
-                return false;
-            if (a.Type != b.Type)
-            {
-                // anything worn on the head can take the look of anything else worn there: a plate helmet can look
-                // like a hood, a cowl or a wizard hat (class gear, v0.9.7; before, only hats and helmets could swap)
-                return IsHeadPiece(a.Type) && IsHeadPiece(b.Type);
-            }
-
-            return true;
-        }
-
-        private static bool IsHeadPiece(RavenNest.Models.ItemType type) =>
-            type == RavenNest.Models.ItemType.Helmet || type == RavenNest.Models.ItemType.Hat ||
-            type == RavenNest.Models.ItemType.Mask || type == RavenNest.Models.ItemType.HeadCovering;
+        /// <summary>
+        ///     Can <paramref name="a"/> be the look of <paramref name="b"/>: the rule the server and the game share
+        ///     (RavenNest.Models.Transmog): the same type, or anything worn on the head on anything else worn there (a plate
+        ///     helmet can look like a hood or a wizard hat).
+        /// </summary>
+        public bool CanTransmogrify(RavenNest.Models.Item a, RavenNest.Models.Item b) => RavenNest.Models.Transmog.CanSkin(a, b);
 
         public string GetItemImage(Guid itemId, string itemName)
         {

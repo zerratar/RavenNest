@@ -30,6 +30,9 @@ namespace RavenNest.Combat
 
         public static IEnumerable<PetSpecies> Companions => Species.Where(s => s.Source == PetSource.Companion);
 
+        /// <summary>The event pets: Epic and Legendary, sold only while their event runs.</summary>
+        public static IEnumerable<PetSpecies> EventPets => Species.Where(s => s.Rarity != PetRarity.Common);
+
         /// <summary>The three starter pets (docs/battle-pets-design.md, section 2): one of them for anyone whose stable is empty.</summary>
         public static IEnumerable<PetSpecies> Starters => Species.Where(s => s.Id.StartsWith("starter-"));
 
@@ -407,6 +410,34 @@ namespace RavenNest.Combat
                 // already called Reindeer Calf
                 Companion("companion-sleigh-calf", PetRole.Support, PetStrike.Bolt, Element.Ice, N("Sleigh Calf", "Sleigh Runner", "Sleigh Leader"),
                     new[] { "Pets/Christmas/Reindeer Calf" }, "Found asleep in the tavern, full of pie. Its nose glows."),
+
+                // ---------------------------------------------------------------- event pets (the game's docs/event-cosmetics-and-pets-design.md)
+                // Sold only while their event runs, for its tokens, back every year at the same price, and soulbound. A
+                // little stronger than other pets (BattlePets.RarityMultipliers), each with a signature skill of its own.
+                // Pet items like the others, with a model of their own for each stage when it is in the game (the item's
+                // own prefab when it is not).
+                Companion("companion-gingerbread", PetRole.Healer, PetStrike.Bolt, Element.Fire, N("Gingerbread Man", "Gingerbread Knight", "Gingerbread King"),
+                    new[] { "Pets/Christmas/Gingerbread Man" },
+                    "Run, run, as fast as you can: it heals you anyway. Every Fresh Batch comes warm from the oven. Sold only during the winter festival.",
+                    s =>
+                    {
+                        s.Rarity = PetRarity.Epic;
+                        s.Event = Seasons.Christmas;
+                        s.Signature = "fresh-batch";
+                        s.Skills = new[] { "fresh-batch", "soothing-aura", "purify" };
+                        s.StageModels = new[] { "pet:Pets/Christmas/Gingerbread Man", "pet:Pets/Christmas/Gingerbread Knight", "pet:Pets/Christmas/Gingerbread King" };
+                    }),
+                Companion("companion-frostwing", PetRole.Damage, PetStrike.Bite, Element.Ice, N("Frostwing", "Frostwing Drake", "Winter Wyrm"),
+                    new[] { "Pets/Christmas/Frostwing" },
+                    "Hatched in the coldest night of the year. Its Winter's Breath freezes the fight out of anything in front of it. Sold only during the winter festival.",
+                    s =>
+                    {
+                        s.Rarity = PetRarity.Legendary;
+                        s.Event = Seasons.Christmas;
+                        s.Signature = "winters-breath";
+                        s.Skills = new[] { "winters-breath", "pounce", "frenzy" };
+                        s.Family = EnemyFamily.Dragon;
+                    }),
                 Companion("companion-mummy", PetRole.Tank, PetStrike.Pounce, Element.Physical, N("Mummy", "Pharaoh", "Eternal King"),
                     new[] { "Pets/Halloween/Mummy", "Pets/Halloween/Dark Mummy" }, "Wrapped up and ready to take the hits."),
                 Companion("companion-ghoul", PetRole.Damage, PetStrike.Pounce, Element.Poison, N("Ghoul", "Ghast", "Grave Lord"),

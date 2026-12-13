@@ -1218,7 +1218,14 @@ namespace RavenNest.BusinessLogic.Game
 
                 if (!ValidateDateRange(redeemable))
                 {
-                    return RedeemItemResult.NoSuchItem(item.Name);
+                    // an event's item out of its season says when it is back
+                    var ev = RavenNest.Combat.Seasons.FromWindow(redeemable.AvailableDateRange);
+                    if (ev != null && item != null && RavenNest.Combat.Seasons.IsKnown(ev))
+                    {
+                        var (from, to) = RavenNest.Combat.Seasons.Dates(ev);
+                        return RedeemItemResult.Error(item.Name + " is sold only during the " + RavenNest.Combat.Seasons.Name(ev) + ", " + from + " to " + to + ". It comes back next year.");
+                    }
+                    return RedeemItemResult.NoSuchItem(item?.Name);
                 }
                 var currencyItem = gameData.GetItem(redeemable.CurrencyItemId);
                 var stashCurrencyItem = gameData.GetStashItem(character.UserId, redeemable.CurrencyItemId);
@@ -2815,6 +2822,42 @@ namespace RavenNest.BusinessLogic.Game
                 return true;
             }
 
+            return false;
+        }
+
+        /// <summary>
+        ///     A look on what the character wears (the game's "!equip santa coat" and "!skin", the game's
+        ///     docs/event-cosmetics-and-pets-design.md): the look item comes out of the bag and onto the worn piece, by the
+        ///     rule of RavenNest.Models.Transmog. The game gets the change as an item sync and from the inventory feed.
+        /// </summary>
+        public bool SkinItem(SessionToken token, Guid characterId, Guid inventoryItemId, Guid lookItemId)
+        {
+            var character = GetCharacter(token, characterId);
+            if (character == null) return false;
+            var inventory = inventoryProvider.Get(character.Id);
+            var worn = inventory.Get(inventoryItemId);
+            if (worn.IsNull() || !worn.Equipped) return false;
+            if (inventory.AddTransmogrification(inventory.Get(worn), lookItemId, out var affectedItemStacks))
+            {
+                SendItemSyncEvent(character, affectedItemStacks);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>The look on a worn piece comes off and back into the bag ("!skin off chest").</summary>
+        public bool UnskinItem(SessionToken token, Guid characterId, Guid inventoryItemId)
+        {
+            var character = GetCharacter(token, characterId);
+            if (character == null) return false;
+            var inventory = inventoryProvider.Get(character.Id);
+            var worn = inventory.Get(inventoryItemId);
+            if (worn.IsNull() || worn.TransmogrificationId == null) return false;
+            if (inventory.RemoveTransmogrification(inventory.Get(worn), out var affectedItemStacks))
+            {
+                SendItemSyncEvent(character, affectedItemStacks);
+                return true;
+            }
             return false;
         }
 
@@ -5411,64 +5454,14 @@ namespace RavenNest.BusinessLogic.Game
         }
 
 
-        private bool ValidateDateRange(DataModels.RedeemableItem redeemable)
-        {
-            if (string.IsNullOrEmpty(redeemable.AvailableDateRange))
-                return true;
+        /// <summary>
+        ///     Is the row in the shop now (RavenNest.Combat.Seasons.IsWindowOpen): no window all year, "season:christmas"
+        ///     while the event runs, dates without a year every year and across New Year. The old check compared the
+        ///     year with the month and never crossed New Year (the game's docs/event-cosmetics-and-pets-design.md).
+        /// </summary>
+        public static bool ValidateDateRange(DataModels.RedeemableItem redeemable) => ValidateDateRange(redeemable?.AvailableDateRange, DateTime.UtcNow);
 
-            var now = DateTime.UtcNow;
-            if (redeemable.AvailableDateRange.Contains("=>"))
-            {
-                var data = redeemable.AvailableDateRange.Split("=>");
-                var startDate = Parse(data[0]?.Trim());
-                var endDate = Parse(data[1]?.Trim());
-
-                if ((startDate.Year > 0 || endDate.Year > 0) && ((endDate.Year > 0 && now.Year > endDate.Year) || now.Year < startDate.Year))
-                    return false;
-
-                if ((startDate.Month > 0 || endDate.Month > 0) && ((endDate.Month > 0 && now.Month > endDate.Month) || now.Year < startDate.Month))
-                    return false;
-
-                if ((startDate.Day > 0 || endDate.Day > 0) && ((endDate.Day > 0 && now.Day > endDate.Day) || now.Year < startDate.Day))
-                    return false;
-
-                return true;
-            }
-            var date = Parse(redeemable.AvailableDateRange.Trim());
-            if (date.Year > 0 && now.Year > date.Year) return false;
-            if (date.Month > 0 && now.Month > date.Month) return false;
-            if (date.Day > 0 && now.Day > date.Day) return false;
-            return true;
-        }
-
-        private Date Parse(string str)
-        {
-            int year = 0;
-            int month = 0;
-            int day = 0;
-
-            if (!string.IsNullOrEmpty(str))
-            {
-                var strData = str.Split('-');
-                if (strData.Length > 0) int.TryParse(strData[0], out year);
-                if (strData.Length > 1) int.TryParse(strData[1], out month);
-                if (strData.Length > 2) int.TryParse(strData[2], out day);
-            }
-
-            return new Date
-            {
-                Year = year,
-                Month = month,
-                Day = day
-            };
-        }
-
-        private struct Date
-        {
-            public int Year;
-            public int Month;
-            public int Day;
-        }
+        public static bool ValidateDateRange(string window, DateTime utc) => RavenNest.Combat.Seasons.IsWindowOpen(window, utc);
 
         private Character GetCharacter(SessionToken token, string userId)
         {

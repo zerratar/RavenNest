@@ -154,5 +154,11 @@
         Packlord,
         Primal,
         Wyrmkin,
+
+        // Event looks (the game's docs/event-cosmetics-and-pets-design.md, 2026-12-13): the colors of seasonal
+        // outfits, worn as a look over real gear. Fixed numbers from 1000, so class lines can still be added above
+        // them; ItemLines.IsClassGear stops at Wyrmkin. Never reorder: the number is what is saved.
+        Yuletide = 1000,
+        Elfin = 1001,
     }
 }

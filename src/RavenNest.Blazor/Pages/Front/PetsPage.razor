@@ -320,7 +320,8 @@
             new Group { Key = "starter", Title = "Starter pets", Short = "Starters", Icon = "fa-solid fa-paw", Note = "One of the three, for anyone whose stable is empty.", Species = BattlePets.Starters.ToList() },
             new Group { Key = "tame", Title = "Creatures to tame", Short = "Tameable", Icon = "fa-solid fa-hand-holding-heart", Note = "Tamed on the islands where they live, at the Taming level each needs.", Species = BattlePets.Tameable.OrderBy(x => x.TameLevel).ToList() },
             new Group { Key = "egg", Title = "Hatched from eggs", Short = "Eggs", Icon = "fa-solid fa-egg", Note = "In your stable an egg takes a place and hatches after some minutes of play.", Species = PetEggs.Species.OrderBy(x => x.TameLevel).ToList() },
-            new Group { Key = "item", Title = "Pet items that wake", Short = "Pet items", Icon = "fa-solid fa-wand-magic-sparkles", Note = "Every pet item can fight: it keeps its look and grows a little at each stage.", Species = BattlePets.Companions.ToList() },
+            new Group { Key = "item", Title = "Pet items that wake", Short = "Pet items", Icon = "fa-solid fa-wand-magic-sparkles", Note = "Every pet item can fight: it keeps its look and grows a little at each stage.", Species = BattlePets.Companions.Where(x => !x.IsRare).ToList() },
+            new Group { Key = "event", Title = "Event pets", Short = "Event pets", Icon = "fa-solid fa-gift", Note = "Epic and Legendary pets, sold for event tokens only while their event runs, and back every year. A little stronger than other pets, and each Legendary has a skill no other pet has. Bound to whoever redeems them.", Species = BattlePets.EventPets.ToList() },
         };
         try
         {
@@ -386,6 +387,7 @@
                 </div>
             </div>
             <div class="rf-petchips">
+                @PetLook.RarityChip(s)
                 <span class="rf-petchip @PetLook.RoleClass(s.Role)" title="@PetLook.RoleText(s.Role)"><i class="@PetLook.RoleIcon(s.Role)"></i> @PetLook.RoleName(s.Role)</span>
                 <span class="rf-petchip @PetLook.ElementClass(s.Element)"><i class="@PetLook.ElementIcon(s.Element)"></i> @PetLook.ElementName(s.Element)</span>
                 <span class="rf-petchip"><i class="@PetLook.StrikeIcon(s.Strike)"></i> @PetLook.StrikeName(s.Strike)</span>
@@ -444,6 +446,16 @@
                         <span><b>@s.EggName</b>: @(s.EggFrom.Length > 0 ? char.ToLowerInvariant(s.EggFrom[0]) + s.EggFrom.Substring(1) : ""). Hatches after <b>@((int)s.HatchMinutes) minutes</b> of play, at <b>Taming @s.TameLevel</b>.</span>
                     </p>
                     <span class="rf-cmd">@PetLook.HatchCommand(s)</span>
+                }
+                else if (s.IsRare && !string.IsNullOrEmpty(s.Event))
+                {
+                    var (from, to) = Seasons.Dates(s.Event);
+                    var itemName = petItems.TryGetValue(s.Id, out var eventNames) && eventNames.Count > 0 ? eventNames[0] : s.NameAt(0);
+                    <p>
+                        <i class="fa-solid fa-gift"></i>
+                        Sold only during the <b>@Seasons.Name(s.Event)</b>, @from to @to, in the <a href="/festival">festival shop</a>.
+                    </p>
+                    <span class="rf-cmd">!redeem @itemName.ToLowerInvariant()</span>
                 }
                 else
                 {

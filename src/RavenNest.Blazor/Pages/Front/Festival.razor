@@ -1,0 +1,269 @@
+@*
+    The seasonal festival page (the game's docs/event-cosmetics-and-pets-design.md, wave 0): when the festival runs and
+    how long is left, how to earn its tokens (RavenNest.BusinessLogic.Game.SeasonalTokens), and every item in its token
+    shop with the !redeem to copy. The shop is the server's own list (RedeemableItem), so it says what the game sells;
+    the items sold only while the festival runs are first. Christmas now; the same page takes Halloween when it has a
+    shop window of its own.
+*@
+@page "/festival"
+@page "/winter-festival"
+@page "/santas-workshop"
+@using RavenNest.Blazor.Services
+@using RavenNest.BusinessLogic.Game
+@using RavenNest.Combat
+@implements IDisposable
+@inject RavenNest.BusinessLogic.Data.GameData GameData
+@inject ItemService ItemService
+@inject IJSRuntime JS
+
+<div class="top-section">
+    <div class="hero-text">
+        <h1>Santa's Workshop</h1>
+        <p>The winter festival, @dates.From to @dates.To</p>
+    </div>
+</div>
+
+<div class="white-section-break"></div>
+<div class="page-content">
+    <div class="section rf-fest">
+
+        <section class="rf-panel rf-panel--accent rf-fest__when" aria-labelledby="fest-when">
+            <i class="fa-solid fa-snowflake rf-fest__when-icon" aria-hidden="true"></i>
+            <div>
+                <h2 id="fest-when" class="rf-fest__title">@(running ? "The festival is on" : "The festival is over for this year")</h2>
+                @if (running)
+                {
+                    <p class="rf-fest__count">Santa's Workshop closes in <b>@Countdown(end)</b>, at the end of @dates.To.</p>
+                }
+                else if (hasRun)
+                {
+                    <p class="rf-fest__count">It opens again in <b>@Countdown(start)</b>, on @dates.From. Your Christmas Tokens keep until then.</p>
+                }
+                <p class="rf-fest__note">Spend Christmas Tokens in chat with <span class="rf-cmd">!redeem &lt;item&gt;</span>. Tokens from your stash count too.</p>
+            </div>
+        </section>
+
+        <h2 class="rf-fest__h">How to earn Christmas Tokens</h2>
+        <div class="rf-fest__earn">
+            <div class="rf-fest__way">
+                <i class="fa-solid fa-dungeon" aria-hidden="true"></i>
+                <strong>Dungeons</strong>
+                <span>Everyone who clears a dungeon has a @Pct(SeasonalTokens.DungeonRoll) chance of a token.</span>
+            </div>
+            <div class="rf-fest__way">
+                <i class="fa-solid fa-dragon" aria-hidden="true"></i>
+                <strong>Raids</strong>
+                <span>Everyone in a raid that wins has a @Pct(SeasonalTokens.RaidRoll) chance of a token.</span>
+            </div>
+            <div class="rf-fest__way">
+                <i class="fa-solid fa-scroll" aria-hidden="true"></i>
+                <strong>Seasonal quests</strong>
+                <span>@SeasonalTokens.PerSeasonalQuest @(SeasonalTokens.PerSeasonalQuest == 1 ? "token" : "tokens") for each day's festival quest. Playing on many days pays the most.</span>
+            </div>
+            <div class="rf-fest__way">
+                <i class="fa-solid fa-sleigh" aria-hidden="true"></i>
+                <strong>The sleigh chain</strong>
+                <span>A pouch of @SeasonalTokens.ForChain("sleigh") tokens once for finishing Santa's sleigh repairs.</span>
+            </div>
+            <div class="rf-fest__way">
+                <i class="fa-solid fa-gift" aria-hidden="true"></i>
+                <strong>Chests</strong>
+                <span>Tower and hero mode chests now and then hold one too.</span>
+            </div>
+        </div>
+
+        <h2 class="rf-fest__h">The shop</h2>
+        <p class="rf-fest__lead">
+            Looks have no stats: <span class="rf-cmd">!equip santa coat</span> puts one over what you wear in that slot, and it stays
+            there when you change gear. <span class="rf-cmd">!skin</span> lists your looks and <span class="rf-cmd">!skin off chest</span>
+            takes one off. Event pets are bound to whoever redeems them.
+        </p>
+
+        @if (seasonal.Count > 0)
+        {
+            <h3 class="rf-fest__sub"><i class="fa-solid fa-star" aria-hidden="true"></i> Only during the festival</h3>
+            <div class="rf-fest__shop">
+                @foreach (var row in seasonal)
+                {
+                    @Card(row)
+                }
+            </div>
+        }
+
+        @if (allYear.Count > 0)
+        {
+            <h3 class="rf-fest__sub"><i class="fa-solid fa-calendar" aria-hidden="true"></i> All year</h3>
+            <div class="rf-fest__shop">
+                @foreach (var row in allYear)
+                {
+                    @Card(row)
+                }
+            </div>
+        }
+
+        @if (seasonal.Count == 0 && allYear.Count == 0)
+        {
+            <p class="rf-fest__lead">The shop list could not be read just now.</p>
+        }
+    </div>
+</div>
+
+@code {
+    private sealed class Row
+    {
+        public Guid ItemId;
+        public string Name;
+        public string Description;
+        public string Kind;
+        public string Image;
+        public int Cost;
+        public int Amount;
+        public bool Seasonal;
+        public PetSpecies Pet;
+        public string Command;
+    }
+
+    private readonly List<Row> seasonal = new List<Row>();
+    private readonly List<Row> allYear = new List<Row>();
+    private (string From, string To) dates;
+    private bool running;
+    private bool hasRun;
+    private DateTime start;
+    private DateTime end;
+    private string copied;
+    private System.Threading.Timer timer;
+
+    protected override void OnInitialized()
+    {
+        dates = Seasons.Dates(Seasons.Christmas);
+        Refresh();
+        try { Load(); }
+        catch { } // a page that shows less is better than one that fails
+        timer = new System.Threading.Timer(_ => InvokeAsync(() => { Refresh(); StateHasChanged(); }), null, 30000, 30000);
+    }
+
+    private void Refresh()
+    {
+        var now = DateTime.UtcNow;
+        running = Seasons.IsRunning(Seasons.Christmas, now);
+        hasRun = Seasons.NextRun(Seasons.Christmas, now, out start, out end);
+    }
+
+    private void Load()
+    {
+        var token = GameData.GetItems().FirstOrDefault(x => x != null && string.Equals(x.Name, "Christmas Token", StringComparison.OrdinalIgnoreCase));
+        if (token == null) return;
+        foreach (var r in GameData.GetRedeemableItems())
+        {
+            if (r == null || r.CurrencyItemId != token.Id) continue;
+            var item = GameData.GetItem(r.ItemId);
+            if (item == null || item.Hidden) continue;
+            var ev = Seasons.FromWindow(r.AvailableDateRange);
+            var pet = item.Category == (int)RavenNest.Models.ItemCategory.Pet
+                ? BattlePets.SpeciesForItem(item.GenericPrefab) ?? BattlePets.SpeciesForItem(item.Name)
+                : null;
+            var row = new Row
+            {
+                ItemId = item.Id,
+                Name = item.Name,
+                Description = item.Description,
+                Kind = KindOf(item, pet),
+                Image = ItemService.GetItemImage(item.Id, item.Name),
+                Cost = r.Cost,
+                Amount = Math.Max(1, r.Amount),
+                Seasonal = ev == Seasons.Christmas,
+                Pet = pet,
+                Command = "!redeem " + item.Name.ToLowerInvariant(),
+            };
+            (row.Seasonal ? seasonal : allYear).Add(row);
+        }
+        // the event pets first, then the looks, cheapest first
+        Comparison<Row> order = (a, b) =>
+        {
+            var pa = a.Pet != null && a.Pet.IsRare ? 0 : 1;
+            var pb = b.Pet != null && b.Pet.IsRare ? 0 : 1;
+            if (pa != pb) return pa.CompareTo(pb);
+            var c = a.Cost.CompareTo(b.Cost);
+            return c != 0 ? c : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+        };
+        seasonal.Sort(order);
+        allYear.Sort(order);
+    }
+
+    private static string KindOf(RavenNest.DataModels.Item item, PetSpecies pet)
+    {
+        if (pet != null && pet.IsRare) return BattlePets.RarityName(pet.Rarity) + " pet";
+        switch ((RavenNest.Models.ItemCategory)item.Category)
+        {
+            case RavenNest.Models.ItemCategory.Pet: return "Pet";
+            case RavenNest.Models.ItemCategory.Skin:
+                var slot = RavenNest.Models.Transmog.SlotName(RavenNest.Models.Transmog.SlotOf((RavenNest.Models.ItemType)item.Type));
+                return "Look for the " + slot;
+            case RavenNest.Models.ItemCategory.Cosmetic: return "Hat";
+            default: return "Item";
+        }
+    }
+
+    private static string Pct(double share) => Math.Round(share * 100, 1) + "%";
+
+    private static string Countdown(DateTime to)
+    {
+        var left = to - DateTime.UtcNow;
+        if (left.TotalMinutes < 1) return "less than a minute";
+        if (left.TotalDays >= 2) return (int)left.TotalDays + " days";
+        if (left.TotalHours >= 1) return (int)left.TotalHours + " h " + left.Minutes + " min";
+        return left.Minutes + " min";
+    }
+
+    private async Task Copy(string text)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", text);
+            copied = text;
+            StateHasChanged();
+            await Task.Delay(1500);
+            if (copied == text) copied = null;
+        }
+        catch { }
+    }
+
+    private RenderFragment Card(Row row) => __builder =>
+    {
+        <article class="rf-panel rf-fest__item @(row.Pet != null && row.Pet.IsRare ? "is-rarity-" + row.Pet.Rarity.ToString().ToLowerInvariant() : "")" @key="row.ItemId">
+            <div class="rf-fest__pic">
+                @if (!string.IsNullOrEmpty(row.Image))
+                {
+                    <img src="@row.Image" alt="" loading="lazy" />
+                }
+                else
+                {
+                    <i class="fa-solid @(row.Pet != null ? "fa-paw" : "fa-shirt")" aria-hidden="true"></i>
+                }
+            </div>
+            <div class="rf-fest__body">
+                <div class="rf-fest__name">
+                    <strong>@row.Name@(row.Amount > 1 ? " x" + row.Amount : "")</strong>
+                    <span class="rf-fest__kind">@row.Kind</span>
+                </div>
+                @if (!string.IsNullOrEmpty(row.Description))
+                {
+                    <p class="rf-fest__desc">@row.Description</p>
+                }
+                @if (row.Pet != null && row.Pet.IsRare)
+                {
+                    <p class="rf-fest__pet"><a href="/pets">@PetLook.RoleName(row.Pet.Role), @PetLook.ElementName(row.Pet.Element).ToLowerInvariant(), grows into the @row.Pet.NameAt(1) and the @row.Pet.NameAt(2)</a></p>
+                }
+                <div class="rf-fest__buy">
+                    <span class="rf-fest__cost"><b>@row.Cost</b> @(row.Cost == 1 ? "token" : "tokens")</span>
+                    <button type="button" class="rf-fest__copy" title="Copy the chat command" @onclick="() => Copy(row.Command)">
+                        <span class="rf-cmd">@row.Command</span>
+                        <i class="fa-solid @(copied == row.Command ? "fa-check" : "fa-copy")" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+        </article>
+    };
+
+    public void Dispose() => timer?.Dispose();
+}

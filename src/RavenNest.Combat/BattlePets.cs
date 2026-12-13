@@ -41,6 +41,19 @@ namespace RavenNest.Combat
         Egg = 2,
     }
 
+    /// <summary>
+    ///     How rare a pet is (the game's docs/event-cosmetics-and-pets-design.md, the owner's calls of 2026-12-13): the
+    ///     pets sold only while an event runs are Epic or Legendary. A rare pet's numbers are a little higher
+    ///     (<see cref="BattlePets.RarityMultipliers"/>, also when its level is synced in the tower), and a Legendary has a
+    ///     signature skill no other pet has. No extra slot.
+    /// </summary>
+    public enum PetRarity
+    {
+        Common = 0,
+        Epic = 1,
+        Legendary = 2,
+    }
+
     /// <summary>What a gatherer pet's skill adds while its owner gathers.</summary>
     public enum PetGatherBonus
     {
@@ -175,6 +188,17 @@ namespace RavenNest.Combat
         /// <summary>One line about it, for the website and !pet.</summary>
         public string Blurb = "";
 
+        /// <summary>Event pets are Epic or Legendary (<see cref="BattlePets.RarityMultiplier"/>); every other pet is Common.</summary>
+        public PetRarity Rarity;
+
+        /// <summary>The event that sells it ("christmas", RavenNest.Combat.Seasons), or empty.</summary>
+        public string Event = "";
+
+        /// <summary>Its signature skill's id: a skill only this species has (event pets); empty for the others.</summary>
+        public string Signature = "";
+
+        public bool IsRare => Rarity != PetRarity.Common;
+
         /// <summary>Hatched pets: the egg's item name ("Wolf Pup Egg", "Bud Seed"); empty for the others.</summary>
         public string EggName = "";
 
@@ -228,7 +252,8 @@ namespace RavenNest.Combat
         {
             level = Math.Max(1, level);
             var p = Stats ?? new PetStatProfile();
-            var m = BattlePets.StageMultiplier(stage);
+            // its stage's numbers, and a rare pet's a little higher (also when the tower syncs its level)
+            var m = BattlePets.StageMultiplier(stage) * BattlePets.RarityMultiplier(Rarity);
             int L(double share) => Math.Max(1, (int)Math.Round(level * share * m));
             int P(double perLevel) => Math.Max(0, (int)Math.Round(level * perLevel * m));
 
@@ -318,6 +343,18 @@ namespace RavenNest.Combat
         public const int MaxStage = 2;
 
         public static double StageMultiplier(int stage) => StageMultipliers[Math.Max(0, Math.Min(MaxStage, stage))];
+
+        /// <summary>
+        ///     Base stats by rarity (the owner's call, 2026-12-13): Common x1.0, Epic x1.08, Legendary x1.15, on top of the
+        ///     stage's. A fully evolved Legendary damage pet adds about five points more of its owner's damage than a
+        ///     common one (33-40% instead of 28-35%).
+        /// </summary>
+        public static readonly double[] RarityMultipliers = { 1.0, 1.08, 1.15 };
+
+        public static double RarityMultiplier(PetRarity rarity) => RarityMultipliers[Math.Max(0, Math.Min(RarityMultipliers.Length - 1, (int)rarity))];
+
+        /// <summary>The rarity in words ("Epic"), empty for a common pet.</summary>
+        public static string RarityName(PetRarity rarity) => rarity == PetRarity.Common ? "" : rarity.ToString();
 
         /// <summary>A pet can never be a higher level than its owner's pet skill.</summary>
         public static int LevelCap(int petSkillLevel) => Math.Max(1, petSkillLevel);
@@ -583,6 +620,16 @@ namespace RavenNest.Combat
             Add(new PetSkill { Id = "honk", Name = "HONK", Role = PetRole.Damage, LearnLevel = 1,
                 Description = "HONK. A peck, and the target is so rattled that it deals 15% less damage for 5 s.",
                 Active = Active(14, SkillTargeting.Target, SkillUse.InFight, E(SkillEffectKind.Damage, 1.0), E(SkillEffectKind.DamageDealt, -0.15, 5)) });
+
+            // the event pets' signature skills (PetSpeciesList.cs, "event pets"; the game's
+            // docs/event-cosmetics-and-pets-design.md): only their own species learns them
+            Add(new PetSkill { Id = "fresh-batch", Name = "Fresh Batch", Role = PetRole.Healer, LearnLevel = 1,
+                Description = "Warm from the oven: heals the most hurt of its owner and allies near, then a little more over 6 s.",
+                Active = Active(10, SkillTargeting.LowestAlly, SkillUse.AllyHurt, E(SkillEffectKind.Heal, 1.8), E(SkillEffectKind.HealOverTime, 0.6, 6)) });
+            // enemies hit attack 15% slower, bosses 8% (BossAmount)
+            Add(new PetSkill { Id = "winters-breath", Name = "Winter's Breath", Role = PetRole.Damage, LearnLevel = 1,
+                Description = "Breathes a cone of winter on the enemies in front of it: they are hit hard and attack 15% slower for 5 s (bosses 8%).",
+                Active = Area(14, SkillTargeting.Cone, SkillUse.InFight, 4, 4, E(SkillEffectKind.Damage, 1.8, 0, Element.Ice), new SkillEffect(SkillEffectKind.AttackSpeed, -0.15, 5) { BossAmount = -0.08 }) });
 
             // learned at the evolutions (the owner, 2026-12-02: evolving gave a slot and nothing to put in it), one per
             // role at each, and a few species' own

@@ -1,0 +1,153 @@
+/* The festival page: when it runs, how to earn its tokens, and the shop's cards. */
+.rf-fest__when {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    padding: 1.25rem;
+    margin-top: 1rem;
+}
+
+.rf-fest__when-icon {
+    font-size: 1.6rem;
+    color: #9fd3ff;
+    width: 2.8rem;
+    height: 2.8rem;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: rgba(120, 190, 255, 0.14);
+    flex: none;
+}
+
+.rf-fest__title {
+    margin: 0 0 0.35rem;
+    font-size: 1.35rem;
+}
+
+.rf-fest__count,
+.rf-fest__note {
+    margin: 0.25rem 0;
+}
+
+.rf-fest__h {
+    margin: 2rem 0 0.75rem;
+}
+
+.rf-fest__sub {
+    margin: 1.5rem 0 0.75rem;
+    font-size: 1.1rem;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.rf-fest__sub i { color: var(--rf-gold); }
+
+.rf-fest__lead { max-width: 60rem; }
+
+.rf-fest__earn {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 0.75rem;
+}
+
+.rf-fest__way {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--rf-line-strong);
+    border-radius: 8px;
+    background: var(--rf-surface-2);
+}
+
+.rf-fest__way i {
+    color: var(--rf-gold);
+    font-size: 1.2rem;
+}
+
+.rf-fest__shop {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+    gap: 0.9rem;
+}
+
+.rf-fest__item {
+    display: flex;
+    gap: 0.9rem;
+    padding: 0.9rem;
+    align-items: flex-start;
+}
+
+.rf-fest__item.is-rarity-epic { border-color: rgba(163, 92, 230, 0.6); }
+.rf-fest__item.is-rarity-legendary { border-color: rgba(230, 170, 40, 0.7); }
+
+.rf-fest__pic {
+    width: 4.5rem;
+    height: 4.5rem;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--rf-surface-2);
+    color: var(--rf-ink-muted);
+    font-size: 1.6rem;
+}
+
+.rf-fest__pic img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.rf-fest__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.rf-fest__name {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.6rem;
+    align-items: baseline;
+}
+
+.rf-fest__name strong { font-size: 1.05rem; }
+
+.rf-fest__kind {
+    color: var(--rf-ink-muted);
+    font-weight: 600;
+    font-size: var(--rf-size-small);
+}
+
+.rf-fest__desc,
+.rf-fest__pet {
+    margin: 0;
+    font-size: var(--rf-size-small);
+}
+
+.rf-fest__buy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.8rem;
+    margin-top: auto;
+}
+
+.rf-fest__cost b { color: var(--rf-gold); font-size: 1.1rem; }
+
+.rf-fest__copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--rf-ink-muted);
+    cursor: pointer;
+}
+
+.rf-fest__copy:hover i { color: var(--rf-gold); }

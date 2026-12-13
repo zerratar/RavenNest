@@ -253,7 +253,7 @@ namespace RavenNest.Combat
                 case SkillEffectKind.Shield: return "a shield of " + Pct(e.Amount) + " of a heal for " + Num(e.Seconds) + " s";
                 case SkillEffectKind.DamageTaken: return (e.Amount > 0 ? "+" : "") + Pct(e.Amount) + " damage taken for " + Num(e.Seconds) + " s";
                 case SkillEffectKind.DamageDealt: return (e.Amount > 0 ? "+" : "") + Pct(e.Amount) + " damage dealt for " + Num(e.Seconds) + " s";
-                case SkillEffectKind.AttackSpeed: return "+" + Pct(e.Amount) + " attack speed for " + Num(e.Seconds) + " s";
+                case SkillEffectKind.AttackSpeed: return (e.Amount >= 0 ? "+" : "") + Pct(e.Amount) + " attack speed" + (e.BossAmount.HasValue ? " (" + Pct(e.BossAmount.Value) + " on bosses)" : "") + " for " + Num(e.Seconds) + " s";
                 case SkillEffectKind.Taunt: return "taunted for " + Num(e.Seconds) + " s";
                 case SkillEffectKind.Stun: return "stunned for " + Num(e.Seconds) + " s";
                 case SkillEffectKind.Root: return "rooted for " + Num(e.Seconds) + " s";
@@ -306,6 +306,12 @@ namespace RavenNest.Combat
         public Element? Element;
         public double ArmorIgnored;
         public int Hits = 1;
+
+        /// <summary>The amount on a boss when it is less there (Winter's Breath slows a boss 8%, the rest 15%); null for the same.</summary>
+        public double? BossAmount;
+
+        /// <summary>The amount on this target: <see cref="BossAmount"/> on a boss when one is set.</summary>
+        public double AmountOn(bool boss) => boss && BossAmount.HasValue ? BossAmount.Value : Amount;
 
         public SkillEffect(SkillEffectKind kind, double amount = 0, double seconds = 0)
         {

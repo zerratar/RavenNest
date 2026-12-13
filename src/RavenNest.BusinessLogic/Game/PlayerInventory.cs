@@ -711,6 +711,7 @@ namespace RavenNest.BusinessLogic.Game
                     // Equip first, then unequipped any already equipped items
                     // this will allow us to update the correct stack, otherwise we may
                     // try to update the stack we currently equipping with if the item id are the same.
+                    var worn = item;
                     if (item.Amount == 1)
                     {
                         item.Equipped = true;
@@ -722,11 +723,14 @@ namespace RavenNest.BusinessLogic.Game
                         var newStack = Copy(item, 1);
                         newStack.Equipped = true;
                         this.items.Add(newStack);
+                        worn = newStack;
                     }
 
                     // Finally, unequip.
                     if (alreadyEquippedItem.IsNotNull())
                     {
+                        // the look on the piece coming off goes to the new one (the owner's call 8, 2026-12-13)
+                        MoveLook(Get(alreadyEquippedItem), worn);
                         UnequipItem(alreadyEquippedItem);
                     }
 
@@ -778,7 +782,11 @@ namespace RavenNest.BusinessLogic.Game
                     held.Flags = held.Flags.GetValueOrDefault() | RavenNest.Models.InventoryItemFlags.OffHand;
                     held.Equipped = true;
 
-                    if (there.IsNotNull()) UnequipItem(there);
+                    if (there.IsNotNull())
+                    {
+                        MoveLook(Get(there), held); // a shield's look never fits a sword, so it stays on the shield
+                        UnequipItem(there);
+                    }
                     return true;
                 }
             }
@@ -786,6 +794,24 @@ namespace RavenNest.BusinessLogic.Game
             {
                 ValidateInventory();
             }
+        }
+
+        /// <summary>
+        ///     A look follows its slot (RavenNest.Models.Transmog.Follows, the game's docs/event-cosmetics-and-pets-design.md):
+        ///     the look on the piece coming off goes to the piece going on when that one has none and it fits. The game does
+        ///     the same in Inventory.Equip, so the two agree. Called under the lock.
+        /// </summary>
+        private bool MoveLook(InventoryItem from, InventoryItem to)
+        {
+            if (from == null || to == null || from.Id == to.Id || from.TransmogrificationId == null) return false;
+            var look = gameData.GetItem(from.TransmogrificationId.Value);
+            var piece = gameData.GetItem(to.ItemId);
+            if (look == null || piece == null) return false;
+            if (!RavenNest.Models.Transmog.Follows((RavenNest.Models.ItemCategory)look.Category, (RavenNest.Models.ItemType)look.Type,
+                (RavenNest.Models.ItemCategory)piece.Category, (RavenNest.Models.ItemType)piece.Type, to.TransmogrificationId != null)) return false;
+            to.TransmogrificationId = from.TransmogrificationId;
+            from.TransmogrificationId = null;
+            return true;
         }
 
         /// <summary>The melee weapon held is one of both hands.</summary>
@@ -1250,6 +1276,14 @@ namespace RavenNest.BusinessLogic.Game
             {
                 affectedItemStacks = new ReadOnlyInventoryItem[0];
                 if (inventoryItem == null)
+                    return false;
+
+                // the rule of looks (RavenNest.Models.Transmog): the same type, or both worn on the head; a look item takes none
+                var look = gameData.GetItem(transmogrificationId);
+                var piece = gameData.GetItem(inventoryItem.ItemId);
+                if (look == null || piece == null || !RavenNest.Models.Transmog.CanSkin(
+                    (RavenNest.Models.ItemCategory)look.Category, (RavenNest.Models.ItemType)look.Type,
+                    (RavenNest.Models.ItemCategory)piece.Category, (RavenNest.Models.ItemType)piece.Type))
                     return false;
 
                 // If already transmogrified, remove the old skin first
@@ -1989,7 +2023,8 @@ namespace RavenNest.BusinessLogic.Game
                    item.Category == RavenNest.Models.ItemCategory.Potion ||
                    item.Category == RavenNest.Models.ItemCategory.Food ||
                    item.Category == RavenNest.Models.ItemCategory.LootBox ||
-                   item.Category == RavenNest.Models.ItemCategory.QuestItem)
+                   item.Category == RavenNest.Models.ItemCategory.QuestItem ||
+                   item.Category == RavenNest.Models.ItemCategory.Skin) // a look is worn over gear, never alone (Transmog)
                 return false;
 
             return
@@ -2014,7 +2049,8 @@ namespace RavenNest.BusinessLogic.Game
                    item.Category == (int)ItemCategory.Food ||
                    item.Category == (int)ItemCategory.Potion ||
                    item.Category == (int)ItemCategory.QuestItem ||
-                   item.Category == (int)ItemCategory.LootBox)
+                   item.Category == (int)ItemCategory.LootBox ||
+                   item.Category == (int)ItemCategory.Skin) // a look is worn over gear, never alone (Transmog)
                 return false;
 
             return

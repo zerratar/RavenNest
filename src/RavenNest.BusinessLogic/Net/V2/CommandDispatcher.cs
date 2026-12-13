@@ -104,6 +104,8 @@ namespace RavenNest.BusinessLogic.Net.V2
             // equipment
             Add(Commands.Equip, (c, a) => { CommandArgs.Unpack(a, out Guid ch, out Guid inv); c.Watch(ch); return p.EquipItemInstance(c.SessionToken, ch, inv); });
             Add(Commands.EquipOffHand, (c, a) => { CommandArgs.Unpack(a, out Guid ch, out Guid inv); c.Watch(ch); return p.EquipOffHand(c.SessionToken, ch, inv); });
+            Add(Commands.SkinItem, (c, a) => { CommandArgs.Unpack(a, out Guid ch, out Guid inv, out Guid look); c.Watch(ch); return p.SkinItem(c.SessionToken, ch, inv, look); });
+            Add(Commands.UnskinItem, (c, a) => { CommandArgs.Unpack(a, out Guid ch, out Guid inv); c.Watch(ch); return p.UnskinItem(c.SessionToken, ch, inv); });
             Add(Commands.EquipItem, (c, a) => { CommandArgs.Unpack(a, out Guid ch, out Guid item); c.Watch(ch); return p.EquipItem(c.SessionToken, ch, item); });
             // the outfit is optional (v0.9.7, "!equip tank"): a game that sends only the character gets the plain equip best
             // (the word is kept with the outfit that is on, whose pinned pieces go back on: Game.OutfitManager)

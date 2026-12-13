@@ -97,7 +97,14 @@ namespace RavenNest.Models
             }
         }
 
-        public static bool IsClassGear(ItemMaterial material) => (int)material >= (int)ItemMaterial.Apprentice;
+        /// <summary>
+        /// A class line's material: Apprentice to Wyrmkin. The event looks' colors (Yuletide, Elfin, from 1000) come
+        /// after the lines and are not class gear (the game's docs/event-cosmetics-and-pets-design.md).
+        /// </summary>
+        public static bool IsClassGear(ItemMaterial material) => (int)material >= (int)ItemMaterial.Apprentice && (int)material <= (int)LastClassMaterial;
+
+        /// <summary>The last class line's last tier. A new line moves it.</summary>
+        public const ItemMaterial LastClassMaterial = ItemMaterial.Wyrmkin;
 
         /// <summary>
         /// The Taming level a piece needs: a Beastmaster piece its item level (the tier's level), anything else 0. The

@@ -889,9 +889,17 @@ namespace RavenNest.BusinessLogic.Data
 
             EnsureRedeemable(typedItems.BlackSantaHat, typedItems.ChristmasToken, 50);
             EnsureRedeemable(typedItems.Snowball, typedItems.ChristmasToken, 1, amount: 10); // ten for a token
+
+            // the winter festival's looks and event pets, and the Santa Hat: sold only while the festival runs
+            // (GameData.EventCosmetics.cs; the game's docs/event-cosmetics-and-pets-design.md)
+            EnsureChristmasShop(typedItems.ChristmasToken, typedItems.SantaHat);
         }
 
-        private void EnsureRedeemable(Item item, Item token, int tokenCost, int amount = 1)
+        /// <param name="window">
+        ///     When it is sold (RedeemableItem.AvailableDateRange, RavenNest.Combat.Seasons.IsWindowOpen): null all year,
+        ///     "season:christmas" while the event runs. The code is the record: a row's window is put right at the start.
+        /// </param>
+        private void EnsureRedeemable(Item item, Item token, int tokenCost, int amount = 1, string window = null)
         {
             var existing = GetRedeemableItemByItemId(item.Id);
             if (existing != null)
@@ -899,6 +907,7 @@ namespace RavenNest.BusinessLogic.Data
                 existing.CurrencyItemId = token.Id;
                 existing.Cost = tokenCost;
                 if (existing.Amount != amount) existing.Amount = amount;
+                if (existing.AvailableDateRange != window) existing.AvailableDateRange = window;
                 return;
             }
 
@@ -908,7 +917,8 @@ namespace RavenNest.BusinessLogic.Data
                 ItemId = item.Id,
                 CurrencyItemId = token.Id,
                 Amount = amount,
-                Cost = tokenCost
+                Cost = tokenCost,
+                AvailableDateRange = window
             });
         }
 

@@ -290,6 +290,7 @@
                     @kind@(species.Source == PetSource.Companion ? ", a woken pet item" : "")
                 </div>
                 <div class="rf-petchips">
+                    @PetLook.RarityChip(species)
                     @RoleChip(species.Role)
                     @ElementChip(species.Element)
                     @StrikeChip(species.Strike)
@@ -422,6 +423,7 @@
                 </div>
                 <div class="rf-petrest__kind">@species.NameAt(pet.Stage)@(species.Source == PetSource.Companion ? ", a woken pet item" : "")</div>
                 <div class="rf-petchips">
+                    @PetLook.RarityChip(species)
                     @RoleChip(species.Role)
                     @ElementChip(species.Element)
                 </div>

@@ -24,13 +24,8 @@ namespace RavenNest.Blazor.Components
         private string skinError;
         private IReadOnlyList<UserBankItem> stashItems = Array.Empty<UserBankItem>();
 
-        /// <summary>Weapons, armor and amulets can take a skin; rings, pets and everything else cannot.</summary>
-        private static bool CanSkin(Entry e)
-        {
-            var item = e.Item;
-            if (item.Type == ItemType.Pet || item.Type == ItemType.Ring || item.Type == ItemType.StreamerToken) return false;
-            return item.Category == ItemCategory.Armor || item.Category == ItemCategory.Weapon || item.Category == ItemCategory.Amulet;
-        }
+        /// <summary>Weapons, armor, amulets and hats can take a skin; rings, pets and everything else cannot (Transmog).</summary>
+        private static bool CanSkin(Entry e) => e?.Item != null && Transmog.CanTakeLook(e.Item.Category, e.Item.Type);
 
         private void OpenSkins(Entry e)
         {

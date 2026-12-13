@@ -107,6 +107,11 @@
 .rf-petchip[class*="is-el-"] i { color: rgb(var(--pet-tint)); }
 .rf-petchip[class*="is-role-"] { border-color: rgba(var(--pet-role), 0.45); }
 .rf-petchip[class*="is-role-"] i { color: rgb(var(--pet-role)); }
+/* event pets (the game's docs/event-cosmetics-and-pets-design.md): Epic purple, Legendary gold */
+.rf-petchip--rarity.is-rarity-epic { border-color: rgba(163, 92, 230, 0.6); background: rgba(163, 92, 230, 0.14); }
+.rf-petchip--rarity.is-rarity-epic i { color: rgb(178, 112, 240); }
+.rf-petchip--rarity.is-rarity-legendary { border-color: rgba(230, 170, 40, 0.7); background: rgba(230, 170, 40, 0.16); }
+.rf-petchip--rarity.is-rarity-legendary i { color: rgb(240, 186, 60); }
 
 /* ---- State tags: Out, Resting, Warming ------------------------------------- */
 .rf-pettag {

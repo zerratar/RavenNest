@@ -66,6 +66,24 @@ namespace RavenNest.Blazor.Components
 
         public static string StrikeIcon(PetStrike s) => s == PetStrike.Bite ? "fa-solid fa-tooth" : s == PetStrike.Pounce ? "fa-solid fa-paw" : "fa-solid fa-meteor";
 
+        /// <summary>A rare pet's badge (event pets, the game's docs/event-cosmetics-and-pets-design.md); nothing for a common one.</summary>
+        public static RenderFragment RarityChip(PetSpecies s) => __builder =>
+        {
+            if (s == null || s.Rarity == PetRarity.Common) return;
+            var bonus = (int)Math.Round((BattlePets.RarityMultiplier(s.Rarity) - 1) * 100);
+            var title = BattlePets.RarityName(s.Rarity) + ": " + bonus + "% stronger than other pets"
+                + (s.Rarity == PetRarity.Legendary ? ", with a signature skill of its own" : "")
+                + (string.IsNullOrEmpty(s.Event) ? "" : ". Sold only during the " + Seasons.Name(s.Event)) + ".";
+            __builder.OpenElement(0, "span");
+            __builder.AddAttribute(1, "class", "rf-petchip rf-petchip--rarity is-rarity-" + s.Rarity.ToString().ToLowerInvariant());
+            __builder.AddAttribute(2, "title", title);
+            __builder.OpenElement(3, "i");
+            __builder.AddAttribute(4, "class", s.Rarity == PetRarity.Legendary ? "fa-solid fa-crown" : "fa-solid fa-gem");
+            __builder.CloseElement();
+            __builder.AddContent(5, " " + BattlePets.RarityName(s.Rarity));
+            __builder.CloseElement();
+        };
+
         private static readonly Dictionary<string, string> skillIcons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["guard"] = "fa-shield-halved", ["harden"] = "fa-shield", ["bodyslam"] = "fa-burst", ["moo"] = "fa-cow",
