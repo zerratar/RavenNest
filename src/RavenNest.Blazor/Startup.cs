@@ -518,6 +518,8 @@ namespace RavenNest.Blazor
             app.ApplicationServices.GetService<QuestManager>()?.GiveEarlierChainTokens();
             // and since 2026-12-14 to every character, not once an account: the characters that missed it get it once
             app.ApplicationServices.GetService<QuestManager>()?.GiveSleighTokensToEveryCharacter();
+            // experience quests asked for Slayer exp (only from raids and dungeons) until 2026-12-14: those still open get another skill, once
+            app.ApplicationServices.GetService<QuestManager>()?.RerollSlayerExpQuests();
 
             // cheers and subs the bot sent while nothing counted them (January 2025 to 2026-11-30), once
             app.ApplicationServices.GetService<TwitchLoyaltyManager>()?.BackfillFromBotLog();

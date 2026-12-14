@@ -306,9 +306,13 @@ namespace RavenNest.BusinessLogic.Game
             return ((int)skill, amount, (int)skill);
         }
 
-        /// <summary>The skills an experience quest can ask for: not Sailing (only gained aboard), and none at the highest level.</summary>
+        /// <summary>
+        /// The skills an experience quest can ask for: not Sailing (only gained aboard), not Slayer (only from raids and
+        /// dungeons, a few ticks each, so a share of a level took days; the kill, raid and dungeon quests pay Slayer
+        /// instead, 2026-12-14), and none at the highest level.
+        /// </summary>
         private static IEnumerable<StatsUpdater> Trainable(Skills s) =>
-            s.GetSkills().Where(x => x.Index != (int)Skill.Sailing && x.Level < GameMath.MaxLevel);
+            s.GetSkills().Where(x => x.Index != (int)Skill.Sailing && x.Index != (int)Skill.Slayer && x.Level < GameMath.MaxLevel);
 
         private readonly GameData gameData;
         private readonly PlayerInventoryProvider inventoryProvider;
@@ -861,6 +865,53 @@ namespace RavenNest.BusinessLogic.Game
 
 
         /// <summary>
+        /// Once (a server setting marks it): the experience quests that asked for Slayer experience, offered or taken and
+        /// not run out yet, ask for another skill the same way (2026-12-14: Slayer only comes from raids and dungeons, so
+        /// they could not be done; weekly ones would have stood for days). Progress starts over in the new skill.
+        /// </summary>
+        public void RerollSlayerExpQuests()
+        {
+            const string marker = "fix:slayer-exp-quests:2026-12-14";
+            var setting = gameData.GetOrCreateServerSettings(marker);
+            if (setting.Value == "done") return;
+            var changed = 0;
+            try
+            {
+                var now = DateTime.UtcNow;
+                var slayer = (int)Skill.Slayer;
+                lock (mutex)
+                {
+                    foreach (var character in gameData.GetCharacters(c => gameData.GetCharacterQuests(c.Id).Any(q => q.Objective == Exp && q.Skill == slayer)))
+                    {
+                        var skills = gameData.GetCharacterSkills(character.SkillsId);
+                        if (skills == null) continue;
+                        foreach (var q in gameData.GetCharacterQuests(character.Id))
+                        {
+                            if (q.Objective != Exp || q.Skill != slayer || (q.State != Offered && q.State != Active) || q.Expires <= now) continue;
+                            var template = Catalog.FirstOrDefault(t => t.Key == q.Key);
+                            if (template == null || !Trainable(skills).Any()) continue;
+                            var (skill, amount, rewardSkill) = template.Make(skills, new Random(Seed(character.Id, q.Period + "slayer")));
+                            q.Skill = skill;
+                            q.Amount = amount;
+                            q.Progress = 0;
+                            q.RewardSkill = rewardSkill;
+                            q.RewardExp = RewardExpFor(skills, rewardSkill, q.Kind);
+                            logger.LogInformation("Slayer exp quest " + q.Key + " of " + character.Name + " #" + character.CharacterIndex + " now asks for " + (Skill)skill + " (" + amount + ").");
+                            changed++;
+                        }
+                    }
+                }
+                setting.Value = "done";
+                logger.LogWarning("Rerolled " + changed + " experience quests that asked for Slayer experience.");
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Could not reroll the Slayer experience quests (" + changed + " changed): " + exc);
+                if (changed > 0) setting.Value = "done";
+            }
+        }
+
+        /// <summary>
         /// Once (a server setting marks it): the sleigh chain's pouch for every character that finished it but got none.
         /// Until 2026-12-14 it paid once an account (live, and the earlier grant below went to each account's first
         /// character), so every finisher but the account's first is owed it. Runs after <see cref="GiveEarlierChainTokens"/>.
@@ -1198,7 +1249,6 @@ namespace RavenNest.BusinessLogic.Game
             // next level; a weekly quest pays about six dailies, a seasonal one one and a half
             var average = skills.GetSkills().Average(x => x.Level);
             var factor = template.Kind == Weekly ? WeeklyFactor : template.Kind == Seasonal ? SeasonalFactor : 1.0;
-            var rewardLevel = skills.GetSkill(rewardSkill)?.Level ?? 1;
             return new CharacterQuest
             {
                 Id = Guid.NewGuid(),
@@ -1212,14 +1262,21 @@ namespace RavenNest.BusinessLogic.Game
                 Amount = amount,
                 State = Offered,
                 RewardCoins = (long)Math.Round((300 + average * 15) * factor / 10) * 10,
-                RewardExp = Math.Round(GameMath.ExperienceForLevel(Math.Min(rewardLevel + 1, GameMath.MaxLevel)) * DailyShare * factor),
+                RewardExp = RewardExpFor(skills, rewardSkill, template.Kind),
                 RewardSkill = rewardSkill,
                 Offered = DateTime.UtcNow,
                 Expires = expires,
             };
         }
 
-        /// <summary>Every chain and where the character is with it.</summary>
+        /// <summary>A share of the reward skill's next level: a weekly quest pays about six dailies, a seasonal one one and a half.</summary>
+        private static double RewardExpFor(Skills skills, int rewardSkill, int kind)
+        {
+            var factor = kind == Weekly ? WeeklyFactor : kind == Seasonal ? SeasonalFactor : 1.0;
+            var rewardLevel = skills.GetSkill(rewardSkill)?.Level ?? 1;
+            return Math.Round(GameMath.ExperienceForLevel(Math.Min(rewardLevel + 1, GameMath.MaxLevel)) * DailyShare * factor);
+        }
+
         /// <summary>Whether the session's game has the chain's texts (<see cref="QuestChains.Chain.MinClient"/>).</summary>
         private bool ClientKnows(SessionToken token, QuestChains.Chain chain)
         {
