@@ -242,7 +242,7 @@ namespace RavenNest.BusinessLogic.Game
         private static readonly Template[] Catalog =
         {
             Gathering("gather", Daily, 90, 150),
-            new Template { Key = "exp", Kind = Daily, Objective = Exp, Fits = (s, r) => Trainable(s).Any(), Make = (s, r) => ExpQuest(s, r, 0.25) },
+            new Template { Key = "exp", Kind = Daily, Objective = Exp, Fits = (s, r) => Trainable(s).Any(), Make = (s, r) => ExpQuest(s, r, ExpMinutes["exp"]) },
             new Template { Key = "craft", Kind = Daily, Objective = Craft, Fits = (s, r) => s.CraftingLevel >= 10, Make = (s, r) => ((int)Skill.Crafting, r.Next(3, 9), (int)Skill.Crafting) },
             new Template { Key = "cook", Kind = Daily, Objective = Cook, Make = (s, r) => ((int)Skill.Cooking, r.Next(10, 31), (int)Skill.Cooking) },
             new Template { Key = "brew", Kind = Daily, Objective = Brew, Fits = (s, r) => s.AlchemyLevel >= 10, Make = (s, r) => ((int)Skill.Alchemy, r.Next(5, 16), (int)Skill.Alchemy) },
@@ -251,14 +251,14 @@ namespace RavenNest.BusinessLogic.Game
             new Template { Key = "dungeon", Kind = Daily, Objective = Dungeon, Make = (s, r) => (-1, 1, (int)Skill.Slayer) },
             // more dailies (v0.9.7, 2026-11-20), all from objectives counted already: a weak skill to catch up, the
             // tower for those who climb it, and Taming for those who have begun it
-            new Template { Key = "exp_weak", Kind = Daily, Objective = Exp, Fits = (s, r) => Trainable(s).Any(), Make = (s, r) => WeakQuest(s, r, 0.4) },
-            new Template { Key = "exp_taming", Kind = Daily, Objective = Exp, Fits = (s, r) => s.TamingLevel > 1 && s.TamingLevel < GameMath.MaxLevel, Make = (s, r) => SkillQuest(s, Skill.Taming, 0.25) },
+            new Template { Key = "exp_weak", Kind = Daily, Objective = Exp, Fits = (s, r) => Trainable(s).Any(), Make = (s, r) => WeakQuest(s, r, ExpMinutes["exp_weak"]) },
+            new Template { Key = "exp_taming", Kind = Daily, Objective = Exp, Fits = (s, r) => s.TamingLevel > 1 && s.TamingLevel < GameMath.MaxLevel, Make = (s, r) => SkillQuest(s, Skill.Taming, ExpMinutes["exp_taming"]) },
             new Template { Key = "tower_kill", Kind = Daily, Objective = TowerKill, Tower = true, Make = (s, r) => (-1, r.Next(3, 7) * 10, (int)Skill.Slayer) },
             new Template { Key = "tower_clear", Kind = Daily, Objective = TowerClear, Tower = true, Make = (s, r) => (-1, 1, (int)Skill.Slayer) },
 
             Gathering("weekly_gather", Weekly, 1200, 1800),
-            new Template { Key = "weekly_exp", Kind = Weekly, Objective = Exp, Fits = (s, r) => Trainable(s).Any(), Make = (s, r) => ExpQuest(s, r, 1.5) },
-            new Template { Key = "weekly_exp_weak", Kind = Weekly, Objective = Exp, Fits = (s, r) => Trainable(s).Any(), Make = (s, r) => WeakQuest(s, r, 3.0) },
+            new Template { Key = "weekly_exp", Kind = Weekly, Objective = Exp, Fits = (s, r) => Trainable(s).Any(), Make = (s, r) => ExpQuest(s, r, ExpMinutes["weekly_exp"]) },
+            new Template { Key = "weekly_exp_weak", Kind = Weekly, Objective = Exp, Fits = (s, r) => Trainable(s).Any(), Make = (s, r) => WeakQuest(s, r, ExpMinutes["weekly_exp_weak"]) },
             new Template { Key = "weekly_craft", Kind = Weekly, Objective = Craft, Fits = (s, r) => s.CraftingLevel >= 10, Make = (s, r) => ((int)Skill.Crafting, r.Next(5, 9) * 5, (int)Skill.Crafting) },
             new Template { Key = "weekly_cook", Kind = Weekly, Objective = Cook, Make = (s, r) => ((int)Skill.Cooking, r.Next(10, 19) * 10, (int)Skill.Cooking) },
             new Template { Key = "weekly_brew", Kind = Weekly, Objective = Brew, Fits = (s, r) => s.AlchemyLevel >= 10, Make = (s, r) => ((int)Skill.Alchemy, r.Next(8, 17) * 5, (int)Skill.Alchemy) },
@@ -281,29 +281,50 @@ namespace RavenNest.BusinessLogic.Game
             Make = (s, r) => { var skill = (int)GatherSkills[r.Next(GatherSkills.Length)]; return (skill, r.Next(min, max + 1) / 10 * 10, skill); }
         };
 
-        /// <summary>Experience in one of the character's best five skills: a share of what their next level takes.</summary>
+        /// <summary>
+        /// The minutes of training an experience quest asks for (2026-12-14). Until then it asked for a share of the
+        /// skill's next level, which is fine low down, but a level takes longer the higher it is (GameMath.Exp's
+        /// minutes for a level): a quarter of level 901 was more than a day of training.
+        /// </summary>
+        private static readonly Dictionary<string, double> ExpMinutes = new Dictionary<string, double>
+        {
+            ["exp"] = 30, ["exp_weak"] = 30, ["exp_taming"] = 30,
+            ["weekly_exp"] = 180, ["weekly_exp_weak"] = 180,
+        };
+
+        /// <summary>Experience in one of the character's best five skills: what the minutes of training give at their level.</summary>
         /// <remarks>
         /// Of the skills that can still gain any: a skill at the highest level gains none, so "gain Attack exp" could not
         /// be finished by a character with Attack at 999 (asked of everyone with maxed skills until 2026-11-20).
         /// </remarks>
-        private static (int skill, long amount, int rewardSkill) ExpQuest(Skills s, Random r, double shareOfLevel)
+        private static (int skill, long amount, int rewardSkill) ExpQuest(Skills s, Random r, double minutes)
         {
             var best = Trainable(s).OrderByDescending(x => x.Level).Take(5).ToList();
-            return SkillQuest(s, (Skill)best[r.Next(best.Count)].Index, shareOfLevel);
+            return SkillQuest(s, (Skill)best[r.Next(best.Count)].Index, minutes);
         }
 
-        /// <summary>Experience in one of the character's five lowest skills, to catch up: quick at a low level.</summary>
-        private static (int skill, long amount, int rewardSkill) WeakQuest(Skills s, Random r, double shareOfLevel)
+        /// <summary>Experience in one of the character's five lowest skills, to catch up.</summary>
+        private static (int skill, long amount, int rewardSkill) WeakQuest(Skills s, Random r, double minutes)
         {
             var weakest = Trainable(s).OrderBy(x => x.Level).Take(5).ToList();
-            return SkillQuest(s, (Skill)weakest[r.Next(weakest.Count)].Index, shareOfLevel);
+            return SkillQuest(s, (Skill)weakest[r.Next(weakest.Count)].Index, minutes);
         }
 
-        private static (int skill, long amount, int rewardSkill) SkillQuest(Skills s, Skill skill, double shareOfLevel)
+        private static (int skill, long amount, int rewardSkill) SkillQuest(Skills s, Skill skill, double minutes) =>
+            ((int)skill, ExpAmount(s, skill, minutes), (int)skill);
+
+        /// <summary>
+        /// The experience the minutes of training give the skill at its level, without boosts: the game pays a level's
+        /// experience over GameMath.Exp's minutes for that level (the server sends it these numbers, SessionSettings),
+        /// whatever the skill. Health only gets a third of what combat gives, and Taming a quarter of what a pet out
+        /// earns, so they ask for that share. At least 100.
+        /// </summary>
+        private static long ExpAmount(Skills s, Skill skill, double minutes)
         {
-            var level = s.GetSkill((int)skill)?.Level ?? 1;
-            var amount = Math.Max(100, (long)(GameMath.ExperienceForLevel(Math.Min(level + 1, GameMath.MaxLevel)) * shareOfLevel));
-            return ((int)skill, amount, (int)skill);
+            var next = Math.Min((s.GetSkill((int)skill)?.Level ?? 1) + 1, GameMath.MaxLevel);
+            var perMinute = GameMath.ExperienceForLevel(next) / Math.Max(1, GameMath.Exp.GetMaxMinutesForLevel(next));
+            var share = skill == Skill.Health ? 1d / 3d : skill == Skill.Taming ? 0.25 : 1d;
+            return Math.Max(100, (long)Math.Round(perMinute * minutes * share / 100) * 100);
         }
 
         /// <summary>
@@ -865,13 +886,14 @@ namespace RavenNest.BusinessLogic.Game
 
 
         /// <summary>
-        /// Once (a server setting marks it): the experience quests that asked for Slayer experience, offered or taken and
-        /// not run out yet, ask for another skill the same way (2026-12-14: Slayer only comes from raids and dungeons, so
-        /// they could not be done; weekly ones would have stood for days). Progress starts over in the new skill.
+        /// Once (a server setting marks it), for the experience quests offered or taken and not run out yet
+        /// (2026-12-14): one that asks for Slayer experience asks for another skill the same way (Slayer only comes from
+        /// raids and dungeons; progress starts over in the new skill), and one that asks for more than its minutes of
+        /// training give now (ExpMinutes) asks for that (high levels were asked for more than a day's training).
         /// </summary>
-        public void RerollSlayerExpQuests()
+        public void FixExpQuestAmounts()
         {
-            const string marker = "fix:slayer-exp-quests:2026-12-14";
+            const string marker = "fix:exp-quest-amounts:2026-12-14";
             var setting = gameData.GetOrCreateServerSettings(marker);
             if (setting.Value == "done") return;
             var changed = 0;
@@ -881,32 +903,42 @@ namespace RavenNest.BusinessLogic.Game
                 var slayer = (int)Skill.Slayer;
                 lock (mutex)
                 {
-                    foreach (var character in gameData.GetCharacters(c => gameData.GetCharacterQuests(c.Id).Any(q => q.Objective == Exp && q.Skill == slayer)))
+                    bool Open(CharacterQuest q) => q.Objective == Exp && (q.State == Offered || q.State == Active) && q.Expires > now && ExpMinutes.ContainsKey(q.Key);
+                    foreach (var character in gameData.GetCharacters(c => gameData.GetCharacterQuests(c.Id).Any(Open)))
                     {
                         var skills = gameData.GetCharacterSkills(character.SkillsId);
                         if (skills == null) continue;
                         foreach (var q in gameData.GetCharacterQuests(character.Id))
                         {
-                            if (q.Objective != Exp || q.Skill != slayer || (q.State != Offered && q.State != Active) || q.Expires <= now) continue;
+                            if (!Open(q)) continue;
+                            if (q.Skill != slayer)
+                            {
+                                var amount = ExpAmount(skills, (Skill)q.Skill, ExpMinutes[q.Key]);
+                                if (amount >= q.Amount) continue;
+                                logger.LogInformation("Exp quest " + q.Key + " of " + character.Name + " #" + character.CharacterIndex + " in " + (Skill)q.Skill + ": " + q.Amount + " -> " + amount + ".");
+                                q.Amount = amount;
+                                changed++;
+                                continue;
+                            }
                             var template = Catalog.FirstOrDefault(t => t.Key == q.Key);
                             if (template == null || !Trainable(skills).Any()) continue;
-                            var (skill, amount, rewardSkill) = template.Make(skills, new Random(Seed(character.Id, q.Period + "slayer")));
+                            var (skill, newAmount, rewardSkill) = template.Make(skills, new Random(Seed(character.Id, q.Period + "slayer")));
                             q.Skill = skill;
-                            q.Amount = amount;
+                            q.Amount = newAmount;
                             q.Progress = 0;
                             q.RewardSkill = rewardSkill;
                             q.RewardExp = RewardExpFor(skills, rewardSkill, q.Kind);
-                            logger.LogInformation("Slayer exp quest " + q.Key + " of " + character.Name + " #" + character.CharacterIndex + " now asks for " + (Skill)skill + " (" + amount + ").");
+                            logger.LogInformation("Slayer exp quest " + q.Key + " of " + character.Name + " #" + character.CharacterIndex + " now asks for " + (Skill)skill + " (" + newAmount + ").");
                             changed++;
                         }
                     }
                 }
                 setting.Value = "done";
-                logger.LogWarning("Rerolled " + changed + " experience quests that asked for Slayer experience.");
+                logger.LogWarning("Fixed " + changed + " experience quests (Slayer ones given another skill, the rest asked for their minutes of training).");
             }
             catch (Exception exc)
             {
-                logger.LogError("Could not reroll the Slayer experience quests (" + changed + " changed): " + exc);
+                logger.LogError("Could not fix the experience quests (" + changed + " changed): " + exc);
                 if (changed > 0) setting.Value = "done";
             }
         }
