@@ -350,7 +350,7 @@ namespace RavenNest.BusinessLogic.Game
                     }
                 }
 
-                return ListOf(character, quests);
+                return ListOf(character, quests, token);
             }
         }
 
@@ -368,7 +368,8 @@ namespace RavenNest.BusinessLogic.Game
             }
         }
 
-        private QuestList ListOf(Character character, IReadOnlyList<CharacterQuest> quests)
+        /// <param name="token">The game asking, which is told only of the chains it has texts for; null (the website) for all.</param>
+        private QuestList ListOf(Character character, IReadOnlyList<CharacterQuest> quests, SessionToken token = null)
         {
             {
                 var stats = gameData.GetCharacterQuestStats(character.Id);
@@ -381,7 +382,7 @@ namespace RavenNest.BusinessLogic.Game
                     Weekly = quests.Where(q => q.Kind == Weekly && q.Period == WeekOf(now)).Select(Info).FirstOrDefault(),
                     Seasonal = quests.Where(q => q.Kind == Seasonal && q.Period == day).Select(Info).FirstOrDefault(),
                     Chain = quests.Where(q => q.Kind == Chain && q.State == Active).Select(Info).FirstOrDefault(),
-                    Chains = Chains(quests),
+                    Chains = Chains(quests, token),
                     Streak = CurrentStreak(stats),
                     DailiesCompleted = stats?.DailiesCompleted ?? 0,
                 };
@@ -419,7 +420,7 @@ namespace RavenNest.BusinessLogic.Game
             var character = CharacterOf(token, characterId);
             if (character == null) return new QuestActionResult { Error = "notinsession" };
             var definition = QuestChains.Get(key);
-            if (definition == null) return new QuestActionResult { Error = "unknown" };
+            if (definition == null || !ClientKnows(token, definition)) return new QuestActionResult { Error = "unknown" };
             lock (mutex)
             {
                 var quests = Refresh(character);
@@ -737,8 +738,9 @@ namespace RavenNest.BusinessLogic.Game
             // eggs the character has already, soulbound like the other chain rewards
             if (definition?.RewardItem != null && !GiveEgg(character, definition.RewardItem)) GiveOnce(character, definition.RewardItem, quest.Key);
             if (definition?.RewardItems != null) foreach (var reward in definition.RewardItems) GiveOnce(character, reward, quest.Key);
-            // a festival chain pays a pouch of its event's tokens, once an account (SeasonalTokens.ForChain)
-            if (definition != null && SeasonalTokens.ForChain(definition.Key) > 0 && FinishedOnAccount(character, definition.Key) == 1)
+            // a festival chain pays a pouch of its event's tokens to every character that finishes it (SeasonalTokens.ForChain);
+            // it was once an account until 2026-12-14 (Spade on Discord: none for his second and third characters)
+            if (definition != null && SeasonalTokens.ForChain(definition.Key) > 0)
                 GiveTokens(character, definition.Event, SeasonalTokens.ForChain(definition.Key));
             Reward(character, quest, done, decor);
             QuestTracker.Achievements?.Set(character, "storyteller",
@@ -857,8 +859,41 @@ namespace RavenNest.BusinessLogic.Game
             }
         }
 
-        private int FinishedOnAccount(Character character, string chainKey) =>
-            gameData.GetCharactersByUserId(character.UserId).Count(c => gameData.GetCharacterQuests(c.Id).Any(q => q.Kind == Chain && q.State == Done && q.Key == chainKey));
+
+        /// <summary>
+        /// Once (a server setting marks it): the sleigh chain's pouch for every character that finished it but got none.
+        /// Until 2026-12-14 it paid once an account (live, and the earlier grant below went to each account's first
+        /// character), so every finisher but the account's first is owed it. Runs after <see cref="GiveEarlierChainTokens"/>.
+        /// </summary>
+        public void GiveSleighTokensToEveryCharacter()
+        {
+            const string marker = "grant:chain-tokens:sleigh:2026:every-character";
+            var setting = gameData.GetOrCreateServerSettings(marker);
+            if (setting.Value == "done") return;
+            var given = 0;
+            try
+            {
+                var amount = SeasonalTokens.ForChain("sleigh");
+                DateTime Finished(Character c) => gameData.GetCharacterQuests(c.Id).First(q => q.Kind == Chain && q.State == Done && q.Key == "sleigh").Completed ?? DateTime.MinValue;
+                var owed = gameData.GetCharacters(c => gameData.GetCharacterQuests(c.Id).Any(q => q.Kind == Chain && q.State == Done && q.Key == "sleigh"))
+                    .GroupBy(c => c.UserId)
+                    .SelectMany(g => g.OrderBy(Finished).Skip(1))
+                    .ToList();
+                foreach (var character in owed)
+                {
+                    GiveTokens(character, "christmas", amount);
+                    logger.LogInformation("Sleigh chain tokens: gave " + amount + " to " + character.Name + " #" + character.CharacterIndex + ".");
+                    given++;
+                }
+                setting.Value = "done";
+                logger.LogWarning("Gave the sleigh chain's " + amount + " Christmas Tokens to " + given + " characters that got none (once an account before).");
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Could not give the sleigh chain tokens to every character (" + given + " given): " + exc);
+                if (given > 0) setting.Value = "done"; // never twice
+            }
+        }
 
         /// <summary>
         /// Once (a server setting marks it): accounts that finished a festival chain before it paid tokens get its pouch,
@@ -1185,10 +1220,20 @@ namespace RavenNest.BusinessLogic.Game
         }
 
         /// <summary>Every chain and where the character is with it.</summary>
-        private static QuestChainInfo[] Chains(IReadOnlyList<CharacterQuest> quests)
+        /// <summary>Whether the session's game has the chain's texts (<see cref="QuestChains.Chain.MinClient"/>).</summary>
+        private bool ClientKnows(SessionToken token, QuestChains.Chain chain)
+        {
+            if (chain.MinClient == null || token == null) return true;
+            var version = gameData.GetSessionState(token.SessionId)?.ClientVersion;
+            if (string.IsNullOrEmpty(version)) version = token.ClientVersion;
+            return GameVersion.TryParse(version, out var parsed) && parsed >= GameVersion.Parse(chain.MinClient);
+        }
+
+        private QuestChainInfo[] Chains(IReadOnlyList<CharacterQuest> quests, SessionToken token)
         {
             var now = DateTime.UtcNow;
-            return QuestChains.All.Select(c =>
+            // a chain the game has no texts for is left out, unless the character is on it or has finished it
+            return QuestChains.All.Where(c => ClientKnows(token, c) || quests.Any(q => q.Kind == Chain && q.Key == c.Key && q.State != Abandoned)).Select(c =>
             {
                 var done = quests.Any(q => q.Kind == Chain && q.Key == c.Key && q.State == Done);
                 var active = quests.FirstOrDefault(q => q.Kind == Chain && q.Key == c.Key && q.State == Active);

@@ -48,6 +48,12 @@ namespace RavenNest.BusinessLogic.Game
             /// <summary>The seasonal event it can be begun in (VillageDecorManager.Events), or null for any time.</summary>
             public string Event;
 
+            /// <summary>
+            ///     The first game version that has its texts ("0.9.8.5"), or null for every version. An older client is not
+            ///     told of it and cannot begin it: it would show the bare key and empty steps.
+            /// </summary>
+            public string MinClient;
+
             /// <summary>The skill the finishing experience goes to.</summary>
             public Skill RewardSkill;
 
@@ -458,6 +464,24 @@ namespace RavenNest.BusinessLogic.Game
                     Visit("Heim"),
                     Visit("Away"),
                     Talk("trip"),
+                },
+            },
+
+            // Admiral Ner of the Sky Navy keeps a ship's log of everything broken in Ravenfall, and wants a sailor to help fill
+            // it; a tribute to Admiral_Ner, who has reported more bugs than anyone (2026-12-13). Begun anywhere (the owner,
+            // 2026-12-14: out of the tower), ends with the report handed in at Home's harbor.
+            new Chain
+            {
+                Key = "shipslog", RewardSkill = Skill.Sailing, RewardItem = "Admirals Spyglass", MinClient = "0.9.8.5",
+                Steps = new[]
+                {
+                    Exp(Skill.Sailing, 0.25, Visit("Kyo")),
+                    Visit("Ironhill"),
+                    Visit("Away"),
+                    Exp(Skill.Sailing, 0.5, Visit("Heim")),
+                    Deliver("Raw Salmon", 20),
+                    Answer(3, 1),
+                    Visit("Home"),
                 },
             },
 

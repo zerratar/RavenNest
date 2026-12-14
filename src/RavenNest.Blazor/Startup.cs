@@ -516,6 +516,8 @@ namespace RavenNest.Blazor
             app.ApplicationServices.GetService<QuestManager>()?.GiveMissedChainRewards();
             // the sleigh chain pays 10 Christmas Tokens since 2026-12-13: those who finished it earlier get them once
             app.ApplicationServices.GetService<QuestManager>()?.GiveEarlierChainTokens();
+            // and since 2026-12-14 to every character, not once an account: the characters that missed it get it once
+            app.ApplicationServices.GetService<QuestManager>()?.GiveSleighTokensToEveryCharacter();
 
             // cheers and subs the bot sent while nothing counted them (January 2025 to 2026-11-30), once
             app.ApplicationServices.GetService<TwitchLoyaltyManager>()?.BackfillFromBotLog();

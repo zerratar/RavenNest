@@ -5759,6 +5759,7 @@ namespace RavenNest.BusinessLogic.Data
         public Item MadgarousLantern;
         public Item LenszelsLens;
         public Item TripsCompass;
+        public Item AdmiralsSpyglass;
         public Item DustyTome;
         public Item PowderedWig;
         public Item WoollysBell;
