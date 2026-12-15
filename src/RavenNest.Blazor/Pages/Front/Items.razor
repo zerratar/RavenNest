@@ -478,6 +478,12 @@
         public string MaterialName;
         public int RequiredLevel;
         public string RequiredSkill;
+
+        /// <summary>
+        ///     What the level sorts go by: the level to use it, else the level to make it, else to gather it. Food,
+        ///     bars and ores have no level to use, so sorting a skill's category by level changed nothing (2026-12-14).
+        /// </summary>
+        public int SortLevel => RequiredLevel > 0 ? RequiredLevel : Recipe?.RequiredLevel > 0 ? Recipe.RequiredLevel : Drop?.LevelRequirement ?? 0;
         public int Power;
         public int Rarity;
         public RavenNest.Models.ResourceItemDrop Drop;
@@ -880,10 +886,10 @@
         var matching = itemLookup.Values.Where(Filter);
         IOrderedEnumerable<RavenNest.Models.Item> ordered = sort switch
         {
-            "level" => matching.OrderByDescending(x => infos[x.Id].RequiredLevel),
-            "level-asc" => matching.OrderBy(x => infos[x.Id].RequiredLevel),
+            "level" => matching.OrderByDescending(x => infos[x.Id].SortLevel),
+            "level-asc" => matching.OrderBy(x => infos[x.Id].SortLevel),
             "power" => matching.OrderByDescending(x => infos[x.Id].Power),
-            "rarity" => matching.OrderByDescending(x => infos[x.Id].Rarity).ThenByDescending(x => infos[x.Id].RequiredLevel),
+            "rarity" => matching.OrderByDescending(x => infos[x.Id].Rarity).ThenByDescending(x => infos[x.Id].SortLevel),
             "vendor" => matching.OrderByDescending(x => x.ShopSellPrice),
             "market" => matching.OrderByDescending(x => infos[x.Id].Market?.Median ?? -1),
             _ => matching.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase),

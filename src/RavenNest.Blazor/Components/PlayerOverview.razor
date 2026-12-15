@@ -191,6 +191,11 @@
                         <dt>Auto joining dungeons</dt>
                         <dd>@AutoJoinText(Player.State.AutoJoinDungeonCounter) <span class="rf-meta">&middot; @Player.State.AutoJoinDungeonCount joined so far</span></dd>
                     }
+                    @if (Player.State.AutoJoinTower)
+                    {
+                        <dt>Auto joining the tower</dt>
+                        <dd>On</dd>
+                    }
                     @if (Player.State.IsAutoResting)
                     {
                         <dt>Auto resting</dt>
@@ -312,6 +317,7 @@
         || Player.State.AutoJoinRaidCounter > 0
         || Player.State.AutoJoinDungeonCounter > 0
         || Player.State.IsAutoResting
+        || Player.State.AutoJoinTower
         || Player.State.IsCaptain == true
         || enchantCooldownEnd != null;
 

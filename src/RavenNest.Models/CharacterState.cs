@@ -45,5 +45,8 @@ namespace RavenNest.Models
         ///     Whether or not the player is currently auto-resting
         /// </summary>
         public bool IsAutoResting { get; set; }
+
+        /// <summary>!auto tower: the character goes into the tower by itself whenever its stream climbs.</summary>
+        public bool AutoJoinTower { get; set; }
     }
 }

@@ -147,6 +147,7 @@ namespace RavenNest.BusinessLogic.Extensions
                     state.AutoJoinDungeonCount = data.AutoJoinDungeonCount;
                     state.AutoJoinRaidCount = data.AutoJoinRaidCount;
                     state.IsAutoResting = data.IsAutoResting;
+                    state.AutoJoinTower = data.AutoJoinTower == true;
                     state.AutoRestTarget = data.AutoRestTarget;
                     state.AutoRestStart = data.AutoRestStart;
                     state.DungeonCombatStyle = data.DungeonCombatStyle;

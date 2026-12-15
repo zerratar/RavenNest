@@ -262,7 +262,7 @@ else
                         <button type="button"
                                 class="rf-char @(targetCharacter?.Id == plr.Id ? "is-active" : "")"
                                 @onclick="() => SelectTarget(plr)">
-                            <span class="rf-char__name">@plr.Name</span>
+                            <span class="rf-char__name">@plr.Name #@plr.CharacterIndex</span>
                             <span class="rf-char__level">@PlayerService.GetCombatLevel(plr)</span>
                             <span class="rf-char__slot">
                                 @if (note == null)
@@ -301,7 +301,7 @@ else
                     }
                     else
                     {
-                        <span>Sending <b>@Utility.FormatAmount(amountToSend)</b> @GetItemName(itemToSend) to <b>@targetCharacter.Name</b>.</span>
+                        <span>Sending <b>@Utility.FormatAmount(amountToSend)</b> @GetItemName(itemToSend) to <b>@targetCharacter.Name #@targetCharacter.CharacterIndex</b>.</span>
                     }
                 </p>
 

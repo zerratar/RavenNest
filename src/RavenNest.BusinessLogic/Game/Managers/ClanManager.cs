@@ -457,6 +457,8 @@ namespace RavenNest.BusinessLogic.Game
 
             return memberships
                 .Select(x => gameData.GetCharacter(x.CharacterId))
+                // a membership or invite can outlive its character (deleted): the whole list errored (2026-12-14)
+                .Where(x => x != null && gameData.GetUser(x.UserId) != null)
                 .Select(x => ModelMapper.Map(gameData.GetUser(x.UserId), gameData, x))
                 .ToList();
         }
@@ -475,6 +477,8 @@ namespace RavenNest.BusinessLogic.Game
 
             return invites
                 .Select(x => gameData.GetCharacter(x.CharacterId))
+                // a membership or invite can outlive its character (deleted): the whole list errored (2026-12-14)
+                .Where(x => x != null && gameData.GetUser(x.UserId) != null)
                 .Select(x => ModelMapper.Map(gameData.GetUser(x.UserId), gameData, x))
                 .ToList();
         }
