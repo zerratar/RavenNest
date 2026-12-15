@@ -1,7 +1,7 @@
 ---
 title: Accessories
-date: 2026-12-02T16:09:00Z
-summary: Brought up to v0.9.8: the tower towns' rings and amulets are for every class and stronger, and Lingerwick, Bellowsend and Mistwillow give theirs; the drop-only pieces come from the higher-rank gates instead of heroic dungeons
+date: 2026-12-15T22:00:00Z
+summary: v0.9.8.5a: Glimmerroot's ring and amulet. Before that, Brought up to v0.9.8: the tower towns' rings and amulets are for every class and stronger, and Lingerwick, Bellowsend and Mistwillow give theirs; the drop-only pieces come from the higher-rank gates instead of heroic dungeons
 categories: Equipment
 ---
 **Accessories** are equippable items such as rings and amulets. They give accuracy (called aim before), power and armor, and many of them more on top: element damage, element resistance, critical hits, health or evasion (the Also column). Some accessories require certain [Slayer](/wiki/Other_skills#slayer) levels to equip.
@@ -89,5 +89,11 @@ Each town in [the tower](/wiki/The_Tower) gives a ring and an amulet: one each f
 {{items:type=jewelry|name=Daigos Thumb Ring}}
 
 {{items:type=jewelry|name=Oolongs Jade Charm}}
+
+**Glimmerroot**: the ring from Warden Lirael's quest chain, the amulet from Tobias Sweep's.
+
+{{items:type=jewelry|name=Liraels Silver Band}}
+
+{{items:type=jewelry|name=Tobias Star Locket}}
 
 See also: [[Weapons]], [[Armor]], [[Enchanting]], [[Gems]], [[Other skills]]

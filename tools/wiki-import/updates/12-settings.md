@@ -1,7 +1,7 @@
 ---
 title: Settings
-date: 2026-12-13T18:00:00Z
-summary: v0.9.8.4a: Turn off auto use and Tower goes on by itself. v0.9.8.3a: Snow cover, and snow in the changing weather during the winter festival. Before that, v0.9.8: Tower camera takes turns, Gate breaks, Milestone auras and the bot's Achievements messages; the stream quest bar is in the bottom left corner
+date: 2026-12-15T22:00:00Z
+summary: v0.9.8.5a: More names in crowds. Before that, v0.9.8.4a: Turn off auto use and Tower goes on by itself. v0.9.8.3a: Snow cover, and snow in the changing weather during the winter festival. v0.9.8: Tower camera takes turns, Gate breaks, Milestone auras and the bot's Achievements messages; the stream quest bar is in the bottom left corner
 categories: Ravenfall
 ---
 The game's **settings** are in the settings window: click the cog in the top right corner, or open the menu (Esc) and pick Settings. The window has tabs for Game, Graphics, Sound, Interface, Bot and Keys. Changes apply right away and are saved when you close the window, in the `game-settings.json` file in the game folder.
@@ -168,6 +168,7 @@ Some of these apply when the game reloads; the tab has a **Reload now** button.
 | Language | For the interface and the bot's messages in your chat. A few windows switch over when the game reloads. |
 | Interface size | Shortcuts: Ctrl + = and Ctrl + -. |
 | Player names over heads | The name tags above characters in the world. |
+| More names in crowds | When characters crowd together, a tag without room shows just the name, tags may touch at the edges, and anyone who just wrote in chat is shown first. Off: a tag that would cover another one is hidden. |
 | Player list | The list of everyone playing. F1 also hides it, with the rest of the interface. |
 | Player list shows | What each row shows on its right: exp per hour, exp left, time to level, or nothing. Shortcut: I. |
 | Player details | The panel for the player the camera is watching. Shortcut: F2. |

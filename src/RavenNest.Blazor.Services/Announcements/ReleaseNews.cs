@@ -349,6 +349,50 @@ New episodes start next week, and they may feature players who volunteer. Want t
 "
                 }
             },
+            new ReleaseNewsPost
+            {
+                Id = new Guid("5e7b20c4-91ad-4c36-b8f2-098a0f1d2e06"),
+                Version = new Version(0, 9, 8, 5),
+                Post = new Announcement
+                {
+                    Title = "Ravenfall 0.9.8.5: the Starfall Court, bigger villages and a ship's log",
+                    Summary = "The tower's seventh floor is an elven city where the stars are falling, with a new town and three stories. Villages grow to level 999, Admiral Ner needs a sailor, and a lot of your bug reports are fixed.",
+                    Author = "Zerratar",
+                    Kind = AnnouncementKind.Update,
+                    Body = @"The tower gets its seventh floor, villages grow to level 999, and a lot of what you reported on Discord is fixed.
+
+**Streamers who run their own RavenBot need the new bot too.** It is with the game on the [release page](https://github.com/zerratar/Ravenfall-Legacy/releases/latest). The game updates itself, the bot does not. If you use the hosted bot you have nothing to do.
+
+## Floor 7: the Starfall Court
+
+An elven city of white stone in trees as tall as mountains, where the stars fall one by one. When the first one fell, the elves went cold. Ten parts for levels 784 to 863 and six new places, up to the Starfall Throne of Queen Ilyvaine, the Last Star. Ice is the floor's element: wear ice resistance and bring lightning. It gives 35% more experience.
+
+Its town is **Glimmerroot**, a village in the roots of a great silver tree, where fallen stars are swept up every morning and sold as night lights. Warden Lirael, Tobias Sweep and Wren each have a story for you (`!tower talk lirael`). They end with the best ring and amulet in the game, and one very small star.
+
+## New
+
+- **The ship's log**, a sailing quest with Admiral Ner of the Sky Navy: `!quest begin shipslog`.
+- **Villages grow to level 999**, with one hut for every 10 levels, up to 99. Seven milestones from level 450 on pay coins and resources, and each unlocks a monument to build.
+- **`!show tavern`, `!show shop` and `!show shelves`**: anyone can send the camera to see what is for sale.
+- **More names in crowds.** A name tag without room shows just the name instead of vanishing, and whoever just wrote in chat is shown first.
+- **`!tower` says more**: that you are in already, where you are and what is next, or what keeps you out.
+- **The tower's places have their own skies**, from the Storm Spire's storm to the Starfall Court's falling stars.
+- **Experience quests** ask for about 30 minutes of training at your level (3 hours for the weekly one), and never for Slayer experience. The ones you already have are lowered too.
+
+## Fixes
+
+- Loading gates and tower floors should no longer get slower the longer the game runs, and the tower's first floor is much lighter on your graphics card.
+- `!auto tower` takes you along on a boss rush, also when you left the tower before it started.
+- `!raid start 10` and `!dungeon start 10` use that many scrolls with your own bot too.
+- `!where` works in the tower, and `!tower rush 3 1` means part 3-1.
+- `!auto use` waits while you rest, and auto rest gives you 5 minutes to craft after you leave the tower.
+- A teleport tome calls off a trip by ship that has not left yet.
+- The website shows when a character is in the tower or sailing, the characters' numbers when you send items from the stash, and sorts items inside a category.
+
+Thank you to Admiral_Ner, abrokecube, Lenszel, Tiger2wild and Mary for the reports and ideas.
+"
+                }
+            },
         };
     }
 

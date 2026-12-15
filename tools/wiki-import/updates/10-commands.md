@@ -1,7 +1,7 @@
 ---
 title: Commands
-date: 2026-12-13T18:00:00Z
-summary: v0.9.8.4a: !skin and !skin off for looks, !equip daggers, !tower rush, !tower wait, !auto use, !raid start 50 and !dungeon start 50, potions, food and ferry scrolls that stack, !tower skill on the floors only. v0.9.8.3a: !snowball, !tower skill, !weather snow and blizzard in the winter festival, !redeem snowball. Before that, v0.9.8: gates and breaks behind !dungeon and !raid, auto join priced by combat level (from the game's data), !equip offhand, !tower scroll, !tower records, !auto tower, !quest answer yes or no, endings from the last tier level, !sail refused inside the tower or a gate
+date: 2026-12-15T22:00:00Z
+summary: v0.9.8.5a: !show tavern, shop and shelves for everyone, auto rest and auto use around resting. Before that, v0.9.8.4a: !skin and !skin off for looks, !equip daggers, !tower rush, !tower wait, !auto use, !raid start 50 and !dungeon start 50, potions, food and ferry scrolls that stack, !tower skill on the floors only. v0.9.8.3a: !snowball, !tower skill, !weather snow and blizzard in the winter festival, !redeem snowball. v0.9.8: gates and breaks behind !dungeon and !raid, auto join priced by combat level (from the game's data), !equip offhand, !tower scroll, !tower records, !auto tower, !quest answer yes or no, endings from the last tier level, !sail refused inside the tower or a gate
 categories: Ravenfall
 aliases: Cmds; Command list
 ---
@@ -66,6 +66,11 @@ The website keeps a searchable list of every command at [ravenfall.stream/comman
 
 `!show <island>`
 :   Shows an island (home, away, ironhill, kyo, heim, atria, eldara). VIPs, moderators and the streamer only.
+
+`!show tavern`
+`!show shop`
+`!show shelves`
+:   For everyone: the camera visits the tavern, the items sold for streamer tokens, or the streamer's own shelves for 20 seconds, then goes back. Once a minute at most, and not while the streamer is using the camera.
 
 `!show <username>`
 `!show islands`
@@ -590,6 +595,8 @@ See [[Boats]].
 `!auto rest [start] [stop]`
 :   Rests by itself: when your rested time falls to the start minutes, your character goes resting until it has the stop minutes, for example `!auto rest 10 120`. Without numbers it rests whenever your rested time runs out, up to 120 minutes. Auto rest costs {{value:autorest.cost}} while you rest.
 
+Auto rest waits 5 minutes after you leave the tower, stop resting, pick a new task or make items, so it does not get in the way of crafting.
+
 `!auto rest status`
 `!auto rest off`
 :   Shows whether auto rest is on, or turns it off.
@@ -607,7 +614,7 @@ See [[Boats]].
 Auto use keeps using an item for you, up to 50 at a time. It is open to everyone.
 
 `!auto use <potion or food> [count]`
-:   Uses the next one each time the last one's effect runs out, for example `!auto use strength potion`. Ferry Scrolls work the same way.
+:   Uses the next one each time the last one's effect runs out, for example `!auto use strength potion`. Ferry Scrolls work the same way. It waits while you rest.
 
 `!auto use raid scroll [count]`
 `!auto use dungeon scroll [count]`
@@ -817,7 +824,7 @@ A climb the whole stream makes together. The tower has floors, each a world with
 `!tower town [name]`
 `!tower rest`
 `!tower talk [name]`
-:   Goes to the floor's town (Mossgate, Rimeholt, Galewharf, Lingerwick, Bellowsend or Mistwillow), rests by its campfire, or talks to its people.
+:   Goes to the floor's town (Mossgate, Rimeholt, Galewharf, Lingerwick, Bellowsend, Mistwillow or Glimmerroot), rests by its campfire, or talks to its people.
 
 The streamer or a moderator decides `!tower boss`, `!tower climb`, `!tower all`, `!tower rush` and `!tower close` at once. Anyone else in the tower opens a vote instead, which passes a minute later, or at once when most of the players who are at their keyboards vote too. The streamer can close the tower to chat with Settings > Game > World > Tower open to chat, and stop it from going on by itself with Settings > Game > World > Tower goes on by itself.
 

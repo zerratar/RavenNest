@@ -1,13 +1,13 @@
 ---
 title: The Tower
-date: 2026-12-13T18:00:00Z
-summary: v0.9.8.4a: the boss rush (!tower rush and its ranges, stop, skip, info, votes), the tower going on by itself (bosses called and the climb going on after a while, !tower wait, the Tower goes on by itself setting), !tower skill on the floors only. Before that, v0.9.8: floors 4 to 6 (the Dread Citadel, the Emberforge Deeps, the Moonblossom Keep) with their places, towns and floor bosses; floor elements and !tower info; sigils from gates; bosses that come back, the Tower Boss Scroll and records (and the website's tower records page, v0.9.8.2); !auto tower; keepsakes for the village; fairer guardians for mixed crowds; softer monster blows; camera turns and the tower's music
+date: 2026-12-15T22:00:00Z
+summary: v0.9.8.5a: floor 7, the Starfall Court, and its town Glimmerroot; auto tower and the end of a boss rush. Before that, v0.9.8.4a: the boss rush (!tower rush and its ranges, stop, skip, info, votes), the tower going on by itself (bosses called and the climb going on after a while, !tower wait, the Tower goes on by itself setting), !tower skill on the floors only. v0.9.8: floors 4 to 6 (the Dread Citadel, the Emberforge Deeps, the Moonblossom Keep) with their places, towns and floor bosses; floor elements and !tower info; sigils from gates; bosses that come back, the Tower Boss Scroll and records (and the website's tower records page, v0.9.8.2); !auto tower; keepsakes for the village; fairer guardians for mixed crowds; softer monster blows; camera turns and the tower's music
 categories: Ravenfall
-aliases: Tower; Tower floors; Mossgate; Rimeholt; Galewharf; Lingerwick; Bellowsend; Mistwillow
+aliases: Tower; Tower floors; Mossgate; Rimeholt; Galewharf; Lingerwick; Bellowsend; Mistwillow; Glimmerroot
 ---
 The tower is a climb for the whole stream. It stands far out in the sea south of Home, on its own islet, and you can see it from every island. Type `!tower` to go in and fight the monsters of the part your stream is on. The players who stay behind keep training as usual.
 
-The tower has **floors**, each a world of its own with a town, and every floor has **parts**. Six floors of ten parts are open: the Overgrown Halls, the Frozen Vault, the Storm Spire above the clouds, the Dread Citadel, the Emberforge Deeps and the Moonblossom Keep. More floors are to come.
+The tower has **floors**, each a world of its own with a town, and every floor has **parts**. Seven floors of ten parts are open: the Overgrown Halls, the Frozen Vault, the Storm Spire above the clouds, the Dread Citadel, the Emberforge Deeps, the Moonblossom Keep and the Starfall Court. More floors are to come.
 
 The website's [tower page](/tower) shows the floors some stream has reached, with a map of each floor, its parts, who cleared them first and the streams that have climbed highest. Parts and bosses nobody has reached yet stay hidden there, so this page names only each floor's places and its floor boss.
 
@@ -21,6 +21,7 @@ The website's [tower page](/tower) shows the floors some stream has reached, wit
 | 4 | The Dread Citadel | 415 to 542 | Lingerwick | Fire (green ghostfire) | Ice, lightning | +20% |
 | 5 | The Emberforge Deeps | 555 to 667 | Bellowsend | Fire | Ice | +25% |
 | 6 | The Moonblossom Keep | 678 to 774 | Mistwillow | Poison | Fire, lightning | +30% |
+| 7 | The Starfall Court | 784 to 863 | Glimmerroot | Ice | Lightning, a little to fire | +35% |
 
 Each floor's monsters also shrug off part of their own element, so resistance to it is worth wearing there. `!tower info` tells you what the floor's monsters deal, how much of that resistance you have yourself, and what they are weak to. When your stream reaches a new floor, chat is told once, and the tower panel's floor map says it under each floor's name.
 
@@ -49,6 +50,12 @@ A dwarven forge inside a volcano. Fire is the floor's element, hotter than the c
 A castle under cherry trees and a moon that never sets, where everyone is waiting for something. Poison is the floor's element, and its paper walls do not like fire. The **Castle Town**, the **Moon Gardens**, the **Dojo**, the **Castle Walls**, the **Pagoda**, and the Keep's Hall of **Shogun Kagemori, the Sleeping Blade**.
 
 ![The Castle Town](/imgs/wiki/tower-castle-town.jpg "shot") ![The Moon Gardens](/imgs/wiki/tower-moon-gardens.jpg "shot") ![The Dojo](/imgs/wiki/tower-dojo.jpg "shot") ![The Castle Walls](/imgs/wiki/tower-castle-walls.jpg "shot") ![The Pagoda](/imgs/wiki/tower-pagoda.jpg "shot") ![The Keep's Hall](/imgs/wiki/tower-keeps-hall.jpg "shot")
+
+### Floor 7: the Starfall Court
+
+An elven city of white stone in trees as tall as mountains, where the stars fall one by one. The elves went cold when the first one fell. Ice is the floor's element, so ice resistance helps and lightning hits harder. The **Silver Stair**, the **Moonlit Glade**, the **Star Library**, the **Bough Bridges**, the **Observatory**, and the **Starfall Throne** of **Queen Ilyvaine, the Last Star**, the first floor boss who fights with magic.
+
+![The Silver Stair](/imgs/wiki/tower-silver-stair.jpg "shot") ![The Moonlit Glade](/imgs/wiki/tower-moonlit-glade.jpg "shot") ![The Star Library](/imgs/wiki/tower-star-library.jpg "shot") ![The Bough Bridges](/imgs/wiki/tower-bough-bridges.jpg "shot") ![The Starfall Throne](/imgs/wiki/tower-starfall-throne.jpg "shot")
 
 ## How a climb works
 
@@ -134,7 +141,8 @@ The [tower records](/tower/records) page on the website has every boss's ten fas
 - For each boss the group goes to its part and gathers for up to 30 seconds, then a 20 second countdown starts the fight. A win is one line in chat and a short break before the next boss. A loss means a regroup and one more try; a second loss ends the rush.
 - Bosses that are not back yet are skipped and fought at the end, if they are back by then. The rush never reads a Tower Boss Scroll.
 - Rewards are the usual rewards for a boss fought again (see [Beaten bosses come back](#beaten-bosses-come-back)).
-- While a rush runs, `!tower` takes you to it. Calling a boss, climbing and `!tower all` wait until it is over. Started in the middle of a climb, the group goes back to the climb's part at the end.
+- While a rush runs, `!tower` takes you to it. Calling a boss, climbing and `!tower all` wait until it is over. Started in the middle of a climb, the group goes back to the climb's part at the end; with the whole tower beaten it stays on the last part to train.
+- Everyone with `!auto tower` on is taken along when a rush starts, also those who had left the tower with `!tower leave`, unless they are busy elsewhere.
 
 `!tower rush stop` ends it: at once from the streamer or a moderator, by a vote that takes most of the players otherwise. A fight under way is fought out first. `!tower rush skip` (streamer and moderators) leaves out the boss it is on, and `!tower rush info` says where the rush is and how long is left. The tower panel shows the rush, "Rush 5 / 38", and the clock of the gathering, the break or the regroup.
 
@@ -142,10 +150,10 @@ Once every floor is cleared, chat hears about `!tower rush` now and then.
 
 ## Rewards
 
-- **Experience.** On a part your combat skills and Healing never earn less than they would on your island, counting a boss fight, its countdown, getting back up after a knock out and the walk to the next monster. On top of that every floor pays 5% more: 5% on the first floor, 10% on the second, and so on up to 30% on the sixth. The towns pay what your island does.
+- **Experience.** On a part your combat skills and Healing never earn less than they would on your island, counting a boss fight, its countdown, getting back up after a knock out and the walk to the next monster. On top of that every floor pays 5% more: 5% on the first floor, 10% on the second, and so on up to 35% on the seventh. The towns pay what your island does.
 - **Coins and a chest.** A cleared part pays every player who fought coins (doubled for the first stream in the world to clear that part), and its chest holds items.
 - **Slayer experience.** A won mini boss pays [Slayer](/wiki/Other_skills#Slayer) experience like a gate's guardian, with the small bonus in the skill you train; a floor boss pays 2.5 times that. The floor's bonus applies to both. Everyone who fought in the attempt gets it, knocked out or not; there is nothing for a lost attempt or for sitting it out.
-- **Class gear.** The first time your stream clears a part, everyone who fought finds a piece of class gear in the chest, of a line that fits the skill you train and as high a tier as the floor's level and your own allow. It comes with a gem of the floor's element already in it: an Emerald in the Overgrown Halls and the Moonblossom Keep, a Sapphire in the Frozen Vault, a Topaz in the Storm Spire, a Ruby in the Dread Citadel and the Emberforge Deeps. The higher the floor, the better the gem. Fighters with a battle pet out sometimes find a Beastmaster piece instead.
+- **Class gear.** The first time your stream clears a part, everyone who fought finds a piece of class gear in the chest, of a line that fits the skill you train and as high a tier as the floor's level and your own allow. It comes with a gem of the floor's element already in it: an Emerald in the Overgrown Halls and the Moonblossom Keep, a Sapphire in the Frozen Vault and the Starfall Court, a Topaz in the Storm Spire, a Ruby in the Dread Citadel and the Emberforge Deeps. The higher the floor, the better the gem. Fighters with a battle pet out sometimes find a Beastmaster piece instead.
 - **Fortress finds.** Beat one of the four dark fortress mini bosses on your stream's first clear for a chance at its own weapon, shield or hat.
 - **Legendary weapons.** The guardians from floor 3 up (mini bosses and floor bosses) are among the bosses that may drop a [[Weapons#Legendary weapons|Legendary weapon]], very rarely, for a player who has fought in a clear on floor 3 or higher, has the weapon's skill at level 666 and has chosen the ending of that skill's tree in the [[Skill trees]]. The website's [Hall of Legends](/legends) shows who found each one first.
 - **Substitution.** Tower chests from floor 2 up and the floor bosses can, rarely, give gear with Substitution or a Shadowstone (see [[Gems]]): a chance to escape a boss's slam or spit as it lands.
@@ -162,8 +170,9 @@ Every floor has a town. After every cleared part everyone goes down to the town,
 - **Lingerwick**: a friendly ghost quarter inside the citadel's walls, whose shopkeepers died centuries ago and never closed.
 - **Bellowsend**: a dwarven town in a cavern of the fire mountain, warm as a bread oven.
 - **Mistwillow**: a hot spring village at the castle's foot.
+- **Glimmerroot**: a village in the roots of a great silver tree, where fallen stars are swept up every morning and sold as night lights.
 
-![Mossgate](/imgs/wiki/town-mossgate.jpg "shot") ![Rimeholt](/imgs/wiki/town-rimeholt.jpg "shot") ![Galewharf](/imgs/wiki/town-galewharf.jpg "shot") ![Lingerwick](/imgs/wiki/town-lingerwick.jpg "shot") ![Bellowsend](/imgs/wiki/town-bellowsend.jpg "shot") ![Mistwillow](/imgs/wiki/town-mistwillow.jpg "shot")
+![Mossgate](/imgs/wiki/town-mossgate.jpg "shot") ![Rimeholt](/imgs/wiki/town-rimeholt.jpg "shot") ![Galewharf](/imgs/wiki/town-galewharf.jpg "shot") ![Lingerwick](/imgs/wiki/town-lingerwick.jpg "shot") ![Bellowsend](/imgs/wiki/town-bellowsend.jpg "shot") ![Mistwillow](/imgs/wiki/town-mistwillow.jpg "shot") ![Glimmerroot](/imgs/wiki/town-glimmerroot.jpg "shot")
 
 In a town you can:
 
@@ -179,6 +188,7 @@ In a town you can:
 | Lingerwick | Mayor Morrow, Wick the lamplighter, Little Dot (whose cat is the only one in town who is not a ghost), Barnaby Stillwater of the Last Rest inn |
 | Bellowsend | Forgemaster Borin, Dagny Cogsworth the tinker, Nugget (whose pet rock has run away), Magda Kettleblack of the Molten Mug inn |
 | Mistwillow | Gatekeeper Daigo, Tea Master Oolong, Mochi (whose lucky cat has walked off), Madam Sumire of the Sleeping Carp bathhouse |
+| Glimmerroot | Warden Lirael (locked out of her own city), Tobias Sweep, Wren (who adopts every little star that falls), Mother Hollyhock of the Lantern Root inn |
 
 ## Cleared parts stay open
 

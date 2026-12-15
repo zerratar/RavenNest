@@ -1,7 +1,7 @@
 ---
 title: Ravenfall
-date: 2026-12-13T18:00:00Z
-summary: v0.9.8.4a: !equip daggers, !skin, stacking potions, food and ferry scrolls, !auto use, !tower rush and the tower going on by itself, the Christmas token shop at its new prices. Before that, v0.9.8: dungeons are gates and raids are breaks, auto join priced by combat level (from the game's data), six tower floors and !auto tower, dual wielding and bonds, loyalty from bits and subs with any bot, the auto rest cost from the game's data
+date: 2026-12-15T22:00:00Z
+summary: v0.9.8.5a: the seventh tower floor. Before that, v0.9.8.4a: !equip daggers, !skin, stacking potions, food and ferry scrolls, !auto use, !tower rush and the tower going on by itself, the Christmas token shop at its new prices. v0.9.8: dungeons are gates and raids are breaks, auto join priced by combat level (from the game's data), six tower floors and !auto tower, dual wielding and bonds, loyalty from bits and subs with any bot, the auto rest cost from the game's data
 categories: Ravenfall
 aliases: How to Play; How to play
 ---
@@ -443,7 +443,7 @@ Scrolls are bought on the [loyalty page](https://ravenfall.stream/loyalty) with 
 ### The tower
 
 `!tower`
-:   Joins your stream's climb of [[The Tower]]: six floors with parts, objectives that count by themselves, mini bosses and floor bosses that come back after a while, and a town on every floor. `!tower leave` takes you out again.
+:   Joins your stream's climb of [[The Tower]]: seven floors with parts, objectives that count by themselves, mini bosses and floor bosses that come back after a while, and a town on every floor. `!tower leave` takes you out again.
 
 `!auto tower on`
 :   Goes into the tower by itself whenever someone in the stream climbs. It is free.

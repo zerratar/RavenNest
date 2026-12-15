@@ -1,7 +1,7 @@
 ---
 title: Quests
-date: 2026-12-13T18:00:00Z
-summary: v0.9.8.4a: each day's seasonal quest gives a holiday token, and The sleigh that fell a pouch of 10 Christmas Tokens once per account. v0.9.8.3a: the winter festival chain The sleigh that fell (the Reindeer Calf, the Sleigh Mender, the Mended sleigh). Before that, v0.9.8: The honest woodcutter (the Golden and Silver Axes), Strange doors (a Tower Boss Scroll), the town stories of Lingerwick, Bellowsend and Mistwillow, the stream quest for two tower bosses, gates and breaks in quests, yes and no answers, the setting that turns the bot's achievement messages off
+date: 2026-12-15T22:00:00Z
+summary: v0.9.8.5a: Glimmerroot's three chains, The ship's log, and experience quests that go by training time. Before that, v0.9.8.4a: each day's seasonal quest gives a holiday token, and The sleigh that fell a pouch of 10 Christmas Tokens once per account. v0.9.8.3a: the winter festival chain The sleigh that fell (the Reindeer Calf, the Sleigh Mender, the Mended sleigh). v0.9.8: The honest woodcutter (the Golden and Silver Axes), Strange doors (a Tower Boss Scroll), the town stories of Lingerwick, Bellowsend and Mistwillow, the stream quest for two tower bosses, gates and breaks in quests, yes and no answers, the setting that turns the bot's achievement messages off
 categories: Ravenfall
 aliases: Quest; Quest chains; Daily quests; Achievements; Titles
 ---
@@ -85,6 +85,8 @@ Finishing a daily on days in a row builds a streak: **10% more coins and experie
 
 During the holiday events there is also one seasonal quest a day, outside the three daily slots: Halloween (October 15 to November 5) and Christmas, the [[Winter festival]] (December 1 to January 6). It pays about one and a half dailies, and a token of its event (a Halloween or Christmas Token). See [[Seasonal Tokens]] for the other holiday events.
 
+The experience quests ask for what you would train in about **30 minutes** at your level, 3 hours for the weekly one, without any boosts. They never ask for Slayer experience.
+
 ## Quest chains
 
 A quest chain is a short story told one step at a time. Its steps ask for all kinds of things: bring items (`!quest deliver`), gather or kill, sail to an island, help with a break or close a gate, or answer a riddle (`!quest answer`). Quests say breaks and gates where they used to say raids and dungeons; they are the same events (see [[Raids]] and [[Dungeons]]). You can be on **one chain at a time**, and each chain can be finished once.
@@ -134,6 +136,10 @@ An old fable, at the hot spring on Kyo. An old woodcutter in the tavern swears a
 
 The barkeep has heard about the gates. `!quest begin whatsnew` is a short chain through what is new: close a gate (`!dungeon`), help put a break back (`!raid`), be there when your stream beats a tower boss (`!tower`), and answer his last question. It gives a **Tower Boss Scroll**, which calls every tower boss your stream has beaten back at once (see [[The Tower#The Tower Boss Scroll|The Tower Boss Scroll]]).
 
+### The ship's log
+
+Admiral Ner of the Sky Navy keeps a log of every leak, squall and floating rock on these seas, and he needs a sailor. Begin it on any island with `!quest begin shipslog`: it sends you round the islands, asks for twenty Raw Salmon for the galley and one riddle, and ends on the pier at Home. It pays Sailing experience, the **Admirals Spyglass** and the title **Sky Navy Lookout**.
+
 ### The sleigh that fell
 
 The [[Winter festival]]'s chain, open from December 1 to January 6 (UTC). A storm knocked a sleigh clean out of the sky: it came down by the village with its runners snapped, its reindeer calf is missing and thieves took the presents. Begin it with `!quest begin sleigh`.
@@ -171,6 +177,9 @@ The people in the towns of [[The Tower]] have chains of their own. They are not 
 | Mistwillow | Gatekeeper Daigo | Forty years at the gate | [[Item:Daigos Thumb Ring]] |
 | Mistwillow | Tea Master Oolong | The perfect cup | [[Item:Oolongs Jade Charm]] |
 | Mistwillow | Mochi | The cat in the window | [[Item:Beckoning Cat]] |
+| Glimmerroot | Warden Lirael | The wrong side of the gate | [[Item:Liraels Silver Band]] |
+| Glimmerroot | Tobias Sweep | Swept up wishes | [[Item:Tobias Star Locket]] |
+| Glimmerroot | Wren | The smallest star | [[Item:Pocket Star]] |
 
 The rings and amulets among them are on the [[Accessories#Tower town rings and amulets|Accessories]] page.
 
