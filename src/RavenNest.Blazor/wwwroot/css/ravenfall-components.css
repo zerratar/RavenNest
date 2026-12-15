@@ -7356,3 +7356,27 @@ a.rf-badge:hover {
     height: 100%;
     border: 0;
 }
+
+/* Blazor's "something went wrong" bar: dark like the rest of the site instead of the stock
+   light yellow strip (Lens on Discord, 2026-12-14: "no dark mode on error screen"). */
+#blazor-error-ui {
+    background: var(--rf-surface-raised);
+    color: var(--rf-ink);
+    border-top: 2px solid var(--rf-bad);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.45);
+    font-family: var(--rf-font);
+    font-weight: 500;
+    padding: var(--rf-space-3) 3rem var(--rf-space-3) var(--rf-space-4);
+}
+
+#blazor-error-ui .reload {
+    color: var(--rf-gold-bright);
+    font-weight: 700;
+    margin-left: var(--rf-space-2);
+}
+
+#blazor-error-ui .dismiss {
+    color: var(--rf-ink-muted);
+    top: 50%;
+    transform: translateY(-50%);
+}
