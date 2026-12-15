@@ -555,6 +555,7 @@ the page back to them unless it matters to the answer.
                 inRaid = state.InRaid,
                 inDungeon = state.InDungeon,
                 inArena = state.InArena,
+                inTower = state.InTower,
                 restingInOnsen = state.InOnsen,
                 experiencePerHour = state.ExpPerHour
             });
@@ -1371,6 +1372,7 @@ the page back to them unless it matters to the answer.
             if (state.InDungeon) return "in a dungeon";
             if (state.InRaid) return "in a raid";
             if (state.InArena) return "in the arena";
+            if (state.InTower) return "in the tower";
             if (state.InOnsen) return "resting in the onsen";
 
             if (string.IsNullOrWhiteSpace(state.Task)) return null;

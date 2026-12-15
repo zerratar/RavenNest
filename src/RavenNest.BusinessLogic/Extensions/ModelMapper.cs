@@ -161,6 +161,7 @@ namespace RavenNest.BusinessLogic.Extensions
                 state.InOnsen = data.InOnsen.GetValueOrDefault();
                 state.RestedTime = data.RestedTime.GetValueOrDefault();
                 state.JoinedDungeon = data.JoinedDungeon ?? false;
+                state.InTower = TowerPresence.IsIn(data.Id);
                 state.IsCaptain = data.IsCaptain.GetValueOrDefault();
             }
 

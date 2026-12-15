@@ -48,5 +48,8 @@ namespace RavenNest.Models
 
         /// <summary>!auto tower: the character goes into the tower by itself whenever its stream climbs.</summary>
         public bool AutoJoinTower { get; set; }
+
+        /// <summary>In the tower (or one of its towns) right now. Not saved: known from the game's last update.</summary>
+        public bool InTower { get; set; }
     }
 }

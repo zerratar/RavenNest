@@ -110,6 +110,10 @@
                 {
                     <span>in a Raid</span>
                 }
+                else if (Player.State.InTower && Player.SessionInfo != null)
+                {
+                    <span>in the tower</span>
+                }
                 else if (Utility.IslandOrNull(Player.State.Island) != null)
                 {
                     <span>at </span>

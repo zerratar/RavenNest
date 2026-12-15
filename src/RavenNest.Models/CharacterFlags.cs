@@ -15,5 +15,6 @@ namespace RavenNest.Models
         InDungeonQueue = /* */ 0b001000000,
         OnFerry = /*        */ 0b010000000,
         IsCaptain = /*      */ 0b100000000,
+        InTower = /*        */ 0b1000000000,
     }
 }

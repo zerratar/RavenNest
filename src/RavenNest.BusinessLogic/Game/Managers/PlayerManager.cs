@@ -5537,6 +5537,7 @@ namespace RavenNest.BusinessLogic.Game
             state.JoinedDungeon = HasFlag(update, CharacterFlags.InDungeonQueue);
             state.InOnsen = HasFlag(update, CharacterFlags.InOnsen);
             state.IsCaptain = HasFlag(update, CharacterFlags.IsCaptain);
+            TowerPresence.Set(state.Id, HasFlag(update, CharacterFlags.InTower));
             state.Island = update.Island != RavenNest.Models.Island.Ferry ? update.Island.ToString() : null;
             state.Destination = update.Destination != RavenNest.Models.Island.Ferry ? update.Destination.ToString() : null;
             state.ExpPerHour = update.ExpPerHour;
@@ -5595,6 +5596,7 @@ namespace RavenNest.BusinessLogic.Game
                 state.JoinedDungeon = HasFlag(update.State, CharacterFlags.InDungeonQueue);
                 state.InOnsen = HasFlag(update.State, CharacterFlags.InOnsen);
                 state.IsCaptain = HasFlag(update.State, CharacterFlags.IsCaptain);
+                TowerPresence.Set(state.Id, HasFlag(update.State, CharacterFlags.InTower));
             }
 
             if (update.HasValue(CharacterStateFields.Island))
@@ -5719,6 +5721,7 @@ namespace RavenNest.BusinessLogic.Game
             state.InOnsen = HasFlag(update.State, CharacterFlags.InOnsen);
             state.JoinedDungeon = HasFlag(update.State, CharacterFlags.InDungeonQueue);
             state.IsCaptain = HasFlag(update.State, CharacterFlags.IsCaptain);
+            TowerPresence.Set(state.Id, HasFlag(update.State, CharacterFlags.InTower));
             state.InArena = HasFlag(update.State, CharacterFlags.InArena);
 
             return state;
