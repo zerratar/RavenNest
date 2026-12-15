@@ -110,7 +110,7 @@
                 {
                     <span>in a Raid</span>
                 }
-                else if (!string.IsNullOrEmpty(Player.State.Island))
+                else if (Utility.IslandOrNull(Player.State.Island) != null)
                 {
                     <span>at </span>
                     <b>@Player.State.Island</b>
@@ -329,7 +329,7 @@
         if (Player.State != null)
         {
             trainingSkill = PlayerService.GetTrainingSkill(Player.State);
-            isSailing = trainingSkill == null && string.IsNullOrEmpty(Player.State.Island);
+            isSailing = trainingSkill == null && Utility.IslandOrNull(Player.State.Island) == null;
         }
 
         skills = Player.Skills?.AsList();

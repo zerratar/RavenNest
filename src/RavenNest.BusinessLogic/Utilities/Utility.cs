@@ -59,6 +59,13 @@ namespace RavenNest.BusinessLogic.Game
             return FormatValue(value, AmountPostFix, "");
         }
 
+        /// <summary>
+        ///     The island a character is on, or null out at sea: the game sends "None" (or "Ferry") while sailing, and the
+        ///     website showed it as a place, "at None" (Discord 2026-12-15).
+        /// </summary>
+        public static string IslandOrNull(string island)
+            => string.IsNullOrEmpty(island) || island == "None" || island == "Ferry" || island == "Any" ? null : island;
+
         public static string FormatExp(double value)
         {
             return FormatValue(value, AmountPostFix, "");//ExpValuePostfix);

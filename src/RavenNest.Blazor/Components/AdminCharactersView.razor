@@ -54,7 +54,7 @@
                                     {
                                         <span>in a Raid</span>
                                     }
-                                    else if (!string.IsNullOrEmpty(character.State?.Island))
+                                    else if (RavenNest.BusinessLogic.Game.Utility.IslandOrNull(character.State?.Island) != null)
                                     {
                                         <span>at&nbsp;</span>
 
@@ -299,7 +299,7 @@
 
     <b>Player.State.DuelOpponent </b>
     }
-    else if (!string.IsNullOrEmpty(character.State?.Island))
+    else if (RavenNest.BusinessLogic.Game.Utility.IslandOrNull(character.State?.Island) != null)
     {
     <span>at&nbsp;</span>
 

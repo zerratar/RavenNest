@@ -66,7 +66,7 @@ namespace RavenNest.Blazor.Components
             if (Player.State != null)
             {
                 trainingSkill = PlayerService.GetTrainingSkill(Player.State); 
-                isSailing = trainingSkill == null && string.IsNullOrEmpty(Player.State.Island);
+                isSailing = trainingSkill == null && RavenNest.BusinessLogic.Game.Utility.IslandOrNull(Player.State.Island) == null;
                 currentHealth = Player.State.Health;
             }
             else
