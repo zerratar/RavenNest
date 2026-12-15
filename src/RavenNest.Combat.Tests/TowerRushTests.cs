@@ -106,6 +106,9 @@ namespace RavenNest.Combat.Tests
             Assert.Equal((Tower.StepOf(3, 1), Tower.StepOf(4, 10)), (from, to));
             Assert.True(TowerRush.TryParseRange("2 3", top, out from, out to));
             Assert.Equal((Tower.FirstStep(2), Tower.LastStep(3)), (from, to));
+            // two numbers going down are a part: "3 1" is 3-1 on (it was floors 1 to 3)
+            Assert.True(TowerRush.TryParseRange("3 1", top, out from, out to));
+            Assert.Equal((Tower.StepOf(3, 1), top), (from, to));
         }
 
         [Fact]

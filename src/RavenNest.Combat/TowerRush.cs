@@ -165,6 +165,14 @@ namespace RavenNest.Combat
                 return true;
             }
             if (places.Count > 2) return false;
+            // "3 1" is the part 3-1, not floors 1 to 3 backwards: players typed it for 3-1 and got a rush from the start
+            // ending there (Discord 2026-12-14). Two floors going down is never what anyone means.
+            if (places.Count == 2 && places[0].IndexOf('-') < 0 && places[1].IndexOf('-') < 0
+                && int.TryParse(places[0], NumberStyles.None, CultureInfo.InvariantCulture, out var first)
+                && int.TryParse(places[1], NumberStyles.None, CultureInfo.InvariantCulture, out var second) && second < first)
+            {
+                places = new List<string> { places[0] + "-" + places[1] };
+            }
             if (!Place(places[0], true, out from)) return false;
             if (places.Count == 2)
             {
