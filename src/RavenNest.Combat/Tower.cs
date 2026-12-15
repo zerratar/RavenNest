@@ -1043,7 +1043,7 @@ namespace RavenNest.Combat
                 Part(65, "The Observatory", "The court's astronomers watched the sky every night for a thousand years. Then it started falling on them, and they took it personally.",
                     new[] { starlightWisp, oracle }, Defeat(starlightWisp, 305), Defeat(oracle, 245),
                     new TowerBoss { Name = "Astronomer Vesper, Who Saw It Coming", Model = "eldara-elven-soldier", Scale = 2.3f, Family = EnemyFamily.Humanoid, Edge = 1.25, Style = AttackStyle.Magic, PowerScale = 0.9, HealthPool = 0.95, SpitEvery = 4, AddsAt = new[] { 0.66, 0.33 }, Line = "I predicted you. I did not predict the part where it hurts." },
-                    Gather("silverwood", "silverwood timber", 980, "tobias", "Tobias wears out a broom a week sweeping up stars. Silverwood is the only wood they do not burn through, and the elves will not sell him any.", "Woodcutting")),
+                    Gather("silverwood", "silverwood timber", 640, "tobias", "Tobias wears out a broom a week sweeping up stars. Silverwood is the only wood they do not burn through, and the elves will not sell him any.", "Woodcutting")),
                 Part(66, "The Moo-n Meadow", "A meadow high on the Silver Stair where the court kept its cattle. One of them jumped over the moon once, and none of them have let it go.",
                     new[] { lunarHeifer, starwatch }, Defeat(lunarHeifer, 425), Defeat(starwatch, 335),
                     new TowerBoss { Name = "The Cow That Jumped Over the Moon", Model = "home-cow", Scale = 3.5f, Family = EnemyFamily.Beast, Edge = 1.0, Element = Element.Ice, ElementShare = 0.6, SpitEvery = 4, Line = "Moo. It was a SMALL moon." },
