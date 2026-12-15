@@ -5778,6 +5778,11 @@ namespace RavenNest.BusinessLogic.Data
         public Item DaigosThumbRing;
         public Item OolongsJadeCharm;
         public Item BeckoningCat;
+
+        // the tower's seventh town, Glimmerroot (band 7, the Starfall Court)
+        public Item LiraelsSilverBand;
+        public Item TobiasStarLocket;
+        public Item PocketStar;
         public Item FishingBoat;
         public Item Sloop;
         public Item Brigantine;

@@ -512,6 +512,51 @@ namespace RavenNest.BusinessLogic.Game
                 },
             },
 
+            // Glimmerroot (the tower's seventh town, 2026-12-15): Warden Lirael kept her post at the court's silver gate
+            // when the first star fell. The court locked it behind her, and she has been on the wrong side ever since.
+            new Chain
+            {
+                Key = "silvergate", Town = "glimmerroot", RewardSkill = Skill.Attack, RewardItem = "Liraels Silver Band",
+                Steps = new[]
+                {
+                    TowerKill(null, 180),
+                    TowerKill("silverleaf-knight", 60),
+                    Deliver("Bread", 25),
+                    TowerClear(1),
+                    Talk("lirael"),
+                },
+            },
+
+            // Tobias Sweep sweeps up the fallen stars every morning. Every star has a wish stuck to it. He keeps them
+            // in jars, and some of the jars have started to argue.
+            new Chain
+            {
+                Key = "wishes", Town = "glimmerroot", RewardSkill = Skill.Woodcutting, RewardItem = "Tobias Star Locket",
+                Steps = new[]
+                {
+                    Gather(Skill.Woodcutting, 90),
+                    Answer(3, 2),
+                    TowerKill("starlight-wisp", 45),
+                    Deliver("Resin", 40),
+                    Talk("tobias"),
+                },
+            },
+
+            // Wren adopts every little star that falls in Glimmerroot. Her smallest, Pip, has gone, and she is sure a
+            // bunny ate it. Bunnies do eat sparks.
+            new Chain
+            {
+                Key = "starling", Town = "glimmerroot", RewardSkill = Skill.Taming, RewardItem = "Pocket Star",
+                Steps = new[]
+                {
+                    TowerKill("stardust-bunny", 40),
+                    Answer(3, 1),
+                    Deliver("Lavender", 20),
+                    TowerClear(1),
+                    Talk("wren"),
+                },
+            },
+
             // The barkeep found a speckled egg in the pantry, warm as fresh bread. It is not a hen's. (2026-11-09)
             new Chain
             {

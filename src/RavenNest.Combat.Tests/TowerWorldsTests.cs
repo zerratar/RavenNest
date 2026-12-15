@@ -314,6 +314,9 @@ namespace RavenNest.Combat.Tests
             // floor 6: eleven a part, ten at its end
             Assert.InRange(Tower.Level(51), 672, 685);
             Assert.InRange(Tower.Level(60), 765, 785);
+            // floor 7: ten a part, eight at its end
+            Assert.InRange(Tower.Level(61), 780, 790);
+            Assert.InRange(Tower.Level(70), 855, 870);
             Assert.InRange(Tower.Level(91), 975, 990);
             Assert.Equal(999, Tower.Level(100));
             Assert.Equal(999, Tower.Level(250));
@@ -328,7 +331,7 @@ namespace RavenNest.Combat.Tests
             // every floor's parts are in its band
             foreach (var part in Tower.Floors)
             {
-                var (lo, hi) = part.Floor == 1 ? (1, 100) : part.Floor == 2 ? (100, 250) : part.Floor == 3 ? (250, 400) : part.Floor == 4 ? (400, 550) : part.Floor == 5 ? (550, 675) : (675, 785);
+                var (lo, hi) = part.Floor == 1 ? (1, 100) : part.Floor == 2 ? (100, 250) : part.Floor == 3 ? (250, 400) : part.Floor == 4 ? (400, 550) : part.Floor == 5 ? (550, 675) : part.Floor == 6 ? (675, 785) : (780, 870);
                 Assert.InRange(part.Level, lo, hi);
             }
         }
@@ -440,7 +443,12 @@ namespace RavenNest.Combat.Tests
             // (from the sixth part of floor 6 the sync level reaches the sets of levels 800 to 850, and the simulator's
             // five make 31 to 34 a minute on the parts whose monsters are at the part's level or under it: 30 here)
             double KillsAMinute(int floor) => floor >= 4 ? 25 : 21;
-            double KillsAMinuteOn(TowerFloorDefinition p) => p.Floor == 6 && Tower.PartOf(p.Number) >= 6 ? 30 : KillsAMinute(p.Floor);
+            // (floor 7's fifth to ninth parts sync to the sets of levels 875 to 925: the simulator's five make 33 to 38 a
+            // minute there, 35 here; the knights and oracles of its last part bring that back to 25)
+            double KillsAMinuteOn(TowerFloorDefinition p) =>
+                p.Floor == 6 && Tower.PartOf(p.Number) >= 6 ? 30
+                : p.Floor == 7 && Tower.PartOf(p.Number) >= 5 && Tower.PartOf(p.Number) <= 9 ? 35
+                : KillsAMinute(p.Floor);
             int Kills(TowerFloorDefinition p) => p.Objectives.Where(q => q.Kind == TowerObjectiveKind.Kill).Sum(q => q.Amount);
             bool Gathers(TowerFloorDefinition p) => p.Objectives.Any(q => q.Kind == TowerObjectiveKind.Gather);
             foreach (var part in Tower.Floors)
@@ -816,6 +824,56 @@ namespace RavenNest.Combat.Tests
             Assert.Equal(people.Count, people.Distinct().Count());
         }
 
+        /// <summary>
+        ///     Floor 7, the Starfall Court (v0.9.8.5, 2026-12-15): an elven city in trees as tall as mountains. Six
+        ///     layouts for its ten parts, four open places (one long and narrow) and two of rooms, none on two parts in a
+        ///     row; ice again, and weak to lightning, so floor 3's storm gear pays again.
+        /// </summary>
+        [Fact]
+        public void FloorSevenIsTheStarfallCourt()
+        {
+            Assert.True(Tower.FloorCount >= 7);
+            var band = Tower.FloorInfo(7);
+            Assert.Equal("The Starfall Court", band.Name);
+            Assert.Equal(61, band.FirstFloor);
+            Assert.Equal(70, band.LastFloor);
+            Assert.Equal(Element.Ice, band.Element);
+            Assert.Equal(Element.Lightning, band.WeakTo);
+            Assert.Equal("Star Sigil", band.Sigil);
+
+            var town = Tower.TownFor(61);
+            Assert.Equal("glimmerroot", town.Key);
+            Assert.Equal("Tower_Glimmerroot", town.Layout);
+            Assert.Same(town, Tower.Town("glimmerroot"));
+            Assert.Equal(new[] { "lirael", "tobias", "wren", "hollyhock" }, town.People.Select(p => p.Key));
+            Assert.Equal(3, town.People.Count(p => p.Chain != null));
+            Assert.Contains(town.People, p => p.Key == band.SigilAsker);
+            Assert.Equal("mistwillow", Tower.TownFor(60).Key);
+
+            var areas = Tower.AreasOf(7);
+            Assert.Equal(new[] { Tower.SilverStair, Tower.Glade, Tower.StarLibrary, Tower.BoughBridges, Tower.Observatory, Tower.StarThrone }, areas.Select(a => a.Layout));
+            Assert.All(areas, a => Assert.InRange(a.Steps.Length, 1, 2));
+            for (var step = 62; step <= 70; ++step) Assert.NotEqual(Tower.Get(step - 1).Layout, Tower.Get(step).Layout);
+            Assert.Equal(new[] { 70 }, Tower.AreaOf(70).Steps);
+            Assert.Equal("The Starfall Throne", Tower.AreaOf(70).Name);
+            Assert.True(Gates.HasRooms(Tower.StarLibrary) && Gates.HasRooms(Tower.Observatory));
+            Assert.False(Gates.HasRooms(Tower.SilverStair) || Gates.HasRooms(Tower.Glade) || Gates.HasRooms(Tower.BoughBridges) || Gates.HasRooms(Tower.StarThrone));
+
+            AssertOwnKinds(7, 780, 870);
+            Assert.True(Tower.Get(70).IsFloorBoss);
+            Assert.Equal(Tower.FloorBossGroup, Tower.BossGroup(Tower.Get(70)));
+            // the queen's helpers are her knights
+            Assert.Equal("silverleaf-knight", Tower.Get(70).Enemies[0].Id);
+
+            for (var seed = 0; seed < 40; ++seed)
+            {
+                var gate = Gates.Open(66, 850, new Random(seed), null, false);
+                Assert.Equal(7, gate.Floor);
+                Assert.Contains(gate.Layout, new[] { Tower.SilverStair, Tower.Glade, Tower.StarLibrary, Tower.BoughBridges, Tower.Observatory });
+                Assert.False(Tower.IsFloorBoss(gate.BossStep));
+            }
+        }
+
         // a floor's monsters are its own kinds (a kill of one never counts for a floor below), every kind an objective
         // names is one of the part's, every guardian has its line, and every model has a name
         private static void AssertOwnKinds(int floor, int lowest, int highest)
@@ -1143,6 +1201,7 @@ namespace RavenNest.Combat.Tests
         [InlineData(4, Element.Fire, Element.Ice)]
         [InlineData(5, Element.Fire, Element.Ice)]
         [InlineData(6, Element.Poison, Element.Fire)]
+        [InlineData(7, Element.Ice, Element.Lightning)]
         public void AFloorSaysWhatItDealsAndWhatItIsWeakTo(int floor, Element deals, Element weakTo)
         {
             var band = Tower.BandOf((floor - 1) * 10 + 1);

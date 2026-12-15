@@ -50,6 +50,9 @@ namespace RavenNest.BusinessLogic.Data
             // Mistwillow's chain rewards: for the Moonblossom Keep (poison, weak to fire); 5% of power on floor 6
             ["Daigos Thumb Ring"] = "FIRE_DAMAGE:3%;POISON_RESISTANCE:8%;MELEE_POWER_BONUS:5%;RANGED_POWER_BONUS:5%;MAGIC_POWER_BONUS:5%",
             ["Oolongs Jade Charm"] = "POISON_RESISTANCE:12%;MELEE_POWER_BONUS:5%;RANGED_POWER_BONUS:5%;MAGIC_POWER_BONUS:5%",
+            // Glimmerroot's chain rewards: for the Starfall Court (ice, weak to lightning); 6% of power on floor 7
+            ["Liraels Silver Band"] = "LIGHTNING_DAMAGE:3%;ICE_RESISTANCE:8%;MELEE_POWER_BONUS:6%;RANGED_POWER_BONUS:6%;MAGIC_POWER_BONUS:6%",
+            ["Tobias Star Locket"] = "ICE_RESISTANCE:12%;MELEE_POWER_BONUS:6%;RANGED_POWER_BONUS:6%;MAGIC_POWER_BONUS:6%",
             ["Frostbeard Amulet"] = "ICE_RESISTANCE:12%;MELEE_POWER_BONUS:1%;RANGED_POWER_BONUS:1%;MAGIC_POWER_BONUS:1%",
             ["Archmages Pendant"] = "CRIT_DAMAGE:15%",
             ["Knights Emblem"] = "MAX_HEALTH:150",

@@ -146,6 +146,18 @@ namespace RavenNest.Combat
                     new TowerNpc { Key = "judge", Name = "RavenMMO, the Retired Judge", Role = "A retired judge who would like everyone to know he is not a cow", Chain = "notacow" },
                 },
             },
+            new TowerTownDefinition
+            {
+                Key = "glimmerroot", Name = "Glimmerroot", Band = 7, Layout = "Tower_Glimmerroot",
+                Description = "A village in the roots of the great trees, where the fallen stars come down. The villagers sweep them up every morning and sell them as night lights.",
+                People = new[]
+                {
+                    new TowerNpc { Key = "lirael", Name = "Warden Lirael", Role = "The one warden of the court who stayed warm, locked out of her own city", Chain = "silvergate" },
+                    new TowerNpc { Key = "tobias", Name = "Tobias Sweep", Role = "Sweeper of fallen stars, and of the wishes stuck to them", Chain = "wishes" },
+                    new TowerNpc { Key = "wren", Name = "Wren", Role = "A girl who adopts every little star that falls, and has lost the smallest", Chain = "starling" },
+                    new TowerNpc { Key = "hollyhock", Name = "Mother Hollyhock", Role = "Keeper of the Lantern Root inn" },
+                },
+            },
         };
         public static IReadOnlyList<TowerFloorDefinition> Floors => floors;
 
@@ -612,6 +624,20 @@ namespace RavenNest.Combat
                 Sigil = "Moon Sigil", Sigils = "Moon Sigils", SigilAsker = "daigo",
                 SigilStory = "Gatekeeper Daigo has the castle's gate and none of its seals: the shogun's court keeps them inside. The gates' rifts wash them up in the hot springs as moon sigils.",
             },
+            new TowerBand
+            {
+                Number = 7, FirstFloor = 61, LastFloor = 70,
+                Name = "The Starfall Court",
+                Biome = "elven",
+                Description = "Above the castle the tower climbs into trees as tall as mountains, where an elven court of white stone watches its stars fall one by one. The elves went cold when the first one fell, and every blow they strike bites with starlight.",
+                // ice again, fifty parts after floor 2's: cold starlight. Elves of silver and glass are weak to
+                // lightning, so floor 3's storm gear pays again, and a little to fire.
+                Element = Element.Ice, ElementShare = 0.35,
+                Resistance = new ElementValues { Ice = 0.5, Lightning = -0.25, Fire = -0.1 },
+                Town = "Glimmerroot",
+                Sigil = "Star Sigil", Sigils = "Star Sigils", SigilAsker = "lirael",
+                SigilStory = "Warden Lirael cannot open the court's silver gate without its star seals, and the court threw them at the sky. The gates' rifts bring them back down as star sigils.",
+            },
         };
 
         private static readonly List<TowerFloorDefinition> floors = BuildFloors();
@@ -982,6 +1008,62 @@ namespace RavenNest.Combat
                     new[] { moonblade, kunoichi }, Defeat(moonblade, 480), Defeat(kunoichi, 390),
                     new TowerBoss { Name = "Shogun Kagemori, the Sleeping Blade", Group = FloorBossGroup, Model = "kyojin-samurai", Scale = 2.8f, Family = EnemyFamily.Humanoid, Edge = 0.8, Element = Element.Poison, ElementShare = 0.7, HealthPool = 1.25, PowerScale = 1.15, AttackInterval = 3, SpitEvery = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 4, EnrageSeconds = 420, Line = "A hundred years with one hand on the hilt. You are very loud." }),
             });
+            // the seventh band, the Starfall Court (2026-12-15, v0.9.8.5): an elven city of white stone in trees as tall as
+            // mountains, under a sky whose stars keep falling. Ice (0.35, cold starlight), weak to lightning. Four looks
+            // of its own (elf-knight, elf-rogue, elf-oracle, elf-queen: the game makes their templates), Eldara's elves,
+            // and the bunnies, cows and ducks that follow the climb up. Six layouts for ten parts, two of them rooms.
+            // Amounts and guardian edges from the simulator ("tower", "tower tune"); not measured with bots.
+            var starwatch = new TowerEnemy { Id = "starwatch-sentinel", Name = "Starwatch Sentinel", Model = "eldara-elven-soldier", Family = EnemyFamily.Humanoid, AttackInterval = 1.1 };
+            var silverleaf = new TowerEnemy { Id = "silverleaf-knight", Name = "Silverleaf Knight", Model = "elf-knight", Family = EnemyFamily.Humanoid, LevelOffset = 3, AttackInterval = 1.3 };
+            var moonshade = new TowerEnemy { Id = "moonshade-rogue", Name = "Moonshade Rogue", Model = "elf-rogue", Family = EnemyFamily.Humanoid, LevelOffset = 1, AttackInterval = 0.9 };
+            var oracle = new TowerEnemy { Id = "starfall-oracle", Name = "Starfall Oracle", Model = "elf-oracle", Family = EnemyFamily.Humanoid, Style = AttackStyle.Magic, LevelOffset = 2, AttackInterval = 1.3 };
+            var starlightWisp = new TowerEnemy { Id = "starlight-wisp", Name = "Starlight Wisp", Model = "ravebridge-tormented-soul", Family = EnemyFamily.Spirit, Style = AttackStyle.Magic, AttackInterval = 1.3 };
+            var hatchling = new TowerEnemy { Id = "starwyrm-hatchling", Name = "Starwyrm Hatchling", Model = "ironhill-dragon-white", Family = EnemyFamily.Dragon, LevelOffset = 2, AttackInterval = 1.3, Scale = 0.45f };
+            var stardustBunny = new TowerEnemy { Id = "stardust-bunny", Name = "Stardust Bunny", Model = "home-bunny", Family = EnemyFamily.Beast, LevelOffset = -2, AttackInterval = 1.1 };
+            var lunarHeifer = new TowerEnemy { Id = "lunar-heifer", Name = "Lunar Heifer", Model = "home-cow", Family = EnemyFamily.Beast, LevelOffset = -1, AttackInterval = 1.5 };
+            var uglyDuckling = new TowerEnemy { Id = "ugly-duckling", Name = "Ugly Duckling", Model = "ironhill-lord-quackers", Family = EnemyFamily.Beast, LevelOffset = -1, AttackInterval = 1.2, Scale = 0.4f };
+
+            list.AddRange(new[]
+            {
+                Part(61, "The Silver Stair", "White steps wind up the trunk of the first great tree, past gatehouses nobody has opened in four hundred years. The sentinels still check every name, against a list nobody has.",
+                    new[] { starwatch, starlightWisp }, Defeat(starwatch, 320), Defeat(starlightWisp, 255),
+                    new TowerBoss { Name = "Gatewarden Thessaly", Model = "eldara-elven-soldier", Scale = 2.3f, Family = EnemyFamily.Humanoid, Edge = 1.15, PowerScale = 1.1, Line = "The court is closed to visitors. It has been closed for four hundred years. Try again in spring." }),
+                Part(62, "The Moonlit Glade", "Pools and waterfalls under a hollow of silver leaves. The stars that fall here go out with a hiss, and the bunnies eat the sparks.",
+                    new[] { stardustBunny, uglyDuckling }, Defeat(stardustBunny, 310), Defeat(uglyDuckling, 245),
+                    new TowerBoss { Name = "The Ugly Duckling, Finally a Swan", Model = "ironhill-lord-quackers", Scale = 1.5f, Family = EnemyFamily.Beast, Edge = 1.2, SpitShare = 0.9, SpitEvery = 4, Line = "HONK. I am a swan now. Everybody says so. I say so." },
+                    Find("lanterns", "Star Lantern", "Star Lanterns", 4, "hollyhock", "Mother Hollyhock hangs a lantern in every window of the Lantern Root so the climbers can find their way down in the dark. The bunnies keep taking them to light their burrows. She would like four back.")),
+                Part(63, "The Star Library", "Every star that ever fell is written down here, with the wish that went with it. The oracles are still reading. Nobody is allowed to talk, and nobody has.",
+                    new[] { oracle, moonshade }, Defeat(oracle, 285), Defeat(moonshade, 235),
+                    new TowerBoss { Name = "Archivist Quillon", Model = "elf-oracle", Scale = 2.3f, Family = EnemyFamily.Humanoid, Edge = 0.8, Style = AttackStyle.Magic, PowerScale = 0.9, HealthPool = 0.95, SpitEvery = 4, AddsAt = new[] { 0.66, 0.33 }, Line = "Shh. SHHH. Your book is overdue. It has been overdue for four hundred years." },
+                    Gather("starmoss", "starmoss and silverleaf", 640, "tobias", "Tobias brews starmoss tea for anyone a falling star lands on. With climbers about that is a lot of people, and he is out.", "Gathering", "Farming")),
+                Part(64, "The Bough Bridges", "Bridges of white stone hang between the great trees, a long way up. The starwyrm's young nest under them and come up to see who is walking on their roof.",
+                    new[] { hatchling, starwatch }, Defeat(hatchling, 330), Defeat(starwatch, 265),
+                    new TowerBoss { Name = "Glimmerwing", Model = "ironhill-dragon-white", Scale = 1.2f, Family = EnemyFamily.Dragon, Edge = 0.75, Element = Element.Ice, ElementShare = 0.6, AttackInterval = 3, SpitEvery = 3, Line = "Mother says the stars are mine. All of them. Also your snacks." },
+                    Find("starlings", "Lost Starling", "Lost Starlings", 4, "wren", "Wren adopts every little star that lands in Glimmerroot. Four of them have rolled off along the bridges and she is very worried. They are probably fine. They are stars.")),
+                Part(65, "The Observatory", "The court's astronomers watched the sky every night for a thousand years. Then it started falling on them, and they took it personally.",
+                    new[] { starlightWisp, oracle }, Defeat(starlightWisp, 465), Defeat(oracle, 375),
+                    new TowerBoss { Name = "Astronomer Vesper, Who Saw It Coming", Model = "eldara-elven-soldier", Scale = 2.3f, Family = EnemyFamily.Humanoid, Edge = 1.25, Style = AttackStyle.Magic, PowerScale = 0.9, HealthPool = 0.95, SpitEvery = 4, AddsAt = new[] { 0.66, 0.33 }, Line = "I predicted you. I did not predict the part where it hurts." },
+                    Gather("silverwood", "silverwood timber", 980, "tobias", "Tobias wears out a broom a week sweeping up stars. Silverwood is the only wood they do not burn through, and the elves will not sell him any.", "Woodcutting")),
+                Part(66, "The Moo-n Meadow", "A meadow high on the Silver Stair where the court kept its cattle. One of them jumped over the moon once, and none of them have let it go.",
+                    new[] { lunarHeifer, starwatch }, Defeat(lunarHeifer, 425), Defeat(starwatch, 335),
+                    new TowerBoss { Name = "The Cow That Jumped Over the Moon", Model = "home-cow", Scale = 3.5f, Family = EnemyFamily.Beast, Edge = 1.0, Element = Element.Ice, ElementShare = 0.6, SpitEvery = 4, Line = "Moo. It was a SMALL moon." },
+                    Find("spoons", "Runaway Spoon", "Runaway Spoons", 4, "hollyhock", "The dish ran away with the spoon, and the other spoons went after them. Mother Hollyhock wants four back before supper, and she does not want to hear about the dish.")),
+                Part(67, "The Wishing Falls", "Every coin ever wished on lies at the bottom of the falls, and every wish lies on top, still waiting. Some of them have gone strange.",
+                    new[] { starlightWisp, uglyDuckling }, Defeat(starlightWisp, 450), Defeat(uglyDuckling, 365),
+                    new TowerBoss { Name = "Comet, the Bunny Who Wished Too Hard", Model = "home-bunny", Scale = 4.9f, Family = EnemyFamily.Beast, Edge = 1.15, PowerScale = 1.1, SlamEvery = 4, Line = "I wished to be big. Nobody said how big." },
+                    Gather("fish", "fish for the Lantern Root", 920, "hollyhock", "Mother Hollyhock feeds every climber who comes down the tree, and the fish in the glade are too pretty to eat. She needs plain ones, from anywhere else.", "Fishing")),
+                Part(68, "The Hall of Whispers", "The library's back rooms, where the court kept the books nobody should read. The rogues of the moonshade keep them now, and they read all of them.",
+                    new[] { moonshade, silverleaf }, Defeat(moonshade, 480), Defeat(silverleaf, 395),
+                    new TowerBoss { Name = "Nightblade Sylvara", Model = "elf-rogue", Scale = 2.3f, Family = EnemyFamily.Humanoid, Edge = 0.9, PowerScale = 1.15, AttackInterval = 2.2, SlamEvery = 4, Line = "You did not see me. You still do not. No, the other way." },
+                    Find("books", "Overdue Book", "Overdue Books", 5, "lirael", "Warden Lirael borrowed five books from the court's library the week the first star fell. They are four hundred years overdue. She would like them back on the shelf before the fine gets any bigger.")),
+                Part(69, "The Highest Bough", "The last bridge before the throne, held by the last of the court's knights. He has held it a long time.",
+                    new[] { silverleaf, hatchling }, Defeat(silverleaf, 430), Defeat(hatchling, 345),
+                    new TowerBoss { Name = "Ser Aldaris, the Last Knight of Autumn", Model = "elf-knight", Scale = 2.4f, Family = EnemyFamily.Humanoid, Edge = 0.95, PowerScale = 1.15, AttackInterval = 2.2, SlamEvery = 4, Line = "I swore to hold this bridge until the last leaf fell. It is an evergreen." },
+                    Gather("silver", "silver ore", 880, "lirael", "Warden Lirael is having a new key made for the silver gate. The old one is inside, with everyone who went in to fetch it.", "Mining")),
+                Part(70, "The Starfall Throne", "At the top of the highest tree the queen sits under the open sky and watches the last of her stars. When it falls, she has said, so will everyone.",
+                    new[] { silverleaf, oracle }, Defeat(silverleaf, 370), Defeat(oracle, 300),
+                    new TowerBoss { Name = "Queen Ilyvaine, the Last Star", Group = FloorBossGroup, Model = "elf-queen", Scale = 2.8f, Family = EnemyFamily.Humanoid, Edge = 0.7, Style = AttackStyle.Magic, Element = Element.Ice, ElementShare = 0.7, HealthPool = 1.25, PowerScale = 0.8, AttackInterval = 3, SpitEvery = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 4, EnrageSeconds = 420, Line = "I wished on every star in the sky, and every one of them fell. I will not fall alone." }),
+            });
             AddGateItems(list);
             return list;
         }
@@ -1037,6 +1119,18 @@ namespace RavenNest.Combat
         public const string Pagoda = "Tower_Pagoda";
         public const string Tenshu = "Tower_Tenshu";
 
+        /// <summary>
+        ///     The seventh band's layouts (the Starfall Court): the silver stair up the first tree, the moonlit glade and
+        ///     the bough bridges (long and narrow, between the trees) are open places, the star library and the
+        ///     observatory are places of rooms, and the starfall throne is the floor boss's.
+        /// </summary>
+        public const string SilverStair = "Tower_SilverStair";
+        public const string Glade = "Tower_Glade";
+        public const string StarLibrary = "Tower_StarLibrary";
+        public const string BoughBridges = "Tower_BoughBridges";
+        public const string Observatory = "Tower_Observatory";
+        public const string StarThrone = "Tower_StarThrone";
+
         // ---- A floor's areas: the places round its town (docs/tower-worlds-proposal.md section 13) ------------------
         // A floor is a town with areas around it. An area is one layout (the courtyard, the marsh, the crypt) and the
         // parts fought there; the floor map in the game and on the website is drawn from this. Any number of layouts
@@ -1072,6 +1166,12 @@ namespace RavenNest.Combat
                 case CastleWalls: return "The Castle Walls";
                 case Pagoda: return "The Pagoda";
                 case Tenshu: return "The Keep's Hall";
+                case SilverStair: return "The Silver Stair";
+                case Glade: return "The Moonlit Glade";
+                case StarLibrary: return "The Star Library";
+                case BoughBridges: return "The Bough Bridges";
+                case Observatory: return "The Observatory";
+                case StarThrone: return "The Starfall Throne";
             }
             if (string.IsNullOrEmpty(layout)) return "";
             return layout.StartsWith("Tower_") ? layout.Substring(6) : layout;
@@ -1148,6 +1248,12 @@ namespace RavenNest.Combat
                 case 54: case 59: return CastleWalls;
                 case 55: return Pagoda;
                 case 60: return Tenshu;
+                case 61: case 66: return SilverStair;
+                case 62: case 67: return Glade;
+                case 63: case 68: return StarLibrary;
+                case 64: case 69: return BoughBridges;
+                case 65: return Observatory;
+                case 70: return StarThrone;
                 default: return Overgrown;
             }
         }

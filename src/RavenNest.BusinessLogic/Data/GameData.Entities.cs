@@ -354,6 +354,13 @@ namespace RavenNest.BusinessLogic.Data
                         .SetStats(armor: 54, weaponAim: 80, weaponPower: 80, rangedAim: 80, rangedPower: 80, magicAim: 80, magicPower: 80).SetKeepsakeLevel(6),
                     BeckoningCat = GetOrCreateItem(i, "Beckoning Cat", "A little cat with one paw raised, from Mochi's grandmother's shop. This one is porcelain. Almost certainly.", ItemCategory.QuestItem, ItemType.None),
 
+                    // Glimmerroot, the tower's seventh town (the Starfall Court): the ring and the amulet one step on (92)
+                    LiraelsSilverBand = GetOrCreateItem(i, "Liraels Silver Band", "Warden Lirael's ring of office, from the court she was locked out of. It is cold to the touch and warm to wear, like she is.", ItemCategory.Ring, ItemType.Ring)
+                        .SetStats(armor: 58, weaponAim: 92, weaponPower: 92, rangedAim: 92, rangedPower: 92, magicAim: 92, magicPower: 92),
+                    TobiasStarLocket = GetOrCreateItem(i, "Tobias Star Locket", "A locket with a splinter of fallen star inside, from Tobias Sweep. It still has a wish stuck to it. He says not to read it.", ItemCategory.Amulet, ItemType.Amulet)
+                        .SetStats(armor: 62, weaponAim: 92, weaponPower: 92, rangedAim: 92, rangedPower: 92, magicAim: 92, magicPower: 92),
+                    PocketStar = GetOrCreateItem(i, "Pocket Star", "A fallen star the size of a marble, from Wren. It hums at night and is warm on cold mornings. It will not come when called, but it will come when you are sad.", ItemCategory.QuestItem, ItemType.None),
+
                     // the community's own in the tower towns (2026-12-03): one keepsake from each tribute chain
                     MadgarousLantern = GetOrCreateItem(i, "Madgarous Lantern", "A lantern from Old Madgarou's own hook. It has been lit for as long as anyone remembers, and it has never run out of oil. Nobody has ever seen him fill it.", ItemCategory.QuestItem, ItemType.None),
                     LenszelsLens = GetOrCreateItem(i, "Lenszels Lens", "A polished glass lens from Lenszel, who always notices the newcomer standing at the edge. Carry it in the tower and you notice the hidden things sooner too.", ItemCategory.QuestItem, ItemType.None),
