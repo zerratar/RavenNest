@@ -219,6 +219,7 @@
         }
         else
         {
+            <p class="rf-table__quiet">The stream with the highest part cleared comes first. On a tie, the stream that got there first. Beating a boss again does not change your place.</p>
             <table class="rf-table rf-table--stack rf-tower__leaders">
                 <thead>
                     <tr>
@@ -226,7 +227,7 @@
                         <th scope="col">Stream</th>
                         <th scope="col">Highest part cleared</th>
                         <th scope="col" class="rf-table__num">Floors cleared</th>
-                        <th scope="col">When</th>
+                        <th scope="col">When (UTC)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -238,7 +239,7 @@
                             <td data-label="Stream"><b>@l.Name</b></td>
                             <td data-label="Highest part">Floor @l.Floor, part @l.Part</td>
                             <td class="rf-table__num" data-label="Floors cleared">@l.FloorsCleared</td>
-                            <td class="rf-table__quiet" data-label="When" title="@l.Cleared.ToString("f")">@l.Cleared.ToString("d MMM yyyy")</td>
+                            <td class="rf-table__quiet" data-label="When" title="@l.Cleared.ToString("f")">@l.Cleared.ToString("d MMM yyyy, HH:mm")</td>
                         </tr>
                     }
                 </tbody>

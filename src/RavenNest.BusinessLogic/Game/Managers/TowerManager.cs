@@ -896,11 +896,7 @@ namespace RavenNest.BusinessLogic.Game
         /// </summary>
         public IReadOnlyList<Leader> Leaderboard(int count)
         {
-            return gameData.GetTowerClears()
-                .Where(x => Tower.Get(x.Floor) != null)
-                .GroupBy(x => x.UserId)
-                .Select(g => g.OrderByDescending(x => x.Floor).First())
-                .OrderByDescending(x => Tower.FloorOf(x.Floor)).ThenByDescending(x => Tower.PartOf(x.Floor)).ThenBy(x => x.Cleared)
+            return HighestClears(gameData.GetTowerClears())
                 .Take(count)
                 .Select(x => new Leader
                 {
@@ -914,6 +910,17 @@ namespace RavenNest.BusinessLogic.Game
                 })
                 .ToList();
         }
+
+        /// <summary>
+        ///     Each stream's first clear of the highest part it has cleared, the highest first and the earliest first on a
+        ///     tie. A boss beaten again is a clear of its own with a later date, so it must be the first one that counts.
+        /// </summary>
+        public static IEnumerable<TowerClear> HighestClears(IEnumerable<TowerClear> clears) =>
+            clears
+                .Where(x => Tower.Get(x.Floor) != null)
+                .GroupBy(x => x.UserId)
+                .Select(g => g.OrderByDescending(x => x.Floor).ThenBy(x => x.Cleared).First())
+                .OrderByDescending(x => x.Floor).ThenBy(x => x.Cleared);
 
         /// <summary>
         ///     The highest step the website shows in full (no spoilers, Zerratar 2026-11-07): the highest part any stream
