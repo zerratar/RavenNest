@@ -675,6 +675,7 @@ namespace RavenNest.Blazor
             services.AddSingleton<RavenNest.BusinessLogic.Game.BattlePetManager>();
             services.AddSingleton<RavenNest.BusinessLogic.Game.OutfitManager>();
             services.AddSingleton<RavenNest.BusinessLogic.Game.TowerManager>();
+            services.AddSingleton<RavenNest.BusinessLogic.Game.AutoUseBoard>();
             services.AddSingleton<INotificationManager, NotificationManager>();
 
             services.AddSingleton<IQueryBuilder, QueryBuilder>();

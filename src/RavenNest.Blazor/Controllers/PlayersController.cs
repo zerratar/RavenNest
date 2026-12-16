@@ -373,6 +373,14 @@ namespace RavenNest.Controllers
             return playerManager.UnequipItem(AssertGetSessionToken(), characterId, item);
         }
 
+        /// <summary>What the stream's players have on !auto use: the game's whole list, for their pages on the website.</summary>
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [HttpPost("auto-use")]
+        public bool ReportAutoUse([FromServices] AutoUseBoard autoUse, [FromBody] RavenNest.Models.AutoUseReport report)
+        {
+            return autoUse.Report(AssertGetSessionToken(), report);
+        }
+
         [ApiExplorerSettings(IgnoreApi = true)]
         [HttpGet("{characterId}/use/{inventoryItemId}/{arg}")]
         public ItemUseResult UseItemWithArgs(Guid characterId, Guid inventoryItemId, string arg)

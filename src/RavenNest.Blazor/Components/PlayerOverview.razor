@@ -4,6 +4,7 @@
 @using System.Globalization
 
 @inject RavenNest.Blazor.Services.PlayerService PlayerService
+@inject RavenNest.BusinessLogic.Game.AutoUseBoard AutoUse
 
 @*
     The character overview: what this character is doing right now, what levels next, the settings
@@ -205,6 +206,16 @@
                         <dt>Auto resting</dt>
                         <dd>On</dd>
                     }
+                    @if (autoUsing.Count > 0)
+                    {
+                        <dt>Auto using</dt>
+                        <dd>
+                            @foreach (var line in autoUsing)
+                            {
+                                <div>@line.Name <span class="rf-meta">&middot; @line.Used of @line.Limit used</span></div>
+                            }
+                        </dd>
+                    }
                     @if (Player.State.IsCaptain == true)
                     {
                         <dt>Ferry</dt>
@@ -273,6 +284,7 @@
     private bool isSailing;
     private IReadOnlyList<PlayerSkill> skills;
     private DateTime? enchantCooldownEnd;
+    private IReadOnlyList<RavenNest.BusinessLogic.Game.AutoUseBoard.Line> autoUsing = Array.Empty<RavenNest.BusinessLogic.Game.AutoUseBoard.Line>();
     private PlayerSkill nextUp;
 
     private int TotalLevel => skills == null ? 0 : skills.Sum(x => x.Level);
@@ -322,6 +334,7 @@
         || Player.State.AutoJoinDungeonCounter > 0
         || Player.State.IsAutoResting
         || Player.State.AutoJoinTower
+        || autoUsing.Count > 0
         || Player.State.IsCaptain == true
         || enchantCooldownEnd != null;
 
@@ -337,6 +350,7 @@
         }
 
         skills = Player.Skills?.AsList();
+        autoUsing = AutoUse.Of(Player.Id);
         enchantCooldownEnd = PlayerService.GetEnchantmentCooldownEnd(Player.Id);
         nextUp = TrainingSkills.NextUp(skills, trainingSkill, isSailing);
     }
