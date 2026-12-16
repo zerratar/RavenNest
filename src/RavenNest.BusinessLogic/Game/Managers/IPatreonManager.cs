@@ -9,7 +9,6 @@ namespace RavenNest.BusinessLogic.Game
     public interface IPatreonManager
     {
         Task<UserPatreon> LinkAsync(SessionInfo session, string code);
-        Task<PatreonTier> GetTierByCentsAsync(decimal pledgeAmountCents);
         Task<PatreonTier> GetTierByLevelAsync(int tierLevel);
         string GetRedirectUrl();
         void Unlink(SessionInfo session);

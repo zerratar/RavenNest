@@ -93,23 +93,21 @@ namespace RavenNest.Blazor.Services
         /// <summary>
         ///     What tier this account actually counts as.
         ///
-        ///     Two numbers can disagree: the tier stored on the session and the one read back from
+        ///     Two numbers can disagree: the tier stored on the account and the one read back from
         ///     Patreon after linking. The higher wins, which is what the perk list has always done
         ///     inline. It is here so a page that grants a feature and a page that lists it cannot
-        ///     answer this differently.
+        ///     answer this differently. Read from the account, not from the session, which keeps the
+        ///     tier of the moment you signed in.
         /// </summary>
         public int GetEffectiveTier()
         {
             var session = GetSession();
             if (session == null) return 0;
 
-            var tier = session.Tier;
-            if (session.Patreon != null)
-            {
-                tier = Math.Max(tier, session.Patreon.Tier.GetValueOrDefault());
-            }
+            var user = gameData.GetUser(session.UserId);
+            if (user == null) return session.Tier;
 
-            return tier;
+            return Math.Max(user.PatreonTier ?? 0, gameData.GetPatreonUser(user.Id)?.Tier ?? 0);
         }
 
         public bool CanUseChatbotFeatures() => GetEffectiveTier() >= (int)ChatbotMinimumTier;

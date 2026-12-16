@@ -295,7 +295,7 @@ namespace RavenNest.BusinessLogic.Game
             var sorted = result.Included.OrderBy(x => x.Attributes.AmountCents).ToArray();
             for (var i = 0; i < sorted.Length; ++i)
             {
-                var tierData = result.Included[i];
+                var tierData = sorted[i];
                 var name = tierData.Attributes.Title;
                 var cents = tierData.Attributes.AmountCents;
                 var id = tierData.Id;
@@ -304,7 +304,7 @@ namespace RavenNest.BusinessLogic.Game
                     Id = id,
                     Title = name,
                     AmountCents = cents,
-                    Level = i, // since we have steel, which does not include an actual boost in game // i + 1,
+                    Level = TierOf(name), // by its name: a tier added on Patreon must not shift the others
                 });
             }
 
@@ -569,21 +569,6 @@ namespace RavenNest.BusinessLogic.Game
 
             return null;
         }
-
-
-        public async Task<PatreonTier> GetTierByCentsAsync(decimal pledgeAmountCents)
-        {
-            await EnsureCampaignDetailsAsync();
-            var tiers = GetAllTiers();
-            foreach (var tier in tiers.OrderByDescending(x => x.AmountCents))
-            {
-                if (pledgeAmountCents >= tier.AmountCents)
-                    return tier;
-            }
-
-            return null;
-        }
-
 
         private List<PatreonTier> GetAllTiers()
         {

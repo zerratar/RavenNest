@@ -29,7 +29,7 @@ else
             <h2 class="rf-panel__title">Patreon is not linked</h2>
             <p class="rf-meta">
                 Linking your Patreon account is what tells Ravenfall which tier you are on. Rewards
-                are applied automatically once it is linked.
+                are applied automatically once it is linked, and a new tier within 15 minutes.
             </p>
             <button type="button" class="rf-btn rf-btn--primary" @onclick="LoginToPatreon">
                 <i class="fab fa-patreon" aria-hidden="true"></i> Link Patreon
@@ -58,8 +58,8 @@ else
             @if (patreonTierIndex == 0)
             {
                 <p class="rf-meta">
-                    You are not showing as a patron. If you already pledged, unlink and connect with
-                    Patreon again, which refreshes the tier.
+                    You are not showing as a patron. If you just pledged, it can take up to 15 minutes to show
+                    here. If it still does not, unlink and connect with Patreon again.
                 </p>
                 <div class="rf-actions">
                     <a class="rf-btn rf-btn--primary" href="https://www.patreon.com/ravenfall" target="_blank">Visit the Patreon page</a>
@@ -169,7 +169,7 @@ else
                 <div class="rf-patron__unlink">
                     @if (confirmingUnlink)
                     {
-                        <p class="rf-meta">Unlink Patreon? Your rewards stay; only the stored tokens are removed.</p>
+                        <p class="rf-meta">Unlink Patreon? You keep your tier, your items, coins and everything else you have. Ravenfall only forgets the connection to your Patreon account, and you can link it again at any time.</p>
                         <div class="rf-actions">
                             <button type="button" class="rf-btn rf-btn--small rf-btn--danger" @onclick="RemovePatreonLink">Yes, unlink</button>
                             <button type="button" class="rf-btn rf-btn--small" @onclick="() => confirmingUnlink = false">Cancel</button>
@@ -240,7 +240,8 @@ else
         patreonProfilePicture = "/api/twitch/logo/" + session.TwitchUserId;
         if (session.Patreon != null)
         {
-            patreonTitle = session.Patreon.PledgeTitle;
+            // the tier of now, not of when you signed in
+            patreonTitle = CurrentTier?.Name ?? session.Patreon.PledgeTitle;
             patreonProfilePicture = session.Patreon.ProfilePicture;
             patreonFullName = session.Patreon.FullName;
             linkedToPatreon = true;

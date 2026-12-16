@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json.Linq;
 using RavenNest.DataModels;
 using RavenNest.Models;
@@ -18,6 +19,8 @@ namespace RavenNest.BusinessLogic.Game
     ///     account's Twitch name is ever shown, never the Patreon name or any amount; patrons who opt out on the website
     ///     and rows with no Ravenfall account are left off. Patrons are matched to an account by their linked Patreon,
     ///     else by the Twitch account they connected on Patreon, else by an admin by hand.
+    ///     The same list gives patrons their tier in Ravenfall (2026-12-16): whoever moves up on Patreon moves up here
+    ///     with the next sync, linked again or not. The webhook did that and had stopped working without a word.
     /// </summary>
     public partial class PatreonManager
     {
@@ -94,14 +97,19 @@ namespace RavenNest.BusinessLogic.Game
         private string ApplySupporters(List<JObject> pages)
         {
             var now = DateTime.UtcNow;
-            var tiers = new Dictionary<string, int>();
+            var tiers = new Dictionary<string, (int Level, string Title, long Cents)>();
             var twitch = new Dictionary<string, string>();
             foreach (var inc in pages.SelectMany(p => p["included"] as JArray ?? new JArray()).OfType<JObject>())
             {
                 var id = (string)inc["id"];
                 var type = (string)inc["type"];
                 if (id == null) continue;
-                if (type == "tier") tiers[id] = TierOf((string)inc.SelectToken("attributes.title"));
+                if (type == "tier")
+                {
+                    var title = (string)inc.SelectToken("attributes.title");
+                    var cents = inc.SelectToken("attributes.amount_cents");
+                    tiers[id] = (TierOf(title), title, cents?.Type == JTokenType.Integer ? (long)cents : 0L);
+                }
                 else if (type == "user")
                 {
                     var t = inc.SelectToken("attributes.social_connections.twitch.user_id");
@@ -111,7 +119,7 @@ namespace RavenNest.BusinessLogic.Game
 
             var rows = gameData.GetPatreonSupporters().Where(x => !string.IsNullOrEmpty(x.MemberId)).ToDictionary(x => x.MemberId);
             var seen = new HashSet<string>();
-            int members = 0, matched = 0, added = 0;
+            int members = 0, matched = 0, added = 0, raised = 0, above = 0, former = 0;
             foreach (var m in pages.SelectMany(p => p["data"] as JArray ?? new JArray()).OfType<JObject>())
             {
                 var memberId = (string)m["id"];
@@ -121,9 +129,10 @@ namespace RavenNest.BusinessLogic.Game
                 // followers who never pledged are not supporters
                 if (lifetime <= 0 && status != "active_patron") continue;
                 members++;
-                var tier = 0;
+                var entitled = (Level: 0, Title: (string)null, Cents: 0L);
                 foreach (var t in m.SelectToken("relationships.currently_entitled_tiers.data") as JArray ?? new JArray())
-                    if (tiers.TryGetValue((string)t["id"] ?? "", out var lv) && lv > tier) tier = lv;
+                    if (tiers.TryGetValue((string)t["id"] ?? "", out var lv) && lv.Level > entitled.Level) entitled = lv;
+                var tier = entitled.Level;
                 var patreonUser = (string)m.SelectToken("relationships.user.data.id");
                 long? patreonUserId = long.TryParse(patreonUser, out var pid) ? pid : (long?)null;
                 twitch.TryGetValue(patreonUser ?? "", out var twitchId);
@@ -145,7 +154,8 @@ namespace RavenNest.BusinessLogic.Game
                 row.LifetimeCents = Math.Max(row.LifetimeCents, lifetime);
                 if (since != null && (row.Since == null || since < row.Since)) row.Since = since;
                 row.Active = status == "active_patron";
-                row.LastSync = now;
+                // the sync runs often: a row nothing changed on is not worth a write each time
+                if (now - row.LastSync > TimeSpan.FromHours(12)) row.LastSync = now;
 
                 if (!row.UserSetByAdmin)
                 {
@@ -153,6 +163,16 @@ namespace RavenNest.BusinessLogic.Game
                     if (row.PatreonUserId != null) user = gameData.GetPatreonUser(row.PatreonUserId.Value)?.UserId;
                     if (user == null && !string.IsNullOrEmpty(row.TwitchUserId)) user = gameData.GetUserByTwitchId(row.TwitchUserId)?.Id;
                     if (user != null) row.UserId = user;
+                }
+                if (row.UserId != null)
+                {
+                    var has = gameData.GetUser(row.UserId.Value)?.PatreonTier ?? 0;
+                    if (status == "active_patron")
+                    {
+                        if (RaiseTier(row, entitled.Level, entitled.Title, entitled.Cents)) raised++;
+                        else if (has > tier) above++;
+                    }
+                    else if (has > 0) former++;
                 }
                 // the tier: the highest seen, from Patreon or the linked account
                 var known = tier;
@@ -171,7 +191,32 @@ namespace RavenNest.BusinessLogic.Game
                 if (!seen.Contains(row.MemberId)) row.Active = false;
 
             thanks = null;
-            return "members " + members + ", on an account " + matched + ", new " + added;
+            return "members " + members + ", on an account " + matched + ", new " + added + ", tiers raised " + raised
+                + " (left alone: " + above + " above their pledge, " + former + " no longer patrons)";
+        }
+
+        /// <summary>
+        ///     Gives a patron's account the tier Patreon says they have. Only ever up: a tier can have been given by hand,
+        ///     and somebody else has to decide to take one away.
+        /// </summary>
+        private bool RaiseTier(PatreonSupporter row, int tier, string title, long cents)
+        {
+            if (tier <= 0) return false;
+            var user = gameData.GetUser(row.UserId.Value);
+            if (user == null) return false;
+            var link = gameData.GetPatreonUser(user.Id);
+            if (link != null && (link.Tier ?? 0) < tier)
+            {
+                link.Tier = tier;
+                link.PledgeTitle = title;
+                link.PledgeAmount = cents;
+                link.Updated = DateTime.UtcNow;
+            }
+            var had = user.PatreonTier ?? 0;
+            if (had >= tier) return false;
+            user.PatreonTier = tier;
+            logger.LogInformation("Patreon: " + user.UserName + " went from tier " + had + " to " + tier + " (" + title + ").");
+            return true;
         }
 
         /// <summary>

@@ -7,14 +7,20 @@ using Microsoft.Extensions.Logging;
 namespace RavenNest.BusinessLogic.Game
 {
     /// <summary>
-    ///     Syncs the Patreon supporters for the thank-you boards (PatreonManager.Supporters.cs): a few minutes after
-    ///     the start, then once a day. Only production may refresh the creator token; anywhere else an expired token
+    ///     Syncs the patrons with Patreon's own list (PatreonManager.Supporters.cs), for their tiers and the thank-you
+    ///     boards: a few minutes after the start, then every 15 minutes, and soon after Patreon's webhook says something
+    ///     changed (<see cref="AskForSync"/>). Only production may refresh the creator token; anywhere else an expired token
     ///     skips the sync (the token is in the database, and a local copy refreshing it could end production's link).
     /// </summary>
     public class PatreonSupporterWatcher : IHostedService, IDisposable
     {
         private static readonly TimeSpan StartDelay = TimeSpan.FromMinutes(3);
-        private static readonly TimeSpan Interval = TimeSpan.FromHours(24);
+        private static readonly TimeSpan Interval = TimeSpan.FromMinutes(15);
+        // a pledge sends several webhooks at once, and anyone can call the address: wait a little, and never more often
+        private static readonly TimeSpan AskedDelay = TimeSpan.FromSeconds(30);
+
+        private static readonly SemaphoreSlim asked = new SemaphoreSlim(0, 1);
+        private static readonly SemaphoreSlim running = new SemaphoreSlim(1, 1);
 
         private readonly ILogger<PatreonSupporterWatcher> logger;
         private readonly IPatreonManager patreonManager;
@@ -35,6 +41,13 @@ namespace RavenNest.BusinessLogic.Game
                 var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
                 return string.IsNullOrEmpty(env) || string.Equals(env, "Production", StringComparison.OrdinalIgnoreCase);
             }
+        }
+
+        /// <summary>Something changed on Patreon: sync in half a minute instead of at the next round.</summary>
+        public static void AskForSync()
+        {
+            try { if (asked.CurrentCount == 0) asked.Release(); }
+            catch (SemaphoreFullException) { } // asked twice at once
         }
 
         public Task StartAsync(CancellationToken cancellationToken)
@@ -59,7 +72,10 @@ namespace RavenNest.BusinessLogic.Game
             while (!token.IsCancellationRequested)
             {
                 await SyncOnceAsync(patreonManager, logger);
-                try { await Task.Delay(Interval, token); }
+                try
+                {
+                    if (await asked.WaitAsync(Interval, token)) await Task.Delay(AskedDelay, token);
+                }
                 catch (OperationCanceledException) { return; }
             }
         }
@@ -67,13 +83,19 @@ namespace RavenNest.BusinessLogic.Game
         /// <summary>One sync, logged and kept for the admin page (also its "Sync now" button).</summary>
         public static async Task<string> SyncOnceAsync(IPatreonManager patreonManager, ILogger logger)
         {
-            string result;
-            try { result = await patreonManager.SyncSupportersAsync(IsProduction); }
-            catch (Exception exc) { result = "failed: " + exc.Message; logger?.LogError(exc, "Patreon supporters sync failed"); }
-            patreonManager.LastSyncResult = result;
-            patreonManager.LastSyncTime = DateTime.UtcNow;
-            logger?.LogInformation("Patreon supporters sync: " + result);
-            return result;
+            await running.WaitAsync();
+            try
+            {
+                string result;
+                try { result = await patreonManager.SyncSupportersAsync(IsProduction); }
+                catch (Exception exc) { result = "failed: " + exc.Message; logger?.LogError(exc, "Patreon supporters sync failed"); }
+                // every 15 minutes the same line would only fill the log
+                if (result != patreonManager.LastSyncResult) logger?.LogInformation("Patreon supporters sync: " + result);
+                patreonManager.LastSyncResult = result;
+                patreonManager.LastSyncTime = DateTime.UtcNow;
+                return result;
+            }
+            finally { running.Release(); }
         }
 
         public void Dispose() => cts?.Dispose();
