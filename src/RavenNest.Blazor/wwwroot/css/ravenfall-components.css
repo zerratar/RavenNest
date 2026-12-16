@@ -6032,6 +6032,13 @@ a.rf-badge:hover {
     white-space: normal;
 }
 
+/* sentences outside a table cell (how the list is sorted, what the towns' people do) wrap: on one line they made
+   the whole page scroll sideways on a phone */
+p.rf-table__quiet,
+li > .rf-table__quiet {
+    white-space: normal;
+}
+
 /* a part's objectives: a row each, the kind in a small label, then what it asks and who asks for it */
 .rf-tower__objectives {
     list-style: none;
