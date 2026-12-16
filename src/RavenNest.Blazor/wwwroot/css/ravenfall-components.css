@@ -5961,6 +5961,37 @@ a.rf-badge:hover {
     white-space: normal;
 }
 
+/* on a phone, two lines for each stream: its name and how high, and when below */
+@media (max-width: 560px) {
+    .rf-tower__leaders,
+    .rf-tower__leaders tbody {
+        display: block;
+    }
+
+    .rf-tower__leaders thead {
+        display: none;
+    }
+
+    .rf-tower__leaders tbody tr {
+        display: grid;
+        grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+        gap: 0 var(--rf-space-3);
+        padding: var(--rf-space-2);
+    }
+
+    .rf-tower__leaders tbody td {
+        display: block;
+        padding: 0;
+        border: 0;
+        background: none;
+        overflow-wrap: anywhere;
+    }
+
+    .rf-tower__leaders tbody td:nth-child(4) {
+        grid-column: 2 / 4;
+    }
+}
+
 /* sentences outside a table cell (how the list is sorted, what the towns' people do) wrap: on one line they made
    the whole page scroll sideways on a phone */
 p.rf-table__quiet,
