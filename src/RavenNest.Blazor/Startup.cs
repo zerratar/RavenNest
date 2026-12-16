@@ -518,6 +518,8 @@ namespace RavenNest.Blazor
             app.ApplicationServices.GetService<QuestManager>()?.GiveEarlierChainTokens();
             // and since 2026-12-14 to every character, not once an account: the characters that missed it get it once
             app.ApplicationServices.GetService<QuestManager>()?.GiveSleighTokensToEveryCharacter();
+            // dungeon drops that told two Christmas Tokens and gave one, this festival until 2026-12-16: the second one, once
+            app.ApplicationServices.GetService<QuestManager>()?.GiveMissingSecondTokens();
             // experience quests asked for Slayer exp (only from raids and dungeons) and a share of a level (days at high
             // levels) until 2026-12-14: the open ones get another skill or their minutes of training, once
             app.ApplicationServices.GetService<QuestManager>()?.FixExpQuestAmounts();

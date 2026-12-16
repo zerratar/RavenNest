@@ -495,15 +495,18 @@ namespace RavenNest.BusinessLogic.Game
                     for (var n = 0; n < items; ++n)
                     {
                         var item = dropRates.Weighted(x => x.DropRate, rng);
-                        var inv = inventoryProvider.Get(character.Id);
-                        var stack = inv.AddItem(item.ItemId, 1).FirstOrDefault();
-
+                        // heroic dungeons sometimes give two tokens. Until 2026-12-16 only one was added and two were
+                        // told (QuestManager.GiveMissingSecondTokens gives those back; it reads the old "Token Drop from
+                        // Dungeon: " lines, so this one is worded differently)
                         var amount = 1;
                         if (item.Name.Contains("token", StringComparison.OrdinalIgnoreCase))
                         {
                             amount = tier > 0 && rng.NextDouble() >= 0.5 ? 2 : 1;
-                            logger.LogError("Token Drop from Dungeon: " + item.Name + ", Player: " + character.Name + ", Amount: " + amount);
+                            logger.LogError("Token Drop from Dungeon loot: " + item.Name + ", Player: " + character.Name + ", Amount: " + amount);
                         }
+
+                        var inv = inventoryProvider.Get(character.Id);
+                        var stack = inv.AddItem(item.ItemId, amount).FirstOrDefault();
 
                         rewards.Add(new EventItemReward
                         {

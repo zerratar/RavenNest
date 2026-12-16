@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using Microsoft.Extensions.Logging;
 using RavenNest.BusinessLogic.Data;
@@ -1010,6 +1011,77 @@ namespace RavenNest.BusinessLogic.Game
             }
         }
 
+        /// <summary>
+        /// Once (a server setting marks it): the second token of this festival's dungeon drops that told two and added one
+        /// (GameManager.GetDungeonRewardsAsync, until 2026-12-16). The server's own log names every one of them. They go
+        /// to the account's character that played last, so they are in an inventory in use.
+        /// </summary>
+        public void GiveMissingSecondTokens()
+        {
+            const string marker = "grant:second-tokens:christmas:2026";
+            var setting = gameData.GetOrCreateServerSettings(marker);
+            if (setting.Value == "done") return;
+            var given = 0;
+            var players = 0;
+            try
+            {
+                var file = Path.Combine(FolderPaths.LogsPath, typeof(GameManager).FullName + ".log");
+                if (!File.Exists(file))
+                {
+                    logger.LogError("Missing second tokens: no log at " + file + ", nothing given.");
+                    return;
+                }
+
+                var owed = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (var reader = new StreamReader(stream))
+                {
+                    string line;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        var name = ShortedTokenPlayer(line);
+                        if (name == null) continue;
+                        owed[name] = owed.TryGetValue(name, out var n) ? n + 1 : 1;
+                    }
+                }
+
+                var byName = gameData.GetCharacters(c => c.Name != null && owed.ContainsKey(c.Name)).ToLookup(c => c.Name, StringComparer.OrdinalIgnoreCase);
+                foreach (var (name, amount) in owed)
+                {
+                    var character = byName[name].OrderByDescending(c => c.LastUsed ?? DateTime.MinValue).FirstOrDefault();
+                    if (character == null)
+                    {
+                        logger.LogWarning("Missing second tokens: no character is named " + name + " any more (" + amount + " owed).");
+                        continue;
+                    }
+                    GiveTokens(character, "christmas", amount);
+                    logger.LogInformation("Missing second tokens: gave " + amount + " to " + character.Name + " #" + character.CharacterIndex + ".");
+                    given += amount;
+                    players++;
+                }
+                setting.Value = "done";
+                logger.LogWarning("Gave " + given + " Christmas Tokens back to " + players + " of " + owed.Count + " players whose dungeon drops told two and gave one.");
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Could not give the missing second tokens (" + given + " given): " + exc);
+                if (given > 0) setting.Value = "done"; // never twice
+            }
+        }
+
+        /// <summary>The player of a log line about a dungeon drop this festival that told two Christmas Tokens and gave one; null for any other line.</summary>
+        public static string ShortedTokenPlayer(string line)
+        {
+            const string drop = "Token Drop from Dungeon: Christmas Token, Player: ";
+            const string two = ", Amount: 2.";
+            if (line == null || !line.StartsWith("[2026-12-", StringComparison.Ordinal)) return null;
+            var at = line.IndexOf(drop, StringComparison.Ordinal);
+            if (at < 0) return null;
+            at += drop.Length;
+            var end = line.IndexOf(two, at, StringComparison.Ordinal);
+            return end > at ? line.Substring(at, end - at) : null;
+        }
+
         public void GiveMissedChainRewards()
         {
             if (DateTime.UtcNow >= new DateTime(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc)) return; // moved from Dec 12: not deployed by then
@@ -1387,6 +1459,7 @@ namespace RavenNest.BusinessLogic.Game
             else if (q.Kind == Seasonal && TokenName(EventOf(q)) != null)
             {
                 var text = TokenName(EventOf(q));
+                if (SeasonalTokens.PerSeasonalQuest > 1) text = "pouch of " + SeasonalTokens.PerSeasonalQuest + " " + text + "s"; // the game says "and a {item}"
                 info.RewardItem = string.IsNullOrEmpty(info.RewardItem) ? text : info.RewardItem + " and a " + text;
             }
 
