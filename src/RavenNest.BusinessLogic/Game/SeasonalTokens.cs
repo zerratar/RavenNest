@@ -1,3 +1,5 @@
+using System;
+
 namespace RavenNest.BusinessLogic.Game
 {
     /// <summary>
@@ -17,8 +19,19 @@ namespace RavenNest.BusinessLogic.Game
         /// </summary>
         public const double DungeonRoll = 0.10;
 
-        /// <summary>The roll of the old raids, from game versions before 0.9.8; the same, so the festival page tells one number.</summary>
-        public const double RaidRoll = DungeonRoll;
+        /// <summary>
+        /// The roll for the rest of this winter festival, to make up for the days it paid less (the owner, 2026-12-16).
+        /// A token comes on top of the normal loot while it runs, or every second win would have none.
+        /// </summary>
+        public const double BoostRoll = 0.50;
+
+        /// <summary>When the boost is over: with the festival of 2026, the midnight (UTC) after January 6. Next year is back to <see cref="DungeonRoll"/>.</summary>
+        public static readonly DateTime BoostEnds = new DateTime(2027, 1, 7, 0, 0, 0, DateTimeKind.Utc);
+
+        public static bool IsBoosted(DateTime utc) => utc < BoostEnds;
+
+        /// <summary>The token roll per character for a won raid or dungeon at a time.</summary>
+        public static double Roll(DateTime utc) => IsBoosted(utc) ? BoostRoll : DungeonRoll;
 
         /// <summary>Each day's seasonal quest.</summary>
         public const int PerSeasonalQuest = 3;

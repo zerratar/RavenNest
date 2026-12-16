@@ -48,7 +48,7 @@
             <div class="rf-fest__way">
                 <i class="fa-solid fa-dungeon" aria-hidden="true"></i>
                 <strong>Raids and dungeons</strong>
-                <span>Everyone who joined rolls for their own token when it is won, with a @Pct(SeasonalTokens.DungeonRoll) chance. Dungeon loot can hold one too.</span>
+                <span>Everyone who joined rolls for their own token when it is won, with a @Pct(SeasonalTokens.Roll(DateTime.UtcNow)) chance@(SeasonalTokens.IsBoosted(DateTime.UtcNow) ? " this year" : ""). Dungeon loot can hold one too.</span>
             </div>
             <div class="rf-fest__way">
                 <i class="fa-solid fa-repeat" aria-hidden="true"></i>

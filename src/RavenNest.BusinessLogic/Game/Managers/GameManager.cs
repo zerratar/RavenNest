@@ -441,7 +441,8 @@ namespace RavenNest.BusinessLogic.Game
 
                 var knownItems = gameData.GetKnownItems();
 
-                const double seasonalTokenDropRate = SeasonalTokens.DungeonRoll;
+                var now = DateTime.UtcNow;
+                var seasonalTokenDropRate = SeasonalTokens.Roll(now);
 
                 // everyone the server rewards for it finished it: one dungeon (or a break's raid) for the stream, every one of them a helper
                 var finished = characters.Select(c => sessionCharacters.FirstOrDefault(x => x.Id == c)).Where(x => x != null).Distinct().ToList();
@@ -482,7 +483,7 @@ namespace RavenNest.BusinessLogic.Game
                                 ItemId = tokenDrop.ItemId,
                                 InventoryItemId = stack.Id
                             });
-                            continue;
+                            if (!SeasonalTokens.IsBoosted(now)) continue; // boosted tokens come on top of the loot
                         }
                     }
 
@@ -789,7 +790,8 @@ namespace RavenNest.BusinessLogic.Game
                 var dropList = GetRaidDropList();
                 var dropChance = 0.5;
 
-                const double seasonalTokenDropRate = SeasonalTokens.RaidRoll;
+                var now = DateTime.UtcNow;
+                var seasonalTokenDropRate = SeasonalTokens.Roll(now);
 
                 // everyone the server rewards for it finished it: one raid for the stream, every one of them a helper
                 QuestTracker.RaidWon(characters.Select(c => sessionCharacters.FirstOrDefault(x => x.Id == c)).Where(x => x != null).Distinct().ToList());
@@ -827,7 +829,7 @@ namespace RavenNest.BusinessLogic.Game
                                 ItemId = tokenDrop.ItemId,
                                 InventoryItemId = stack.Id
                             });
-                            continue;
+                            if (!SeasonalTokens.IsBoosted(now)) continue; // boosted tokens come on top of the loot
                         }
                     }
 
