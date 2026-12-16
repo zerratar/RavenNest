@@ -1,0 +1,215 @@
+@using RavenNest.Combat
+@using FirstClear = RavenNest.BusinessLogic.Game.TowerManager.FirstClear
+
+@*
+    One floor of the tower (/tower/7): its numbers, its places with the parts fought there, its parts in climbing order
+    (one line each: number, name, place, level, first clear; a part opens for its monsters, objectives and who asks for
+    them) and its town. Parts and places nobody has reached stay hidden.
+*@
+<section class="rf-tfhead" style="--element: @ElementColor(Band.Element)">
+    <div class="rf-tfhead__text">
+        <span class="rf-tfloor__eyebrow">Floor @Band.Number</span>
+        <h2 class="rf-tfhead__name">@Band.Name</h2>
+        <p>@Band.Description</p>
+        <dl class="rf-tfhead__facts">
+            <div><dt>Levels</dt><dd>@Tower.Level(Band.FirstFloor) to @Tower.Level(Band.LastFloor)</dd></div>
+            <div><dt>Experience</dt><dd>+@((int)Math.Round(Tower.ExpBonus(Band.Number) * 100))%</dd></div>
+            <div><dt>Monsters strike with</dt><dd class="rf-tfhead__element">@Band.Element</dd></div>
+            @if (weak.Count > 0)
+            {
+                <div><dt>Weak to</dt><dd class="rf-tfhead__weak">@string.Join(" and ", weak)</dd></div>
+            }
+            @if (strong.Count > 0)
+            {
+                <div><dt>They resist</dt><dd class="rf-tfhead__strong">@string.Join(" and ", strong)</dd></div>
+            }
+        </dl>
+        @if (Firsts.TryGetValue(Band.LastFloor, out var bossFirst))
+        {
+            <p class="rf-tfhead__first">
+                <b>World first:</b> @bossFirst.Name beat @Tower.Get(Band.LastFloor).Boss.Name on
+                <span title="@bossFirst.Cleared.ToString("f")">@bossFirst.Cleared.ToString("d MMM yyyy")</span>
+                with @bossFirst.Players @(bossFirst.Players == 1 ? "player" : "players").@(bossFirst.LastHitBy != null ? " The last blow was " + bossFirst.LastHitBy + "'s." : "")
+            </p>
+        }
+    </div>
+    @if (town != null && pictures.Town(town) is { } townPicture)
+    {
+        <figure class="rf-tfhead__pic">
+            <img src="@townPicture" alt="@town.Name" />
+            <figcaption>@town.Name, the floor's town</figcaption>
+        </figure>
+    }
+</section>
+
+<h3 class="rf-tower__sub">Places</h3>
+<ul class="rf-tplaces">
+    @foreach (var area in Tower.AreasOf(Band.Number))
+    {
+        var reached = area.FirstStep <= Revealed;
+        var picture = reached ? pictures.Area(area) : null;
+        <li class="rf-tplace@(reached ? "" : " rf-tplace--hidden")">
+            @if (picture != null)
+            {
+                <a href="@picture" target="_blank" title="@area.Name, the full picture"><img src="@picture" alt="@area.Name" loading="lazy" /></a>
+            }
+            <b>@(reached ? area.Name : "Not reached yet")</b>
+            @if (reached)
+            {
+                <span>@PartsOf(area)</span>
+            }
+        </li>
+    }
+</ul>
+
+<div class="rf-tower__subrow">
+    <h3 class="rf-tower__sub">Parts</h3>
+    <button type="button" class="rf-btn rf-btn--small" @onclick="ToggleAll">@(allOpen ? "Close all" : "Open all")</button>
+</div>
+<ol class="rf-tparts">
+    @foreach (var part in parts)
+    {
+        var first = Firsts.TryGetValue(part.Number, out var f) ? f : null;
+        <li @key="(part.Number, allOpen)">
+            <details class="rf-tfold rf-tpart@(part.IsFloorBoss ? " rf-tpart--boss" : "")" open="@allOpen">
+                <summary>
+                    <span class="rf-tpart__number">@part.Part</span>
+                    <span class="rf-tpart__name"><b>@part.Name</b>@if (Where(part) is { Length: > 0 } where) { <span>@where</span> }</span>
+                    <span class="rf-tpart__level">Level @part.Level</span>
+                    <span class="rf-tpart__first">
+                        @if (first != null)
+                        {
+                            <span>First clear</span>
+                            <b title="@first.Cleared.ToString("f")">@first.Name</b>
+                        }
+                        else
+                        {
+                            <span>Not cleared yet</span>
+                        }
+                    </span>
+                </summary>
+                <div class="rf-tpart__body">
+                    <p>@part.Description</p>
+                    <ul class="rf-tower__objectives">
+                        @foreach (var q in part.Objectives)
+                        {
+                            <li class="rf-tower__objective rf-tower__objective--@q.Kind.ToString().ToLowerInvariant()">
+                                <span class="rf-tower__kind">@KindName(q, part)</span>
+                                <span class="rf-tower__what">
+                                    <b>@q.Text</b>
+                                    @if (!string.IsNullOrEmpty(q.Story))
+                                    {
+                                        <span class="rf-tower__note">@q.Story</span>
+                                    }
+                                    @if (q.Kind == TowerObjectiveKind.Gather)
+                                    {
+                                        <span class="rf-tower__note">Counts while anyone in the stream trains @Skills(q), and for every monster defeated here.</span>
+                                    }
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                    <p class="rf-tower__note">Made for @part.GroupSize players@(Tower.BossGroup(part) != part.GroupSize ? ", its boss for " + Tower.BossGroup(part) : ""). Everyone fights at level @Tower.SyncLevel(part.Number) at most.</p>
+                </div>
+            </details>
+        </li>
+    }
+</ol>
+@if (Band.LastFloor > Revealed)
+{
+    var from = parts.Count + 1;
+    <p class="rf-tower__mystery">@(from == Band.Parts ? "Part " + from + " is" : "Parts " + from + " to " + Band.Parts + " are") still hidden, and so is the floor's boss: no stream has got that far yet.</p>
+}
+
+@if (town != null)
+{
+    <h3 class="rf-tower__sub">The town of @town.Name</h3>
+    <p>@town.Description</p>
+    <p class="rf-tower__note"><code class="rf-cmd">!tower town @town.Key</code> takes you there. Most of its people have quests of their own, with a reward found nowhere else.</p>
+    <ul class="rf-tpeople">
+        @foreach (var npc in town.People)
+        {
+            <li>
+                <b>@npc.Name</b>
+                <span>@npc.Role</span>
+                <code class="rf-cmd">!tower talk @npc.Key</code>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter] public TowerBand Band { get; set; }
+
+    /// <summary>The highest step some stream has reached: parts after it stay hidden.</summary>
+    [Parameter] public int Revealed { get; set; } = 1;
+
+    /// <summary>Each part's first clear in the world, by step.</summary>
+    [Parameter] public IReadOnlyDictionary<int, FirstClear> Firsts { get; set; } = new Dictionary<int, FirstClear>();
+
+    [Inject] private Microsoft.AspNetCore.Hosting.IWebHostEnvironment Environment { get; set; }
+
+    private TowerPictures pictures;
+    private TowerTownDefinition town;
+    private List<TowerFloorDefinition> parts = new List<TowerFloorDefinition>();
+    private List<string> weak = new List<string>();
+    private List<string> strong = new List<string>();
+    private bool allOpen;
+
+    protected override void OnParametersSet()
+    {
+        pictures ??= new TowerPictures(Environment.WebRootPath);
+        town = Tower.Towns.FirstOrDefault(t => t.Band == Band.Number);
+        parts = Tower.Floors.Where(f => f.Number >= Band.FirstFloor && f.Number <= Band.LastFloor && f.Number <= Revealed).ToList();
+        weak = Each(Band.Resistance).Where(x => x.Value < 0).OrderBy(x => x.Value).Select(x => x.Name).ToList();
+        strong = Each(Band.Resistance).Where(x => x.Value > 0).OrderByDescending(x => x.Value).Select(x => x.Name).ToList();
+    }
+
+    /// <summary>Where a part is fought, unless the part is named after the place, and whether it ends the floor.</summary>
+    private static string Where(TowerFloorDefinition part)
+    {
+        var place = Tower.AreaOf(part.Number)?.Name;
+        if (place == part.Name) place = null;
+        if (!part.IsFloorBoss) return place ?? "";
+        return place == null ? "The floor's boss" : place + ", the floor's boss";
+    }
+
+    private void ToggleAll() => allOpen = !allOpen;
+
+    private string PartsOf(TowerArea area)
+    {
+        var numbers = area.Steps.Where(s => s <= Revealed).Select(s => Tower.PartOf(s).ToString()).ToList();
+        if (numbers.Count == 1) return "Part " + numbers[0];
+        return "Parts " + string.Join(", ", numbers.Take(numbers.Count - 1)) + " and " + numbers[^1];
+    }
+
+    private static string KindName(TowerObjective q, TowerFloorDefinition part) => q.Kind switch
+    {
+        TowerObjectiveKind.Kill => "Monsters",
+        TowerObjectiveKind.Gather => "Materials",
+        TowerObjectiveKind.Find => "Hidden",
+        TowerObjectiveKind.GateItem => "Sigils",
+        TowerObjectiveKind.Guardian => part.IsFloorBoss ? "Floor boss" : "Mini boss",
+        _ => "",
+    };
+
+    private static string Skills(TowerObjective q) =>
+        q.Skills.Length <= 1 ? string.Join("", q.Skills) : string.Join(", ", q.Skills.Take(q.Skills.Length - 1)) + " or " + q.Skills[^1];
+
+    public static string ElementColor(Element e) => e switch
+    {
+        Element.Fire => "#ff7a59",
+        Element.Ice => "#6ec6ff",
+        Element.Lightning => "#ffd166",
+        Element.Poison => "#8fdc5a",
+        _ => "#c9c3b6",
+    };
+
+    private static IEnumerable<(string Name, double Value)> Each(ElementValues r)
+    {
+        yield return ("Fire", r.Fire);
+        yield return ("Ice", r.Ice);
+        yield return ("Lightning", r.Lightning);
+        yield return ("Poison", r.Poison);
+    }
+}

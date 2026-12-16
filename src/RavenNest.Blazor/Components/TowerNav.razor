@@ -1,0 +1,36 @@
+@using RavenNest.Combat
+
+@*
+    The bar on top of the tower's pages: the tower itself or its boss records, and below it the floors some stream has
+    reached, each a link to that floor of the page you are on (/tower/7, /tower/records/7).
+*@
+<nav class="rf-tnav" aria-label="The tower">
+    <div class="rf-tabs rf-tnav__tabs">
+        <a class="rf-tab@(Records ? "" : " is-active")" href="@(Records && Floor > 0 ? "/tower/" + Floor : "/tower")">The climb</a>
+        <a class="rf-tab@(Records ? " is-active" : "")" href="@(!Records && Floor > 0 ? "/tower/records/" + Floor : "/tower/records")">Boss records</a>
+    </div>
+    <div class="rf-tnav__floors">
+        @if (!Records)
+        {
+            <a class="rf-tnav__link rf-tnav__link--all@(Floor == 0 ? " is-active" : "")" href="/tower" aria-current="@(Floor == 0 ? "page" : null)"><span>Overview</span></a>
+        }
+        @foreach (var b in Floors)
+        {
+            <a class="rf-tnav__link@(b.Number == Floor ? " is-active" : "")" href="@((Records ? "/tower/records/" : "/tower/") + b.Number)" aria-current="@(b.Number == Floor ? "page" : null)"
+               style="--element: @TowerFloorGuide.ElementColor(b.Element)" title="Floor @b.Number: @b.Name">
+                <b>@b.Number</b><span>@b.Name</span>
+            </a>
+        }
+    </div>
+</nav>
+
+@code {
+    /// <summary>The floors to show: the ones some stream has reached.</summary>
+    [Parameter] public IReadOnlyList<TowerBand> Floors { get; set; } = new List<TowerBand>();
+
+    /// <summary>The floor that is open, 0 for the overview.</summary>
+    [Parameter] public int Floor { get; set; }
+
+    /// <summary>The boss records are open, not the climb.</summary>
+    [Parameter] public bool Records { get; set; }
+}

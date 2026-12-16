@@ -240,12 +240,12 @@ namespace RavenNest.Blazor.Services.Knowledge
                     text += "\n\nNo stream has reached the end of this floor yet, so its last parts and its boss are still hidden.";
                 }
 
-                yield return Make("Tower floor " + band.Number + ": " + band.Name, text, "/tower",
+                yield return Make("Tower floor " + band.Number + ": " + band.Name, text, "/tower/" + band.Number,
                     "tower", "floor " + band.Number, band.Name.ToLowerInvariant(), band.Element.ToString().ToLowerInvariant());
 
                 foreach (var part in Tower.Floors.Where(f => f.Number >= band.FirstFloor && f.Number <= band.LastFloor && f.Number <= revealed))
                 {
-                    yield return Make(PartTitle(part), PartText(part, band), "/tower",
+                    yield return Make(PartTitle(part), PartText(part, band), "/tower/" + band.Number,
                         "tower", "floor " + band.Number, "part " + part.Part, band.Name.ToLowerInvariant(), part.Name.ToLowerInvariant());
                 }
             }

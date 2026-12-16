@@ -5934,8 +5934,7 @@ a.rf-badge:hover {
 }
 
 
-/* The tower page (/tower): floors, each with its town and a card per part (its number, its objectives), and the
-   first clear on the right */
+/* The tower's pages: the overview (/tower), a floor (/tower/7) and the boss records (/tower/records/7) */
 .rf-tower__rules {
     color: var(--rf-ink-muted);
 }
@@ -5946,80 +5945,10 @@ a.rf-badge:hover {
     border-left: 4px solid var(--element, #d4a24c);
 }
 
-.rf-tower__bandinfo {
-    margin-bottom: 1rem;
-}
-
 .rf-badges {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
-}
-
-.rf-tower__floors {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-}
-
-.rf-tower__floor {
-    display: grid;
-    grid-template-columns: 3.2rem 1fr 12rem;
-    gap: 1rem;
-    align-items: center;
-}
-
-.rf-tower__floor--milestone {
-    border-color: #d4a24c;
-}
-
-.rf-tower__number {
-    font-size: 1.8rem;
-    font-weight: 800;
-    text-align: center;
-    color: #d4a24c;
-}
-
-.rf-tower__text {
-    margin: 0.2rem 0 0.4rem;
-}
-
-.rf-tower__facts {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    font-size: 0.95rem;
-}
-
-.rf-tower__first {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    text-align: right;
-    gap: 0.1rem;
-}
-
-.rf-tower__firstlabel {
-    font-size: 0.8rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #d4a24c;
-}
-
-@media (max-width: 700px) {
-    .rf-tower__floor {
-        grid-template-columns: 2.4rem 1fr;
-    }
-
-    .rf-tower__first {
-        grid-column: 2;
-        align-items: flex-start;
-        text-align: left;
-    }
 }
 
 .rf-tower__leaders {
@@ -6083,28 +6012,12 @@ li > .rf-table__quiet {
     overflow-wrap: anywhere;
 }
 
-.rf-tower__body {
-    min-width: 0;
-}
-
 .rf-tower__place {
     margin-left: 0.5rem;
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--rf-ink-muted);
     white-space: nowrap;
-}
-
-.rf-tower__worldfirst {
-    margin: 0.7rem 0 0;
-}
-
-.rf-tower__worldfirst .rf-tower__firstlabel {
-    margin-right: 0.4rem;
-}
-
-.rf-tower__town {
-    margin-bottom: 0.8rem;
 }
 
 /* the stream's own climb on its town page */
@@ -6150,33 +6063,703 @@ li > .rf-table__quiet {
     }
 }
 
-/* the town of a floor, and the parts no stream has reached yet */
-.rf-tower__people {
+/* the bar on top: the climb or the records, and the floors */
+.rf-tnav {
+    margin-bottom: var(--rf-space-5);
+}
+
+.rf-tnav__tabs {
+    justify-content: center;
+    margin-bottom: var(--rf-space-3);
+}
+
+.rf-tnav__tabs .rf-tab {
+    font-size: var(--rf-size-body);
+    text-decoration: none;
+}
+
+.rf-tnav__floors {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--rf-space-2);
+}
+
+.rf-tnav__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--rf-space-2);
+    padding: var(--rf-space-2) var(--rf-space-3);
+    background: var(--rf-surface-2);
+    border: 1px solid var(--rf-line-strong);
+    border-radius: var(--rf-radius);
+    color: var(--rf-ink);
+    font-size: var(--rf-size-body);
+    text-decoration: none;
+    transition: background var(--rf-transition), border-color var(--rf-transition);
+}
+
+.rf-tnav__link b {
+    color: var(--element);
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.rf-tnav__link:hover {
+    background: var(--rf-surface-3);
+    border-color: var(--element, var(--rf-gold));
+    color: var(--rf-ink);
+    text-decoration: none;
+}
+
+.rf-tnav__link:focus-visible {
+    outline: none;
+    box-shadow: var(--rf-focus);
+}
+
+.rf-tnav__link.is-active {
+    background: var(--rf-surface-raised);
+    border-color: var(--element, var(--rf-gold));
+    box-shadow: inset 0 -3px 0 var(--element, var(--rf-gold));
+    font-weight: 700;
+}
+
+.rf-tower__mystery {
+    padding: var(--rf-space-3) var(--rf-space-4);
+    border: 1px dashed var(--rf-line-strong);
+    border-radius: var(--rf-radius);
+    color: var(--rf-ink-muted);
+}
+
+.rf-tower__sub {
+    margin: var(--rf-space-6) 0 var(--rf-space-3);
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.rf-tower__subrow {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--rf-space-3);
+    margin-bottom: var(--rf-space-3);
+}
+
+.rf-tower__subrow .rf-tower__sub {
+    margin-bottom: 0;
+}
+
+.rf-tower__nextprev {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rf-space-3);
+    margin-top: var(--rf-space-6);
+}
+
+.rf-tower__nextprev .rf-btn {
+    text-decoration: none;
+}
+
+.rf-tower__nextfloor {
+    margin-left: auto;
+}
+
+.rf-tower__more {
+    margin-top: var(--rf-space-3);
+}
+
+/* how a climb works, in four steps: a row of four, two by two, or one column */
+.rf-tsteps {
     list-style: none;
-    margin: 0.6rem 0 0;
+    counter-reset: step;
+    margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-    gap: 0.5rem 1rem;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--rf-space-3);
 }
 
-.rf-tower__people li {
+.rf-tsteps > li {
+    counter-increment: step;
+}
+
+.rf-tsteps .rf-card__title {
+    margin: 0 0 var(--rf-space-1);
+    font-size: var(--rf-size-heading);
+}
+
+.rf-tsteps .rf-card__title::before {
+    content: counter(step) ". ";
+}
+
+.rf-tsteps p {
+    margin: 0;
+}
+
+@media (max-width: 1000px) {
+    .rf-tsteps {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .rf-tsteps {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* a card for each floor, with its town */
+.rf-tfloors {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+    gap: var(--rf-space-3);
+}
+
+.rf-tfloor {
+    padding: 0;
+    overflow: hidden;
+    color: var(--rf-ink);
+    border-top: 3px solid var(--element);
+}
+
+.rf-tfloor:hover {
+    color: var(--rf-ink);
+    border-color: var(--element);
+}
+
+.rf-tfloor__pic {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.rf-tfloor__body {
     display: flex;
     flex-direction: column;
+    gap: 0.15rem;
+    padding: var(--rf-space-3) var(--rf-space-4) var(--rf-space-4);
 }
 
-.rf-tower__hidden {
+.rf-tfloor__eyebrow {
+    color: var(--element);
+    font-size: var(--rf-size-small);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: var(--rf-tracking-label);
+}
+
+.rf-tfloor__name {
+    font-size: 1.2rem;
+}
+
+.rf-tfloor__element {
+    color: var(--element);
+    font-weight: 700;
+}
+
+.rf-tfloor__first {
+    margin-top: var(--rf-space-2);
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+}
+
+/* on a phone: the picture beside the text */
+@media (max-width: 560px) {
+    .rf-tfloor {
+        flex-direction: row;
+        border-top-width: 1px;
+        border-left: 3px solid var(--element);
+    }
+
+    .rf-tfloor__pic {
+        flex: 0 0 34%;
+        width: 34%;
+        aspect-ratio: auto;
+    }
+
+    .rf-tfloor__body {
+        min-width: 0;
+        padding: var(--rf-space-3);
+    }
+}
+
+/* the commands, in three groups */
+.rf-tcmds {
     display: grid;
-    grid-template-columns: 3.2rem 1fr;
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+    gap: var(--rf-space-3);
+    align-items: start;
+}
+
+.rf-tcmds dl {
+    margin: var(--rf-space-2) 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--rf-space-3);
+}
+
+.rf-tcmds dt,
+.rf-tcmds dd {
+    margin: 0;
+    font-weight: 400;
+}
+
+.rf-tcmds dd {
+    margin-top: 0.15rem;
+}
+
+/* a line that opens: the rules on the overview, a floor's parts, the bosses of the records */
+.rf-tfolds {
+    display: grid;
+    gap: var(--rf-space-2);
+    margin-bottom: var(--rf-space-4);
+}
+
+.rf-tfold {
+    background: var(--rf-surface-2);
+    border: 1px solid var(--rf-line);
+    border-radius: var(--rf-radius);
+}
+
+.rf-tfold[open] {
+    border-color: var(--rf-line-strong);
+}
+
+.rf-tfold > summary {
+    display: flex;
     align-items: center;
-    margin-top: 0.6rem;
+    gap: var(--rf-space-4);
+    padding: var(--rf-space-3) var(--rf-space-4);
+    cursor: pointer;
+    font-weight: 700;
+    list-style: none;
+    border-radius: var(--rf-radius);
+}
+
+.rf-tfold > summary::-webkit-details-marker {
+    display: none;
+}
+
+/* the arrow at the end of the line */
+.rf-tfold > summary::after {
+    content: "";
+    flex: 0 0 auto;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-left: auto;
+    border-right: 2px solid var(--rf-ink-muted);
+    border-bottom: 2px solid var(--rf-ink-muted);
+    transform: translateY(-25%) rotate(45deg);
+    transition: transform var(--rf-transition);
+}
+
+.rf-tfold[open] > summary::after {
+    transform: translateY(25%) rotate(225deg);
+}
+
+.rf-tfold > summary:hover {
+    background: var(--rf-surface-3);
+}
+
+.rf-tfold > summary:focus-visible {
+    outline: none;
+    box-shadow: var(--rf-focus);
+}
+
+.rf-tfold > p {
+    margin: 0;
+    padding: 0 var(--rf-space-4) var(--rf-space-4);
+    max-width: 52rem;
+}
+
+/* a floor's head: what it is, its numbers, and its town's picture */
+.rf-tfhead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    gap: var(--rf-space-5);
+    align-items: start;
+    padding: var(--rf-space-5);
+    background: var(--rf-surface-2);
+    border: 1px solid var(--rf-line);
+    border-top: 3px solid var(--element);
+    border-radius: var(--rf-radius);
+}
+
+.rf-tfhead__name {
+    margin: 0 0 var(--rf-space-2);
+    font-size: 1.9rem;
+}
+
+.rf-tfhead__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rf-space-3) var(--rf-space-5);
+    margin: var(--rf-space-4) 0;
+}
+
+.rf-tfhead__facts dt {
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+    font-weight: 400;
+}
+
+.rf-tfhead__facts dd {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.rf-tfhead__element {
+    color: var(--element);
+}
+
+.rf-tfhead__weak {
+    color: var(--rf-good);
+}
+
+.rf-tfhead__strong {
+    color: var(--rf-warn);
+}
+
+.rf-tfhead__first {
+    margin: 0;
+    color: var(--rf-ink-muted);
+}
+
+.rf-tfhead__first b {
+    color: var(--rf-gold);
+}
+
+.rf-tfhead__pic {
+    margin: 0;
+}
+
+.rf-tfhead__pic img {
+    display: block;
+    width: 100%;
+    border-radius: var(--rf-radius);
+}
+
+.rf-tfhead__pic figcaption {
+    margin-top: var(--rf-space-2);
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+    text-align: center;
+}
+
+@media (max-width: 860px) {
+    .rf-tfhead {
+        grid-template-columns: 1fr;
+        padding: var(--rf-space-4);
+    }
+
+    .rf-tfhead__pic {
+        order: -1;
+    }
+}
+
+/* its places: a picture where there is one, the name and the parts fought there */
+.rf-tplaces {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--rf-space-3);
+}
+
+.rf-tplace {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--rf-space-3);
+    background: var(--rf-surface-2);
+    border: 1px solid var(--rf-line);
+    border-radius: var(--rf-radius);
+    overflow: hidden;
+}
+
+.rf-tplace > a {
+    margin-bottom: var(--rf-space-2);
+}
+
+.rf-tplace img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.rf-tplace > b,
+.rf-tplace > span {
+    padding: 0 var(--rf-space-3);
+}
+
+.rf-tplace > b:first-child {
+    padding-top: var(--rf-space-3);
+}
+
+.rf-tplace > span {
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+}
+
+.rf-tplace--hidden {
     border-style: dashed;
     color: var(--rf-ink-muted);
 }
 
-.rf-tower__hidden p {
+/* its parts, a line each */
+.rf-tparts {
+    list-style: none;
     margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--rf-space-2);
+}
+
+.rf-tpart--boss {
+    border-color: var(--rf-line-gold);
+}
+
+.rf-tfold.rf-tpart > summary {
+    display: grid;
+    grid-template-columns: 2.2rem minmax(0, 1fr) 6rem 11rem 1rem;
+    font-weight: 400;
+}
+
+.rf-tpart__number {
+    color: var(--rf-gold);
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1;
+    text-align: center;
+}
+
+.rf-tpart__name,
+.rf-tpart__first,
+.rf-trec__best {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.rf-tpart__name > b {
+    font-size: 1.05rem;
+}
+
+.rf-tpart__name > span,
+.rf-tpart__first > span,
+.rf-trec__best > span {
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+}
+
+.rf-tpart__body {
+    padding: var(--rf-space-1) var(--rf-space-4) var(--rf-space-4) calc(var(--rf-space-4) * 2 + 2.2rem);
+}
+
+.rf-tpart__body > p:first-child {
+    margin-top: 0;
+}
+
+.rf-tpart__body > p:last-child {
+    margin: var(--rf-space-3) 0 0;
+}
+
+@media (max-width: 700px) {
+    .rf-tfold.rf-tpart > summary {
+        grid-template-columns: 1.8rem minmax(0, 1fr) 1rem;
+        gap: var(--rf-space-1) var(--rf-space-3);
+    }
+
+    .rf-tfold.rf-tpart > summary::after {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    .rf-tpart__level,
+    .rf-tpart__first,
+    .rf-trec__best {
+        grid-column: 2;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 var(--rf-space-2);
+        font-size: var(--rf-size-small);
+    }
+
+    .rf-tpart__body {
+        padding-left: var(--rf-space-4);
+    }
+}
+
+/* the people of its town */
+.rf-tpeople {
+    list-style: none;
+    margin: var(--rf-space-3) 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: var(--rf-space-3);
+}
+
+.rf-tpeople li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--rf-space-1);
+    padding: var(--rf-space-3) var(--rf-space-4);
+    background: var(--rf-surface-2);
+    border: 1px solid var(--rf-line);
+    border-radius: var(--rf-radius);
+}
+
+.rf-tpeople span {
+    color: var(--rf-ink-muted);
+}
+
+.rf-tpeople .rf-cmd {
+    margin-top: auto;
+}
+
+/* the boss records: the two best on a boss's line, its top tens inside */
+.rf-tfold.rf-trec > summary {
+    grid-template-columns: 2.2rem minmax(0, 1fr) 10rem 10rem 1rem;
+}
+
+.rf-trec__best > b {
+    color: var(--rf-gold);
+    font-size: 1.15rem;
+}
+
+.rf-trec__best > .rf-trec__who {
+    color: var(--rf-ink);
+    overflow-wrap: anywhere;
+}
+
+.rf-trec__boards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--rf-space-5);
+    padding-left: var(--rf-space-4);
+}
+
+.rf-trec__boards section {
+    min-width: 0;
+}
+
+.rf-trec__boards .rf-card__title {
+    margin: var(--rf-space-2) 0;
+    font-size: 1.05rem;
+}
+
+.rf-trec__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.rf-trec__list > li {
+    border-top: 1px solid var(--rf-line);
+}
+
+.rf-trec__row {
+    display: grid;
+    grid-template-columns: 1.6rem 4rem minmax(0, 1fr) auto;
+    gap: var(--rf-space-3);
+    align-items: baseline;
+    padding: var(--rf-space-2) 0;
+}
+
+.rf-trec__rank,
+.rf-trec__when {
+    color: var(--rf-ink-muted);
+}
+
+.rf-trec__rank {
+    text-align: right;
+}
+
+.rf-trec__number {
+    font-variant-numeric: tabular-nums;
+}
+
+.rf-trec__when {
+    font-size: var(--rf-size-small);
+    white-space: nowrap;
+}
+
+.rf-trec__main {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--rf-space-2);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.rf-trec__main > span {
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+}
+
+.rf-trec__kill > summary {
+    cursor: pointer;
+    list-style: none;
+}
+
+.rf-trec__kill > summary::-webkit-details-marker {
+    display: none;
+}
+
+.rf-trec__kill > summary:hover {
+    background: var(--rf-surface-3);
+}
+
+.rf-trec__kill > summary:focus-visible {
+    outline: none;
+    box-shadow: var(--rf-focus);
+}
+
+.rf-trec__kill .rf-trec__team {
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
+}
+
+.rf-trec__names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rf-space-1) var(--rf-space-3);
+    margin: 0;
+    padding: 0 0 var(--rf-space-3) calc(1.6rem + var(--rf-space-3));
+}
+
+.rf-trec__about {
+    margin-top: var(--rf-space-5);
+}
+
+@media (max-width: 860px) {
+    .rf-trec__boards {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .rf-tfold.rf-trec > summary {
+        grid-template-columns: 1.8rem minmax(0, 1fr) 1rem;
+    }
+
+    .rf-tnav__link:not(.rf-tnav__link--all) span {
+        display: none;
+    }
+
+    .rf-tnav__link b {
+        min-width: 1.2rem;
+        text-align: center;
+    }
 }
 
 /* The floor map (Components/TowerFloorMap.razor): the floor's town in the middle, its areas to both sides with their
@@ -7273,17 +7856,6 @@ li > .rf-table__quiet {
 }
 
 /* the tower records page (v0.9.8.2a): a boss's fastest kills and its hardest hitters side by side, stacked when narrow */
-.rf-tower__records {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(28rem, 1fr));
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-}
-
-.rf-tower__records .rf-card {
-    min-width: 0;
-}
-
 /* the thank-you page (/credits, 2026-12-03): the people who helped build Ravenfall, then the patrons by tier */
 .rf-thanks__people {
     list-style: none;
