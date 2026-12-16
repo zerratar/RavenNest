@@ -190,6 +190,8 @@ namespace RavenNest.BusinessLogic.Game
             foreach (var row in rows.Values)
                 if (!seen.Contains(row.MemberId)) row.Active = false;
 
+            RemoveTiersOfLongGone();
+
             thanks = null;
             return "members " + members + ", on an account " + matched + ", new " + added + ", tiers raised " + raised
                 + " (left alone: " + above + " above their pledge, " + former + " no longer patrons)";
@@ -217,6 +219,55 @@ namespace RavenNest.BusinessLogic.Game
             user.PatreonTier = tier;
             logger.LogInformation("Patreon: " + user.UserName + " went from tier " + had + " to " + tier + " (" + title + ").");
             return true;
+        }
+
+        /// <summary>
+        ///     Once (a server setting marks it), the owner's decision of 2026-12-16: former patrons who had neither played
+        ///     nor streamed for over a year lose the tier left on their account. Right after a sync, so whoever pledges
+        ///     again is safe, and pledging later brings the tier back. An account with no Patreon record is left alone (its
+        ///     tier was given by hand), and so is a tier above the top one. The boards still thank them all.
+        /// </summary>
+        private void RemoveTiersOfLongGone()
+        {
+            const string marker = "patreon:tiers-of-long-gone:2026-12-16";
+            const int most = 79; // as many as the owner saw on the list: more means something is wrong
+            var setting = gameData.GetOrCreateServerSettings(marker);
+            if (setting.Value == "done") return;
+            var cutoff = new DateTime(2025, 12, 16, 0, 0, 0, DateTimeKind.Utc);
+
+            DateTime? LastSeen(Guid userId)
+            {
+                DateTime? last = null;
+                void Saw(DateTime? t) { if (t != null && (last == null || t > last)) last = t; }
+                foreach (var c in gameData.GetCharactersByUserId(userId)) Saw(c.LastUsed);
+                foreach (var s in gameData.GetSessionsByUserId(userId)) { Saw(s.Started); Saw(s.Updated); }
+                return last;
+            }
+
+            var gone = gameData.GetPatreonSupporters()
+                .Where(x => x.UserId != null && !string.IsNullOrEmpty(x.MemberId))
+                .GroupBy(x => x.UserId.Value)
+                .Where(g => g.All(x => !x.Active))
+                .Select(g => gameData.GetUser(g.Key))
+                .Where(u => u != null && u.PatreonTier > 0 && u.PatreonTier <= (int)DataModels.Patreon.Phantom && LastSeen(u.Id) < cutoff)
+                .ToList();
+            if (gone.Count > most)
+            {
+                logger.LogError("Patreon: " + gone.Count + " former patrons are long gone, more than the " + most + " agreed on. No tier was removed.");
+                return;
+            }
+            foreach (var user in gone)
+            {
+                logger.LogInformation("Patreon: " + user.UserName + " is no longer a patron and long gone, tier " + user.PatreonTier + " removed.");
+                user.PatreonTier = null;
+                var link = gameData.GetPatreonUser(user.Id);
+                if (link == null) continue;
+                link.Tier = null;
+                link.PledgeTitle = null;
+                link.PledgeAmount = null;
+            }
+            setting.Value = "done";
+            logger.LogWarning("Patreon: removed the tier of " + gone.Count + " former patrons who are long gone.");
         }
 
         /// <summary>
