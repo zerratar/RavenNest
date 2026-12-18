@@ -355,6 +355,7 @@ namespace RavenNest.BusinessLogic.Game
                 EnsureWorn(character, state);
                 var outfit = state.GetOrAdd(skill);
                 outfit.Pet = petId;
+                outfit.AnyPet = petId == Guid.Empty; // "Whichever is out" is a choice that stays
                 if (state.Worn == skill) SendOutPet(character, outfit, result);
                 Tidy(state, outfit);
                 return Done(character, state, result, tellGame: true);
@@ -633,7 +634,7 @@ namespace RavenNest.BusinessLogic.Game
         // an outfit with nothing in it is no outfit: the skill keeps what is worn, as before it had one
         private static void Tidy(CharacterOutfits state, Outfit outfit)
         {
-            if (outfit.Slots.Count == 0 && outfit.Pet == Guid.Empty && string.IsNullOrEmpty(outfit.Word) && outfit.Skill != state.Worn)
+            if (outfit.Slots.Count == 0 && outfit.Pet == Guid.Empty && !outfit.AnyPet && string.IsNullOrEmpty(outfit.Word) && outfit.Skill != state.Worn)
             {
                 state.Remove(outfit.Skill);
             }

@@ -261,6 +261,34 @@ namespace RavenNest.UnitTests
         }
 
         [TestMethod]
+        public void WhicheverIsOut_StaysWhenAnotherPetIsOut_AndIsKeptInTheText()
+        {
+            var outfit = new Outfit { Skill = Skill.Mining, AnyPet = true };
+            var pieces = new List<OutfitPiece>();
+            var pet = Guid.NewGuid();
+            OutfitRules.Remember(outfit, pieces, pet);
+            OutfitRules.Pin(outfit, pieces, pet);
+            Assert.AreEqual(Guid.Empty, outfit.Pet, "the player picked whichever is out");
+            Assert.IsTrue(outfit.AnyPet);
+
+            var state = new CharacterOutfits();
+            state.Outfits.Add(outfit);
+            var read = CharacterOutfits.Parse(state.ToString()).Find(Skill.Mining);
+            Assert.IsNotNull(read);
+            Assert.IsTrue(read.AnyPet);
+            Assert.AreEqual(Guid.Empty, read.Pet);
+
+            var copy = new Outfit { Skill = Skill.Fishing, Pet = pet };
+            OutfitRules.CopyInto(read, copy);
+            Assert.IsTrue(copy.AnyPet);
+            Assert.AreEqual(Guid.Empty, copy.Pet);
+
+            var plain = new Outfit { Skill = Skill.Woodcutting };
+            OutfitRules.Remember(plain, pieces, pet);
+            Assert.AreEqual(pet, plain.Pet, "an outfit without the pick still takes the pet that is out");
+        }
+
+        [TestMethod]
         public void Pinning_PinsWhatIsWorn_AndUnpinningLetsItUpgradeAgain()
         {
             var pieces = Set("Rune", ItemMaterial.Rune, 100, worn: true);

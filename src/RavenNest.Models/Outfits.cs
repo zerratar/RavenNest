@@ -40,6 +40,13 @@ namespace RavenNest.Models
         /// <summary>The battle pet that goes out with the outfit; empty for none (the pet stays as it is).</summary>
         public Guid Pet { get; set; }
 
+        /// <summary>
+        /// The player picked "Whichever is out" for the battle pet (saved as "*"). Until 2026-12-18 that was only an
+        /// empty <see cref="Pet"/>, and leaving the outfit remembered the pet that was out, so swapping pets to level
+        /// them changed the outfit's pet (FormDrop on Discord). Such an outfit never takes a pet by itself.
+        /// </summary>
+        public bool AnyPet { get; set; }
+
         public List<OutfitSlot> Slots { get; } = new List<OutfitSlot>();
 
         public OutfitSlot Get(EquipmentSlot slot)
@@ -180,7 +187,7 @@ namespace RavenNest.Models
                 if (outfit == null || outfit.Skill == Skill.None) continue;
                 text.Append('|').Append(Number((int)outfit.Skill));
                 text.Append(';').Append(CleanWord(outfit.Word));
-                text.Append(';').Append(Id(outfit.Pet));
+                text.Append(';').Append(outfit.AnyPet ? "*" : Id(outfit.Pet));
                 text.Append(';');
                 var first = true;
                 for (var s = 0; s < outfit.Slots.Count; ++s)
@@ -228,7 +235,11 @@ namespace RavenNest.Models
                     if (skill == Skill.None || result.Find(skill) != null) continue;
                     var outfit = new Outfit { Skill = skill };
                     if (fields.Length > 1 && fields[1].Length > 0) outfit.Word = fields[1];
-                    if (fields.Length > 2) outfit.Pet = IdOf(fields[2]);
+                    if (fields.Length > 2)
+                    {
+                        if (fields[2] == "*") outfit.AnyPet = true;
+                        else outfit.Pet = IdOf(fields[2]);
+                    }
                     if (fields.Length > 3 && fields[3].Length > 0)
                     {
                         foreach (var entry in fields[3].Split(new[] { ',' }))
@@ -598,7 +609,7 @@ namespace RavenNest.Models
                 outfit.Set(slot, piece.Id, piece.ItemId, false);
                 changed = true;
             }
-            if (outfit.Pet != petOut)
+            if (!outfit.AnyPet && outfit.Pet != petOut)
             {
                 outfit.Pet = petOut;
                 changed = true;
@@ -619,7 +630,7 @@ namespace RavenNest.Models
                 if (worn < 0) outfit.Clear(slot);
                 else outfit.Set(slot, pieces[worn].Id, pieces[worn].ItemId, true);
             }
-            outfit.Pet = petOut;
+            if (!outfit.AnyPet) outfit.Pet = petOut;
         }
 
         /// <summary>Every slot back to "best": better gear replaces it again.</summary>
@@ -840,6 +851,7 @@ namespace RavenNest.Models
                 to.Set(slot.Slot, slot.Item, slot.ItemId, slot.Pinned);
             }
             to.Pet = from.Pet;
+            to.AnyPet = from.AnyPet;
         }
 
         /// <summary>

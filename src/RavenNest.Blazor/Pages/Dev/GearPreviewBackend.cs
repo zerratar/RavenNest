@@ -490,6 +490,7 @@ namespace RavenNest.Blazor.Pages.Dev
             if (skill == Skill.None) return Outfit(OutfitStatus.UnknownSkill, skill);
             if (petId != Guid.Empty && !pets.Any(x => x.Id == petId)) return Outfit(OutfitStatus.BadPet, skill);
             outfits.GetOrAdd(skill).Pet = petId;
+            outfits.GetOrAdd(skill).AnyPet = petId == Guid.Empty;
             if (outfits.Worn == skill && petId != Guid.Empty) petOut = petId;
             return Outfit(OutfitStatus.Ok, skill);
         }
