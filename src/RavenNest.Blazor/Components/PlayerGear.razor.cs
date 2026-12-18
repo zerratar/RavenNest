@@ -998,11 +998,14 @@ namespace RavenNest.Blazor.Components
             selected.Clear();
         }
 
+        // "Pick all" leaves out the pieces kept in a saved outfit, or sending everything to the stash also took the
+        // outfits apart (Admiral_Ner on Discord, 2026-12-17). Such a piece can still be picked by hand.
         private void SelectAll(List<Entry> shown)
         {
+            var kept = KeptInOutfits();
             foreach (var e in shown)
             {
-                if (e.CanMove) selected.Add(e.Stack.Id);
+                if (e.CanMove && !kept(e)) selected.Add(e.Stack.Id);
             }
         }
 

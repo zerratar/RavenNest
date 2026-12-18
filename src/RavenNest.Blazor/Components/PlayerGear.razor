@@ -757,7 +757,8 @@ else
                                         }
                                         @if (several)
                                         {
-                                            var movable = section.Entries.Where(x => x.CanMove).ToList();
+                                            var keptInOutfits = KeptInOutfits(); // a group's "Pick all" leaves out what saved outfits keep too
+                                            var movable = section.Entries.Where(x => x.CanMove && !keptInOutfits(x)).ToList();
                                             var picked = movable.Count(x => selected.Contains(x.Stack.Id));
                                             if (movable.Count > 0)
                                             {
@@ -812,7 +813,8 @@ else
                                 <span>@Plural(chosen.Sum(x => x.Stack.Amount), "item"), worth @Coins(chosen.Where(x => x.CanSell).Sum(x => x.SellValue)) at the vendor</span>
                             </div>
                             <div class="rf-gear-invfoot__acts">
-                                <button type="button" class="rf-btn rf-btn--small" @onclick="() => SelectAll(visible)">Pick all @visible.Count(x => x.CanMove)@(Grouped ? "" : " shown")</button>
+                                @{ var keptInOutfit = KeptInOutfits(); var outfitPieces = visible.Count(x => x.CanMove && keptInOutfit(x)); }
+                                <button type="button" class="rf-btn rf-btn--small" title="@(outfitPieces > 0 ? Plural(outfitPieces, "piece") + " kept in your outfits " + (outfitPieces == 1 ? "is" : "are") + " left out. Pick them by hand to move them too." : null)" @onclick="() => SelectAll(visible)">Pick all @visible.Count(x => x.CanMove && !keptInOutfit(x))@(Grouped ? "" : " shown")</button>
                                 <button type="button" class="rf-btn rf-btn--small" disabled="@(chosen.Count == 0)" @onclick="() => selected.Clear()">Pick none</button>
                                 <button type="button" class="rf-btn rf-btn--small" disabled="@(chosen.Count == 0)" @onclick="() => OpenSeveral(false)">
                                     <i class="fa-solid fa-box-archive" aria-hidden="true"></i> Send to stash

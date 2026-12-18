@@ -217,6 +217,29 @@ namespace RavenNest.Blazor.Components
             return KeptIn(WornOutfit, e.Slot) == e;
         }
 
+        /// <summary>
+        ///     Whether a bag piece is kept in any of the character's saved outfits: the very stack, or a plain piece of the
+        ///     kind when the outfit's own stack is no longer in the bag (it joined another stack when taken off).
+        /// </summary>
+        private Func<Entry, bool> KeptInOutfits()
+        {
+            if (outfits == null || outfits.Outfits.Count == 0) return e => false;
+            var stacks = new HashSet<Guid>(entries.Select(x => x.Stack.Id));
+            var ids = new HashSet<Guid>();
+            var kinds = new HashSet<Guid>();
+            foreach (var outfit in outfits.Outfits)
+            {
+                if (outfit == null) continue;
+                foreach (var slot in outfit.Slots)
+                {
+                    if (slot == null || slot.ItemId == Guid.Empty) continue;
+                    if (slot.Item != Guid.Empty && stacks.Contains(slot.Item)) ids.Add(slot.Item);
+                    else kinds.Add(slot.ItemId);
+                }
+            }
+            return e => e != null && !e.Stack.Equipped && (ids.Contains(e.Stack.Id) || kinds.Contains(e.Stack.ItemId));
+        }
+
         private string InOutfitTitle => SkillTab
             ? (ProposalView ? "Proposed for the " : "In the ") + GearRules.SkillName(OutfitSkill) + " outfit"
             : "In your " + GearRules.SkillName(WornOutfitSkill) + " outfit, not worn now";
