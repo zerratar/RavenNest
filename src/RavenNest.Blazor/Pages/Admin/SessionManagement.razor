@@ -141,6 +141,21 @@
                                                         disabled="@(logState != null && logState.IsProcessing)">
                                                     <i class="fa-regular fa-circle-down" aria-hidden="true"></i> player.log
                                                 </button>
+                                                @* the session before the last restart: the game's own (10 MB at most) and Unity's (all of it) *@
+                                                <button type="button"
+                                                        title="Request the game's log of the session before the last restart (ravenfall-prev.log)"
+                                                        class="rf-btn rf-btn--small"
+                                                        @onclick="(() => RequestPlayerLog(session, PrevGameLog))"
+                                                        disabled="@(logState != null && logState.IsProcessing)">
+                                                    <i class="fa-regular fa-circle-down" aria-hidden="true"></i> prev log
+                                                </button>
+                                                <button type="button"
+                                                        title="Request Unity's log of the session before the last restart (Player-prev.log)"
+                                                        class="rf-btn rf-btn--small"
+                                                        @onclick="(() => RequestPlayerLog(session, PrevUnityLog))"
+                                                        disabled="@(logState != null && logState.IsProcessing)">
+                                                    <i class="fa-regular fa-circle-down" aria-hidden="true"></i> Player-prev.log
+                                                </button>
                                                 @if (logState != null && !string.IsNullOrEmpty(logState.Status))
                                                 {
                                                     <span class="rf-meta @(logState.Failed ? "rf-session__failed" : "")">@logState.Status</span>
@@ -447,7 +462,11 @@
         });
     }
 
-    private void RequestPlayerLog(RavenNest.Models.GameSession session)
+    // files in the game's log folder (Application.persistentDataPath) that a log request can name (0.9.4.2a on)
+    private const string PrevGameLog = "ravenfall-prev.log";
+    private const string PrevUnityLog = "Player-prev.log";
+
+    private void RequestPlayerLog(RavenNest.Models.GameSession session, string file = null)
     {
         var key = GetKey(DownloadType.Log, session);
         if (downloadStates.TryGetValue(key, out var state))
@@ -466,7 +485,7 @@
             IsProcessing = true,
             DownloadReady = false,
             Failed = false,
-            Status = "Awaiting log file from Client...",
+            Status = "Awaiting " + (file ?? "log file") + " from Client...",
             StartTime = DateTime.UtcNow,
             RequestId = reqId
         };
@@ -476,8 +495,8 @@
             new PlayerLogRequest
             {
                 RequestId = reqId,
-                LogFile = "ravenfall.log",
-                Type = PlayerLogRequestType.Current
+                LogFile = file ?? "ravenfall.log",
+                Type = file == null ? PlayerLogRequestType.Current : PlayerLogRequestType.File
             });
 
         GameData.SendGameEventImmediately(evt);
@@ -485,11 +504,12 @@
         // Timeout unblocks after 10s if not finished
         _ = Task.Run(async () =>
         {
-            await Task.Delay(10000);
+            var wait = file == null ? 10 : 90;
+            await Task.Delay(wait * 1000);
             if (downloadStates.TryGetValue(key, out var s)
                 && s.IsProcessing
                 && !s.DownloadReady
-                && (DateTime.UtcNow - s.StartTime).TotalSeconds >= 10)
+                && (DateTime.UtcNow - s.StartTime).TotalSeconds >= wait)
             {
                 s.Status = "Timeout – try again.";
                 s.IsProcessing = false;

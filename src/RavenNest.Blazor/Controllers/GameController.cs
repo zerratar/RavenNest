@@ -65,7 +65,9 @@ namespace RavenNest.Controllers
             return new JsonResult(connectionTokens.Issue(session));
         }
 
+        // Unity's log of a long stream runs well past Kestrel's 30 MB default
         [HttpPost("upload-log/{requestId}")]
+        [RequestSizeLimit(300_000_000)]
         public async Task<IActionResult> UploadLogAsync(Guid requestId)
         {
             try
