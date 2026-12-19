@@ -117,6 +117,12 @@ namespace RavenNest.BusinessLogic.Kick
             }
         }
 
+        /// <summary>
+        ///     Kick was just connected (or signed in with): subscribe now, not at the next game start. A streamer whose
+        ///     game was already running when they connected Kick got no subscription, so their Kick chat stayed silent.
+        /// </summary>
+        public Task KickConnectedAsync(Guid userId) => SessionStartedAsync(userId);
+
         /// <summary>Makes sure Kick sends us the streamer's chat.</summary>
         public async Task EnsureSubscribedAsync(Guid userId)
         {

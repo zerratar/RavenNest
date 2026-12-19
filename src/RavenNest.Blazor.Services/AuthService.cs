@@ -204,6 +204,7 @@ namespace RavenNest.Blazor.Services
 
                         // the bot posts in a streamer's Kick chat with these, refreshing them as they run out
                         kickChat.SaveTokens(u.Id, kickAuth);
+                        _ = kickChat.KickConnectedAsync(u.Id);
 
                         sessionInfo.Patreon = ModelMapper.Map(gameData.GetPatreonUser(u.Id));
 
@@ -300,7 +301,11 @@ namespace RavenNest.Blazor.Services
                 var ku = kickAuth == null ? null : await GetKickUserDirectAsync(kickAuth.access_token);
                 if (ku == null) return KeepOnceAnswer("link:" + ticket, new AccountLinkOutcome { Message = "Kick did not tell us who you are. Try again." });
                 var r = accountLinks.Link(session.UserId, "kick", ku.Id.ToString(), ku.Name, kickAuth.access_token, kickAuth.refresh_token, ku.ProfilePicture);
-                if (r == AccountLinkResult.Linked || r == AccountLinkResult.AlreadyLinked) kickChat.SaveTokens(session.UserId, kickAuth);
+                if (r == AccountLinkResult.Linked || r == AccountLinkResult.AlreadyLinked)
+                {
+                    kickChat.SaveTokens(session.UserId, kickAuth);
+                    _ = kickChat.KickConnectedAsync(session.UserId);
+                }
                 return KeepOnceAnswer("link:" + ticket, await FinishLinkAsync(r, "Kick", ku.Name));
             }
             catch (Exception exc)
@@ -534,6 +539,7 @@ namespace RavenNest.Blazor.Services
                 var r = accountLinks.Link(userId, "kick", held.KickId, held.KickName, held.Auth?.access_token, held.Auth?.refresh_token, held.Picture);
                 if (r != AccountLinkResult.Linked && r != AccountLinkResult.AlreadyLinked) return;
                 kickChat.SaveTokens(userId, held.Auth);
+                _ = kickChat.KickConnectedAsync(userId);
                 await sessionInfoProvider.StoreAsync(browserSession);
                 sessionInfo.KickConnected = held.KickName;
                 logger.LogInformation("Kick login " + held.KickName + " connected by email match after signing in to " + held.AccountName + ".");
