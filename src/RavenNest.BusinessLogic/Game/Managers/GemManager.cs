@@ -20,9 +20,6 @@ namespace RavenNest.BusinessLogic.Game
     /// </summary>
     public class GemManager
     {
-        /// <summary>The most combines by one command (enchanting has no limit).</summary>
-        public const int MaxPerCommand = 100;
-
         /// <summary>Up to this many raw gems get a roll each; more are drawn as counts with the same odds.</summary>
         private const int RollEachUpTo = 10_000;
 
@@ -65,17 +62,7 @@ namespace RavenNest.BusinessLogic.Game
 
             // no cap: a streamer enchanted 250k gems 100 at a time and Twitch suspended them for the spam (2026-12-19).
             // The raw gems come off in one take per stack, never more than the stacks hold right now.
-            var todo = Math.Min(have, Math.Max(1L, amount));
-            long used = 0;
-            foreach (var stack in stacks)
-            {
-                if (used >= todo) break;
-                var live = inventory.Get(stack.Id);
-                if (live.IsNull() || live.Amount <= 0) continue;
-                var take = Math.Min(todo - used, live.Amount);
-                if (inventory.RemoveItem(live, take)) used += take;
-            }
-
+            var used = TakeUpTo(inventory, raw.Id, Math.Min(have, Math.Max(1L, amount)));
             if (used <= 0) return GemResult.Fail(GemResultStatus.Error);
             var counts = RollTiers(level, (int)used);
             for (var t = 0; t < counts.Length; ++t)
@@ -101,19 +88,18 @@ namespace RavenNest.BusinessLogic.Game
             var have = inventory.GetAllItems().Where(x => x.ItemId == gemId && !x.Equipped).Sum(x => x.Amount);
             // Gem Cutter (the Artisan skill tree) takes up to 30% off the fee
             var fee = RavenNest.Combat.TradeSkills.CombineFee(Gems.CombineFee[tier], SkillTreeManager.BuildOf(gameData, character.Id));
-            var possible = (int)Math.Min(have / 3, Math.Clamp(times, 1, MaxPerCommand));
+            // no cap, same as enchanting: as many as the gems and the coins allow, in one take and one charge
+            var possible = (int)Math.Min(have / 3, Math.Max(1, times));
             if (possible <= 0) return new GemResult { Status = GemResultStatus.NotEnoughGems, Kind = kind, Tier = tier };
             possible = (int)Math.Min(possible, (long)(resources.Coins / fee));
             if (possible <= 0) return new GemResult { Status = GemResultStatus.NotEnoughCoins, Kind = kind, Tier = tier, Coins = fee };
 
-            var made = 0;
-            for (var i = 0; i < possible; ++i)
-            {
-                if (!TakeGems(inventory, gemId, 3)) break;
-                resources.Coins -= fee;
-                made++;
-            }
+            // the stacks can change meanwhile: combine what was really taken, a leftover one or two go back
+            var taken = TakeUpTo(inventory, gemId, possible * 3L);
+            var made = (int)(taken / 3);
+            if (taken % 3 > 0) AddGem(inventory, (GemKind)kind, (GemTier)tier, (int)(taken % 3));
             if (made == 0) return GemResult.Fail(GemResultStatus.Error);
+            resources.Coins -= fee * made;
             AddGem(inventory, (GemKind)kind, (GemTier)(tier + 1), made);
             return new GemResult { Status = GemResultStatus.Ok, Kind = kind, Tier = tier + 1, Counts = new[] { made }, Coins = fee * made };
         }
@@ -324,6 +310,23 @@ namespace RavenNest.BusinessLogic.Game
             single.Equipped = false;
             single.Sockets = sockets;
             return single;
+        }
+
+        // Takes up to max of an item off the unequipped stacks, one take per stack, each at most what that stack holds
+        // right now; returns how many were really taken.
+        private static long TakeUpTo(PlayerInventory inventory, Guid itemId, long max)
+        {
+            var stacks = inventory.GetAllItems().Where(x => x.ItemId == itemId && !x.Equipped && x.Amount > 0).ToList();
+            long taken = 0;
+            foreach (var stack in stacks)
+            {
+                if (taken >= max) break;
+                var live = inventory.Get(stack.Id);
+                if (live.IsNull() || live.Amount <= 0) continue;
+                var take = Math.Min(max - taken, live.Amount);
+                if (inventory.RemoveItem(live, take)) taken += take;
+            }
+            return taken;
         }
 
         // How many of each tier enchanting this many raw gems gives: a roll per gem for a normal amount, and for a huge
