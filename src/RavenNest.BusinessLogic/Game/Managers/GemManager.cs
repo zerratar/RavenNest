@@ -20,8 +20,11 @@ namespace RavenNest.BusinessLogic.Game
     /// </summary>
     public class GemManager
     {
-        /// <summary>The most gems made or combined by one command.</summary>
+        /// <summary>The most combines by one command (enchanting has no limit).</summary>
         public const int MaxPerCommand = 100;
+
+        /// <summary>Up to this many raw gems get a roll each; more are drawn as counts with the same odds.</summary>
+        private const int RollEachUpTo = 10_000;
 
         private readonly GameData gameData;
         private readonly PlayerInventoryProvider inventories;
@@ -39,7 +42,7 @@ namespace RavenNest.BusinessLogic.Game
             this.logger = logger;
         }
 
-        /// <summary>Enchants up to <paramref name="amount"/> raw gems of a kind with the clan's Enchanting; the tier is rolled per gem.</summary>
+        /// <summary>Enchants up to <paramref name="amount"/> raw gems of a kind (as many as owned, no cap) with the clan's Enchanting; the tier is rolled per gem.</summary>
         public GemResult Enchant(SessionToken token, Guid characterId, int kind, int amount)
         {
             if (!Valid(kind)) return GemResult.Fail(GemResultStatus.NoRawGem);
@@ -60,21 +63,21 @@ namespace RavenNest.BusinessLogic.Game
             var have = stacks.Sum(x => x.Amount);
             if (have <= 0) return new GemResult { Status = GemResultStatus.NoRawGem, Kind = kind };
 
-            var todo = (int)Math.Min(have, Math.Clamp(amount, 1, MaxPerCommand));
-            var counts = new int[Gems.TierCount];
-            var used = 0;
+            // no cap: a streamer enchanted 250k gems 100 at a time and Twitch suspended them for the spam (2026-12-19).
+            // The raw gems come off in one take per stack, never more than the stacks hold right now.
+            var todo = Math.Min(have, Math.Max(1L, amount));
+            long used = 0;
             foreach (var stack in stacks)
             {
-                while (used < todo && TakeOne(inventory, stack.Id))
-                {
-                    var tier = Gems.RollTier(level, random.NextDouble());
-                    counts[(int)tier]++;
-                    used++;
-                }
                 if (used >= todo) break;
+                var live = inventory.Get(stack.Id);
+                if (live.IsNull() || live.Amount <= 0) continue;
+                var take = Math.Min(todo - used, live.Amount);
+                if (inventory.RemoveItem(live, take)) used += take;
             }
 
-            if (used == 0) return GemResult.Fail(GemResultStatus.Error);
+            if (used <= 0) return GemResult.Fail(GemResultStatus.Error);
+            var counts = RollTiers(level, (int)used);
             for (var t = 0; t < counts.Length; ++t)
             {
                 if (counts[t] > 0) AddGem(inventory, gemKind, (GemTier)t, counts[t]);
@@ -323,11 +326,68 @@ namespace RavenNest.BusinessLogic.Game
             return single;
         }
 
-        private static bool TakeOne(PlayerInventory inventory, Guid stackId)
+        // How many of each tier enchanting this many raw gems gives: a roll per gem for a normal amount, and for a huge
+        // one the same odds drawn tier by tier (best first, like Gems.RollTier), so 250k gems cost no more than 10k.
+        private int[] RollTiers(int level, int count)
         {
-            var stack = inventory.Get(stackId);
-            if (stack.IsNull() || stack.Amount <= 0) return false;
-            return inventory.RemoveItem(stack, 1);
+            var counts = new int[Gems.TierCount];
+            if (count <= RollEachUpTo)
+            {
+                for (var i = 0; i < count; ++i) counts[(int)Gems.RollTier(level, random.NextDouble())]++;
+                return counts;
+            }
+
+            var odds = Gems.EnchantOdds(level);
+            var left = count;
+            var rest = 1.0;
+            for (var t = Gems.TierCount - 1; t > 0 && left > 0; --t)
+            {
+                var p = rest > 0 ? Math.Clamp(odds[t] / rest, 0.0, 1.0) : 0.0;
+                var n = Binomial(left, p);
+                counts[t] = n;
+                left -= n;
+                rest -= odds[t];
+            }
+            counts[0] += left;
+            return counts;
+        }
+
+        // How many of n tries with chance p succeed: counted for small n, Poisson for a rare (or near certain) outcome,
+        // the normal curve otherwise.
+        private int Binomial(int n, double p)
+        {
+            if (n <= 0 || p <= 0) return 0;
+            if (p >= 1) return n;
+            if (n <= 1000)
+            {
+                var hits = 0;
+                for (var i = 0; i < n; ++i) if (random.NextDouble() < p) hits++;
+                return hits;
+            }
+
+            var mean = n * p;
+            if (mean < 30) return Math.Min(n, Poisson(mean));
+            var missMean = n * (1 - p);
+            if (missMean < 30) return Math.Max(0, n - Poisson(missMean));
+
+            var u1 = 1.0 - random.NextDouble();
+            var u2 = random.NextDouble();
+            var normal = Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Cos(2.0 * Math.PI * u2);
+            var x = Math.Round(mean + Math.Sqrt(mean * (1 - p)) * normal);
+            return (int)Math.Clamp(x, 0, n);
+        }
+
+        private int Poisson(double mean)
+        {
+            var limit = Math.Exp(-mean);
+            var k = 0;
+            var product = random.NextDouble();
+            while (product > limit)
+            {
+                k++;
+                product *= random.NextDouble();
+            }
+            return k;
         }
 
         private static bool TakeGems(PlayerInventory inventory, Guid gemId, int amount)
