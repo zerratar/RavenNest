@@ -218,8 +218,15 @@ namespace RavenNest.Kick
 
         public class KickUser
         {
-            [JsonProperty("id")]
+            // Kick's /public/v1/users sends the id as "user_id". This read "id", so every Kick login came out as 0 and
+            // all of them matched the one account that had a Kick login stored with id 0. Never use a 0 id.
+            [JsonProperty("user_id")]
             public long Id { get; set; }
+
+            [JsonProperty("id")]
+            private long LegacyId { set { if (value > 0 && Id <= 0) Id = value; } }
+
+            public bool HasId => Id > 0;
 
             [JsonProperty("name")]
             public string Name { get; set; }

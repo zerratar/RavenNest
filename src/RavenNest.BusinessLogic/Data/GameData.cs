@@ -1638,6 +1638,18 @@ namespace RavenNest.BusinessLogic.Data
         {
             logger.LogInformation($"Migrating old Twitch data to User Access.");
 
+            // Kick logins stored with id 0 (Kick sends "user_id" and we read "id", 2026-12-19): every Kick login matched
+            // them. Removed; the owner connects Kick again and gets the real id.
+            var zeroKick = userAccess.Entities.Where(a =>
+                    string.Equals(a.Platform, "kick", StringComparison.OrdinalIgnoreCase) &&
+                    (string.IsNullOrWhiteSpace(a.PlatformId) || a.PlatformId.Trim() == "0"))
+                .ToList();
+            foreach (var a in zeroKick)
+            {
+                logger.LogError("Removing " + a.Platform + " login " + a.PlatformUsername + " with id '" + a.PlatformId + "' from user " + a.UserId + ".");
+                userAccess.Remove(a);
+            }
+
             // Accounts made from Kick (or Discord) had their platform id written to the old User.UserId field too, and this
             // turned it into a Twitch login with the Kick id. Those fake Twitch logins are removed: they showed as a
             // connected Twitch account and would stop a real one being connected.
@@ -4518,7 +4530,7 @@ namespace RavenNest.BusinessLogic.Data
         public User GetUser(string platformId, string platform)
         {
             platformId = platformId?.ToLower()?.Trim();
-            if (string.IsNullOrEmpty(platformId)) return null;
+            if (string.IsNullOrEmpty(platformId) || platformId == "0") return null;
 
             var access = userAccess.Entities.FirstOrDefault(x =>
                 x.Platform.Equals(platform, StringComparison.OrdinalIgnoreCase) &&

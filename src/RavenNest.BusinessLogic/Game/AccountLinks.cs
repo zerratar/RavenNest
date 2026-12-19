@@ -142,7 +142,7 @@ namespace RavenNest.BusinessLogic.Game
             string accessToken, string refreshToken, string profilePicture = null)
         {
             platform = platform?.ToLowerInvariant();
-            if (!IsKnownPlatform(platform) || string.IsNullOrWhiteSpace(platformId)) return AccountLinkResult.Invalid;
+            if (!IsKnownPlatform(platform) || string.IsNullOrWhiteSpace(platformId) || platformId.Trim() == "0") return AccountLinkResult.Invalid;
             var user = gameData.GetUser(userId);
             if (user == null) return AccountLinkResult.Invalid;
 

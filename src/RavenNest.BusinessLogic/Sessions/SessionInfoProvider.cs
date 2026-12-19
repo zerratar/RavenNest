@@ -459,12 +459,14 @@ namespace RavenNest
 
             try
             {
-                return JSON.Parse<KickRequests.KickUserData>(str).Data?.FirstOrDefault();
+                // never a Kick user without its id: a 0 id matched whichever account had a Kick login stored as 0
+                var u = Newtonsoft.Json.JsonConvert.DeserializeObject<KickRequests.KickUserData>(str)?.Data?.FirstOrDefault();
+                return u != null && u.HasId ? u : null;
             }
             catch (Exception exc)
             {
-                logger.LogError("GET KICK USER (" + sessionId + "): " + str + " --- PARSE ERROR (EXCEPTION): " + exc);
-                return JSON.Parse<KickRequests.KickUser>(str);
+                logger.LogError("GET KICK USER (" + sessionId + "): PARSE ERROR: " + exc.Message);
+                return null;
             }
         }
 

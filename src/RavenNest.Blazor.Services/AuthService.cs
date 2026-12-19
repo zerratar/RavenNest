@@ -237,7 +237,12 @@ namespace RavenNest.Blazor.Services
         {
             var json = await new KickRequests(accessToken, settings.KickClientId, settings.KickClientSecret).GetUserAsync();
             if (string.IsNullOrEmpty(json)) return null;
-            try { return JsonConvert.DeserializeObject<KickRequests.KickUserData>(json)?.Data?.FirstOrDefault(); }
+            try
+            {
+                var u = JsonConvert.DeserializeObject<KickRequests.KickUserData>(json)?.Data?.FirstOrDefault();
+                if (u != null && !u.HasId) { logger.LogError("Kick user without an id, refused."); return null; }
+                return u;
+            }
             catch { return null; }
         }
 
