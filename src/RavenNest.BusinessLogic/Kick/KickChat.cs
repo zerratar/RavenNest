@@ -19,7 +19,7 @@ namespace RavenNest.BusinessLogic.Kick
 {
     /// <summary>
     ///     Kick chat for the hosted bot. Kick has no chat connection a bot can open (only webhooks), so Kick posts every chat
-    ///     message of a subscribed channel to us (<c>/api/kick/webhook</c>), we check Kick's signature and hand the message
+    ///     message of a subscribed channel to us (<c>/api/kick</c>), we check Kick's signature and hand the message
     ///     to ROBot, which runs the command and answers in Kick chat itself with the streamer's token. We keep that token
     ///     fresh and pass it along with each message. See docs/kick-and-linked-accounts-design.md (game repo), section 5.
     /// </summary>

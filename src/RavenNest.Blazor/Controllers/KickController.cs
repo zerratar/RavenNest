@@ -7,7 +7,7 @@ using RavenNest.BusinessLogic.Kick;
 namespace RavenNest.Blazor.Controllers
 {
     /// <summary>
-    ///     Kick's webhooks (the URL set in the Kick app's developer settings): chat messages of the streamers who use
+    ///     Kick's webhooks (the URL set in the Kick app's developer settings: https://www.ravenfall.stream/api/kick): chat messages of the streamers who use
     ///     Kick chat. Checked and handed to the bot by <see cref="KickChat"/>.
     /// </summary>
     [Route("api/kick")]
@@ -21,6 +21,8 @@ namespace RavenNest.Blazor.Controllers
             this.kickChat = kickChat;
         }
 
+        // the Kick app is set to /api/kick; /api/kick/webhook works too
+        [HttpPost("")]
         [HttpPost("webhook")]
         public async Task<IActionResult> Webhook()
         {

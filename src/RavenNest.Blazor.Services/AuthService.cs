@@ -554,7 +554,7 @@ namespace RavenNest.Blazor.Services
 
             // (Store codeVerifier securely in the session or state to use later for token exchange)
             // chat:write lets the bot answer in the streamer's own Kick chat (Kick chat for the stream, Connected accounts)
-            var scope = "user:read+channel:read+chat:write+events:subscribe";
+            var scope = "user:read+chat:write+events:subscribe"; // the scopes ticked in the Kick app (no channel:read there)
             List<StateParameters> StateParametersList = new();
             if (!string.IsNullOrEmpty(redirectToAfterLogin))
             {
