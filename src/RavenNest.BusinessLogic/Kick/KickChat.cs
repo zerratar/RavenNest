@@ -261,12 +261,20 @@ namespace RavenNest.BusinessLogic.Kick
         /// </summary>
         public async Task<bool> HandleWebhookAsync(string messageId, string timestamp, string signature, string eventType, string body)
         {
-            if (string.IsNullOrEmpty(messageId) || string.IsNullOrEmpty(signature) || body == null) return false;
-            if (!await VerifyAsync(messageId, timestamp, body, signature)) return false;
+            if (string.IsNullOrEmpty(messageId) || string.IsNullOrEmpty(signature) || body == null)
+            {
+                logger.LogWarning("Kick webhook: missing id, signature or body (type " + eventType + ").");
+                return false;
+            }
+            if (!await VerifyAsync(messageId, timestamp, body, signature))
+            {
+                logger.LogWarning("Kick webhook: bad signature (type " + eventType + ", id " + messageId + ").");
+                return false;
+            }
 
             Sweep();
-            if (!seen.TryAdd(messageId, DateTime.UtcNow)) return true;
-            if (eventType != "chat.message.sent") return true;
+            if (!seen.TryAdd(messageId, DateTime.UtcNow)) { logger.LogInformation("Kick webhook: repeat " + messageId + "."); return true; }
+            if (eventType != "chat.message.sent") { logger.LogInformation("Kick webhook: " + eventType + " ignored."); return true; }
 
             try
             {
@@ -274,15 +282,17 @@ namespace RavenNest.BusinessLogic.Kick
                 var broadcasterId = (string)m["broadcaster"]?["user_id"];
                 var sender = m["sender"];
                 var content = (string)m["content"];
-                if (string.IsNullOrEmpty(broadcasterId) || sender == null || string.IsNullOrWhiteSpace(content)) return true;
+                if (string.IsNullOrEmpty(broadcasterId) || sender == null || string.IsNullOrWhiteSpace(content)) { logger.LogInformation("Kick webhook: chat message without broadcaster, sender or text."); return true; }
 
+                // each drop says why, so a silent Kick chat can be read from the log (no message text, no tokens)
                 var streamer = gameData.GetUserByKickId(broadcasterId);
-                if (streamer == null || !IsChatOn(streamer.Id)) return true;
+                if (streamer == null) { logger.LogInformation("Kick chat: broadcaster " + broadcasterId + " has no account, dropped."); return true; }
+                if (!IsChatOn(streamer.Id)) { logger.LogInformation("Kick chat: " + streamer.UserName + " has Kick chat off, dropped."); return true; }
                 // only while the streamer's game runs; the bot has nothing to do with it otherwise
-                if (!gameData.HasActiveSession(streamer.Id)) return true;
+                if (!gameData.HasActiveSession(streamer.Id)) { logger.LogInformation("Kick chat: " + streamer.UserName + " has no game running, dropped."); return true; }
 
                 var token = await GetUserTokenAsync(streamer.Id);
-                if (token == null) return true;
+                if (token == null) { logger.LogWarning("Kick chat: no usable token for " + streamer.UserName + ", dropped."); return true; }
 
                 var senderId = (string)sender["user_id"];
                 var badges = (sender["identity"]?["badges"] as JArray)?.Select(b => ((string)b["type"] ?? "").ToLowerInvariant()).ToList() ?? new List<string>();
@@ -304,6 +314,7 @@ namespace RavenNest.BusinessLogic.Kick
                     (string)sender["identity"]?["username_color"] ?? "",
                     flags.ToString(),
                     content.Length > 1000 ? content.Substring(0, 1000) : content);
+                logger.LogInformation("Kick chat: " + streamer.UserName + " <- " + username + (content.StartsWith("!") ? " (command)" : "") + ", passed to the bot.");
             }
             catch (Exception exc)
             {
