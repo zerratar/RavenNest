@@ -21,6 +21,12 @@ public class PlayerInventoryProvider
         this.logger = logger;
         this.gameData = gameData;
     }
+    /// <summary>
+    ///     Drops the kept inventory of a character, so the next Get builds it again from the data. For changes made
+    ///     straight on the data (a deleted character's things sent to the stash, a restored character).
+    /// </summary>
+    public void Forget(Guid characterId) => inventories.TryRemove(characterId, out _);
+
     public PlayerInventory Get(Guid characterId)
     {
         return inventories.GetOrAdd(characterId,

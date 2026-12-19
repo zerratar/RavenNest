@@ -562,6 +562,8 @@ namespace RavenNest.Blazor
             services.AddHostedService<RavenNest.BusinessLogic.Game.PlatformNameWatcher>();
             services.AddHostedService<RavenNest.BusinessLogic.Game.MarketplaceExpiryWatcher>();
             services.AddHostedService<RavenNest.BusinessLogic.Game.StreamerShop.StreamerShopExpiryWatcher>();
+            // deleted characters are removed for good after their 7 days
+            services.AddHostedService<RavenNest.BusinessLogic.Game.DeletedCharacterWatcher>();
             services.AddHostedService<RavenNest.BusinessLogic.Game.GameReleaseWatcher>();
             // the thank-you boards: the Patreon supporters, synced once a day (only production refreshes the token)
             services.AddHostedService<RavenNest.BusinessLogic.Game.PatreonSupporterWatcher>();

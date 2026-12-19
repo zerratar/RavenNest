@@ -613,6 +613,70 @@
     overflow-x: auto;
 }
 
+/* ---- Deleting and restoring characters ----------------------------------
+   The delete panel sits last under the character, folded to one row until
+   asked for. Deleted characters that can still come back lead the page in a
+   warning banner, one row each with its Restore button. */
+
+.rf-chardelete {
+    margin-top: var(--rf-space-6);
+}
+
+.rf-chardelete__facts {
+    margin: 0 0 var(--rf-space-4) 0;
+    padding-left: 1.2em;
+    color: var(--rf-ink-muted);
+}
+
+.rf-chardelete__facts li + li {
+    margin-top: var(--rf-space-2);
+}
+
+.rf-chardelete__bad {
+    color: var(--rf-bad);
+}
+
+.rf-chardelete .rf-field {
+    max-width: 24rem;
+}
+
+.rf-chardeleted__list {
+    list-style: none;
+    margin: var(--rf-space-3) 0 0 0;
+    padding: 0;
+}
+
+.rf-chardeleted__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--rf-space-2) var(--rf-space-4);
+    padding: var(--rf-space-2) 0;
+}
+
+.rf-chardeleted__row + .rf-chardeleted__row {
+    border-top: 1px solid var(--rf-line);
+}
+
+.rf-chardeleted__name {
+    font-weight: 700;
+    color: var(--rf-ink);
+}
+
+.rf-chardeleted__level,
+.rf-chardeleted__when {
+    color: var(--rf-ink-muted);
+}
+
+.rf-chardeleted__row .rf-btn {
+    margin-left: auto;
+}
+
+.rf-banner .rf-chardeleted__msg {
+    margin-top: var(--rf-space-3);
+    color: var(--rf-ink);
+}
+
 /* ---- Character picker --------------------------------------------------
    Replaces a strip of tab buttons. A character is something you own and
    recognise, so it gets a card with its name and combat level rather than a

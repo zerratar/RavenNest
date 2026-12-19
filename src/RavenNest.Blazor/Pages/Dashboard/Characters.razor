@@ -17,7 +17,38 @@
     </p>
 </header>
 
-@if (players == null || selectedPlayer == null)
+@if (deletedCharacters.Count > 0)
+{
+    @* Deleted characters lead while they can still come back, so a mistake is put right in one click. *@
+    <section class="rf-banner rf-banner--warn rf-chardeleted">
+        <h2 class="rf-banner__title">Deleted characters</h2>
+        <p>They come back with their skills and levels. What they carried stays in your stash.</p>
+        <ul class="rf-chardeleted__list">
+            @foreach (var d in deletedCharacters)
+            {
+                <li class="rf-chardeleted__row">
+                    <span class="rf-chardeleted__name">@d.Name</span>
+                    <span class="rf-chardeleted__level">Combat @d.CombatLevel</span>
+                    <span class="rf-chardeleted__when">Gone for good @FormatWhen(d.RemovedAt)</span>
+                    <button type="button" class="rf-btn rf-btn--small rf-btn--primary" @onclick="() => Restore(d)">Restore</button>
+                </li>
+            }
+        </ul>
+        @if (restoreMessage != null)
+        {
+            <p class="rf-chardeleted__msg">@restoreMessage</p>
+        }
+    </section>
+}
+
+@if (players != null && players.Count == 0)
+{
+    <section class="rf-panel">
+        <h2 class="rf-panel__title">No characters</h2>
+        <p class="rf-meta">Type <code class="rf-cmd">!join</code> in a stream playing Ravenfall to make one.</p>
+    </section>
+}
+else if (players == null || selectedPlayer == null)
 {
     <LoadIndicator></LoadIndicator>
 }
@@ -46,6 +77,61 @@ else
     {
         @* No wrapping panel: the tab bodies are several sections each and bring their own. *@
         <PlayerView SelectedPlayer="selectedPlayer" CanManage="true" ShowPlayerName="false" Tab="@Tab"></PlayerView>
+
+        @*
+            Last on the page and folded until asked for: deleting is rare and should never be one stray
+            click away. Players asked for it many times for characters made by mistake.
+        *@
+        <section class="rf-panel rf-chardelete">
+            @if (deletePreview == null || deletePreviewFor != selectedPlayer.Id)
+            {
+                <div class="rf-panel__head">
+                    <h2 class="rf-panel__title">Delete @selectedPlayer.Name</h2>
+                    <button type="button" class="rf-btn rf-btn--small rf-btn--danger" @onclick="StartDelete">Delete character</button>
+                </div>
+            }
+            else
+            {
+                <h2 class="rf-panel__title">Delete @selectedPlayer.Name?</h2>
+                <ul class="rf-chardelete__facts">
+                    @if (deletePreview.InGame)
+                    {
+                        <li>It leaves @(deletePreview.InStream != null ? deletePreview.InStream + "'s stream" : "the stream it plays in") at once.</li>
+                    }
+                    <li>
+                        Everything it carries goes to your stash, worn gear too (@(deletePreview.ItemStacks == 1 ? "1 stack" : deletePreview.ItemStacks + " stacks")).
+                        @if (deletePreview.MarketListings > 0)
+                        {
+                            <span>Its @(deletePreview.MarketListings == 1 ? "marketplace listing comes" : deletePreview.MarketListings + " marketplace listings come") off the market and go there too.</span>
+                        }
+                    </li>
+                    @if (deletePreview.Legendaries.Count > 0)
+                    {
+                        <li class="rf-chardelete__bad">
+                            Legendaries never leave the character that found them: @string.Join(", ", deletePreview.Legendaries)
+                            @(deletePreview.Legendaries.Count == 1 ? "is" : "are") lost with it once the 7 days are over.
+                        </li>
+                    }
+                    @if (deletePreview.InClan)
+                    {
+                        <li>It leaves its clan.</li>
+                    }
+                    <li>You can restore it here for 7 days. After that it is gone for good.</li>
+                </ul>
+                <label class="rf-field">
+                    <span class="rf-label">Type @selectedPlayer.Name to confirm</span>
+                    <input type="text" class="rf-input" autocomplete="off" @bind-value="typedName" @bind-value:event="oninput" />
+                </label>
+                @if (deleteMessage != null)
+                {
+                    <p class="rf-chardelete__bad">@deleteMessage</p>
+                }
+                <div class="rf-actions">
+                    <button type="button" class="rf-btn rf-btn--small rf-btn--danger" disabled="@(!NameTyped)" @onclick="ConfirmDelete">Delete @selectedPlayer.Name</button>
+                    <button type="button" class="rf-btn rf-btn--small" @onclick="CancelDelete">Cancel</button>
+                </div>
+            }
+        </section>
     }
 }
 
@@ -66,6 +152,14 @@ else
     private WebsitePlayer selectedPlayer;
     private IReadOnlyList<WebsitePlayer> players;
     private SessionInfo session;
+    private IReadOnlyList<RavenNest.Blazor.Services.PlayerService.DeletedCharacterInfo> deletedCharacters = Array.Empty<RavenNest.Blazor.Services.PlayerService.DeletedCharacterInfo>();
+    private RavenNest.BusinessLogic.Game.PlayerManager.CharacterDeletePreview deletePreview;
+    private Guid deletePreviewFor;
+    private string typedName;
+    private string deleteMessage;
+    private string restoreMessage;
+
+    private bool NameTyped => selectedPlayer != null && string.Equals((typedName ?? "").Trim(), selectedPlayer.Name, StringComparison.OrdinalIgnoreCase);
 
     protected override void OnInitialized()
     {
@@ -80,6 +174,7 @@ else
             return;
 
         players = await PlayerService.GetMyPlayersAsync();
+        deletedCharacters = PlayerService.GetMyDeletedCharacters();
 
         if (CharacterId != null && Guid.TryParse(CharacterId, out var guid))
         {
@@ -101,6 +196,77 @@ else
         {
             NavigationManager.NavigateTo("/login/redirect/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
         }
+    }
+
+    private void StartDelete()
+    {
+        typedName = "";
+        deleteMessage = null;
+        deletePreview = PlayerService.PreviewDeleteMyCharacter(selectedPlayer.Id);
+        deletePreviewFor = selectedPlayer.Id;
+    }
+
+    private void CancelDelete()
+    {
+        deletePreview = null;
+        typedName = "";
+        deleteMessage = null;
+    }
+
+    private async Task ConfirmDelete()
+    {
+        var result = PlayerService.DeleteMyCharacter(selectedPlayer.Id, typedName);
+        if (result != RavenNest.BusinessLogic.Game.CharacterDeleteResult.Done)
+        {
+            deleteMessage = result == RavenNest.BusinessLogic.Game.CharacterDeleteResult.NameMismatch
+                ? "That is not the character's name."
+                : "It could not be deleted. Reload the page and try again.";
+            return;
+        }
+        deletePreview = null;
+        typedName = "";
+        restoreMessage = null;
+        await ReloadAsync(null);
+    }
+
+    private async Task Restore(RavenNest.Blazor.Services.PlayerService.DeletedCharacterInfo d)
+    {
+        var result = PlayerService.RestoreMyCharacter(d.Id);
+        switch (result)
+        {
+            case RavenNest.BusinessLogic.Game.CharacterDeleteResult.Done:
+                restoreMessage = null;
+                await ReloadAsync(d.Id);
+                return;
+            case RavenNest.BusinessLogic.Game.CharacterDeleteResult.NoFreeSlot:
+                restoreMessage = "You already have " + RavenNest.BusinessLogic.Game.PlayerManager.MaxCharacterCount + " characters. Delete one first to make room for " + d.Name + ".";
+                break;
+            case RavenNest.BusinessLogic.Game.CharacterDeleteResult.HoldOver:
+                restoreMessage = "Its 7 days are over, it can no longer come back.";
+                break;
+            default:
+                restoreMessage = "It could not be restored. Reload the page and try again.";
+                break;
+        }
+    }
+
+    // the lists again after a delete or restore; the picked character when given, else the first
+    private async Task ReloadAsync(Guid? pick)
+    {
+        players = await PlayerService.GetMyPlayersAsync();
+        deletedCharacters = PlayerService.GetMyDeletedCharacters();
+        var id = pick ?? players.FirstOrDefault()?.Id;
+        selectedPlayer = id != null ? await PlayerService.GetPlayerAsync(id.Value) : null;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private static string FormatWhen(DateTime utc)
+    {
+        var left = utc - DateTime.UtcNow;
+        if (left.TotalHours < 1) return "within the hour";
+        if (left.TotalHours < 24) return "in " + (int)Math.Ceiling(left.TotalHours) + " hours";
+        var days = (int)Math.Ceiling(left.TotalDays);
+        return "in " + days + (days == 1 ? " day" : " days");
     }
 
     private async void SelectPlayer(WebsitePlayer player)

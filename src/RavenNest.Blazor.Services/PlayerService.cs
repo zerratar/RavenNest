@@ -464,6 +464,62 @@ namespace RavenNest.Blazor.Services
             return playerManager.AutoJoinSpending.Status(session.UserId);
         }
 
+        /// <summary>A deleted character the signed-in player can still restore, for the characters page.</summary>
+        public sealed class DeletedCharacterInfo
+        {
+            public Guid Id { get; set; }
+            public string Name { get; set; }
+            public int CombatLevel { get; set; }
+            public DateTime Deleted { get; set; }
+            public DateTime RemovedAt { get; set; }
+        }
+
+        /// <summary>What deleting one of my characters would do, or null when it is not mine.</summary>
+        public PlayerManager.CharacterDeletePreview PreviewDeleteMyCharacter(Guid characterId)
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return null;
+            return playerManager.PreviewCharacterDelete(session.UserId, characterId);
+        }
+
+        public CharacterDeleteResult DeleteMyCharacter(Guid characterId, string typedName)
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return CharacterDeleteResult.NotYours;
+            var result = playerManager.DeleteCharacter(session.UserId, characterId, typedName);
+            if (result == CharacterDeleteResult.Done && session.ActiveCharacterId == characterId)
+                sessionInfoProvider.SetActiveCharacter(session, null);
+            return result;
+        }
+
+        public CharacterDeleteResult RestoreMyCharacter(Guid characterId)
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return CharacterDeleteResult.NotYours;
+            return playerManager.RestoreCharacter(session.UserId, characterId);
+        }
+
+        public IReadOnlyList<DeletedCharacterInfo> GetMyDeletedCharacters()
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return Array.Empty<DeletedCharacterInfo>();
+            return playerManager.GetDeletedCharacters(session.UserId)
+                .Select(c =>
+                {
+                    var skills = gameData.GetCharacterSkills(c.SkillsId);
+                    return new DeletedCharacterInfo
+                    {
+                        Id = c.Id,
+                        Name = c.Name,
+                        CombatLevel = skills != null ? (int)(((skills.AttackLevel + skills.DefenseLevel + skills.HealthLevel + skills.StrengthLevel) / 4f) + ((skills.RangedLevel + skills.MagicLevel + skills.HealingLevel) / 8f)) : 3,
+                        Deleted = c.Deleted.Value,
+                        RemovedAt = c.Deleted.Value + GameData.DeletedCharacterHold
+                    };
+                })
+                .Where(x => x.RemovedAt > DateTime.UtcNow)
+                .ToList();
+        }
+
         public async Task<IReadOnlyList<WebsitePlayer>> GetMyPlayersAsync()
         {
             return await Task.Run(() =>

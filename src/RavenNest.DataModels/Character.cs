@@ -20,6 +20,12 @@ namespace RavenNest.DataModels
         [PersistentData] private int characterIndex;
         [PersistentData] private string identifier;
         [PersistentData] private Guid? titleId;
+        /// <summary>
+        ///     When its player deleted it from the website, or null. A deleted character is held for 7 days
+        ///     (GameData.DeletedCharacterHold) and can be restored in that time; meanwhile GameData treats it as gone
+        ///     everywhere except the restore list. After that the server removes it for good.
+        /// </summary>
+        [PersistentData] private DateTime? deleted;
 
         //public Guid UserId { get => userId; set => Set(ref userId, value); }
         //public Guid SyntyAppearanceId { get => syntyAppearanceId; set => Set(ref syntyAppearanceId, value); }

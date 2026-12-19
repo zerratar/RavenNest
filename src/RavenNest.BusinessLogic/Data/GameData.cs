@@ -946,6 +946,9 @@ namespace RavenNest.BusinessLogic.Data
                 TransmogrificationId = i.TransmogrificationId,
                 Amount = i.Amount
             });
+
+            // back in the bag, so off the market (it stayed listed as well, the goods twice)
+            Remove(i);
         }
 
         public static DataModels.UserBankItem CreateBankItem(Guid userId, DataModels.InventoryItem item, long amount)
@@ -1731,6 +1734,23 @@ namespace RavenNest.BusinessLogic.Data
             }
 
             Remove(c);
+        }
+
+        /// <summary>
+        ///     Removes a deleted character for good once its hold is over: what it still had (only Legendaries, which
+        ///     never go to the stash) and everything kept for it. Tower kill and rush records keep its name; achievements and a few small records stay behind unused (GameData has no removal for them).
+        /// </summary>
+        public void PurgeDeletedCharacter(Character c)
+        {
+            if (c == null || c.Deleted == null) return;
+            foreach (var i in (GetAllPlayerItems(c.Id) ?? Array.Empty<InventoryItem>()).ToList()) Remove(i);
+            foreach (var r in (GetCharacterSkillRecords(c.Id) ?? Array.Empty<CharacterSkillRecord>()).ToList()) Remove(r);
+            foreach (var q in (GetCharacterQuests(c.Id) ?? Array.Empty<CharacterQuest>()).ToList()) Remove(q);
+            foreach (var e in (GetCharacterStatusEffects(c.Id) ?? Array.Empty<CharacterStatusEffect>()).ToList()) Remove(e);
+            var membership = GetClanMembership(c.Id);
+            if (membership != null) Remove(membership);
+            RemoveCharacter(c);
+            CharacterHoldChanged();
         }
 
         private void EnsureCharacterSkillRecords()
@@ -3636,7 +3656,7 @@ namespace RavenNest.BusinessLogic.Data
         // This is not code, it is a shrimp. Cant you see?
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Character FindCharacter(Func<Character, bool> predicate) =>
-            characters.Entities.FirstOrDefault(predicate);
+            characters.Entities.FirstOrDefault(x => x.Deleted == null && predicate(x));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InventoryItem FindPlayerItem(Guid id, Func<InventoryItem, bool> predicate) =>
@@ -3880,13 +3900,61 @@ namespace RavenNest.BusinessLogic.Data
             inventoryItems[nameof(Character), characterId].Where(x => !x.Equipped).ToList();
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Character GetCharacter(Guid characterId) =>
-            characters[characterId];
+        public Character GetCharacter(Guid characterId)
+        {
+            // a deleted character is gone for everything but its restore (GetCharacterIncludingDeleted)
+            var c = characters[characterId];
+            return c != null && c.Deleted == null ? c : null;
+        }
+
+        /// <summary>The character even while it is held after its player deleted it: for restoring it and removing it for good.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Character GetCharacterIncludingDeleted(Guid characterId) => characters[characterId];
+
+        /// <summary>How long a deleted character is held, restorable from the website, before it is removed for good.</summary>
+        public static readonly TimeSpan DeletedCharacterHold = TimeSpan.FromDays(7);
+
+        /// <summary>The account's deleted characters still held (restorable), the newest first.</summary>
+        public IReadOnlyList<Character> GetDeletedCharacters(Guid userId)
+        {
+            var all = characters[nameof(User), userId];
+            if (all == null) return Array.Empty<Character>();
+            return all.Where(x => x.Deleted != null).OrderByDescending(x => x.Deleted).ToList();
+        }
+
+        /// <summary>Every deleted character held longer than <see cref="DeletedCharacterHold"/>.</summary>
+        public IReadOnlyList<Character> GetExpiredDeletedCharacters(DateTime now) =>
+            characters.Entities.AsList(x => x.Deleted != null && now - x.Deleted.Value >= DeletedCharacterHold);
+
+        // how many characters are held deleted, so the lists only filter while there are any (-1: not counted yet)
+        private int heldCharacters = -1;
+
+        private bool AnyHeldCharacters()
+        {
+            if (heldCharacters < 0)
+            {
+                var n = 0;
+                foreach (var c in characters.Entities) if (c.Deleted != null) n++;
+                heldCharacters = n;
+            }
+            return heldCharacters > 0;
+        }
+
+        /// <summary>A character was deleted, restored or removed for good: the lists count the held ones again.</summary>
+        public void CharacterHoldChanged() => heldCharacters = -1;
+
+        private static IReadOnlyList<Character> Live(IReadOnlyList<Character> chars)
+        {
+            if (chars == null) return null;
+            for (var i = 0; i < chars.Count; i++)
+                if (chars[i].Deleted != null) return chars.Where(x => x.Deleted == null).ToList();
+            return chars;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Character GetCharacterByName(string name, string identifier = "0")
         {
-            var c = characters.Entities.FirstOrDefault(x => x.Name.ToLower() == name.ToLower());
+            var c = characters.Entities.FirstOrDefault(x => x.Deleted == null && x.Name.ToLower() == name.ToLower());
             if (c == null) return null;
             return GetCharacterByUserId(c.UserId, identifier);
         }
@@ -3894,7 +3962,7 @@ namespace RavenNest.BusinessLogic.Data
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Character GetCharacterByUserId(Guid userId, string identifier = "0")
         {
-            var chars = characters[nameof(User), userId];
+            var chars = Live(characters[nameof(User), userId]);
             return GetCharacterByIdentifier(chars, identifier);
         }
 
@@ -3902,7 +3970,7 @@ namespace RavenNest.BusinessLogic.Data
         public Character GetCharacterByUserId(string twitchUserId, string identifier)
         {
             var user = GetUserByTwitchId(twitchUserId);
-            var chars = user == null ? null : characters[nameof(User), user.Id];
+            var chars = user == null ? null : Live(characters[nameof(User), user.Id]);
             return GetCharacterByIdentifier(chars, identifier);
         }
 
@@ -3910,7 +3978,7 @@ namespace RavenNest.BusinessLogic.Data
         public IReadOnlyList<Character> GetCharactersByUserId(Guid userId)
         {
             var user = GetUser(userId);
-            return user == null ? null : characters[nameof(User), user.Id];
+            return user == null ? null : Live(characters[nameof(User), user.Id]);
         }
 
         [Obsolete("Use GetCharacterBySession(Guid, Guid, Bool) instead as it uses the Ravenfall UserId instead of a platform id")]
@@ -3998,10 +4066,11 @@ namespace RavenNest.BusinessLogic.Data
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IReadOnlyList<Character> GetCharacters(Func<Character, bool> predicate) =>
-            characters.Entities.AsList(predicate);
+            characters.Entities.AsList(x => x.Deleted == null && predicate(x));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IReadOnlyList<Character> GetCharacters() => characters.Entities.AsReadOnlyList();
+        public IReadOnlyList<Character> GetCharacters() =>
+            AnyHeldCharacters() ? characters.Entities.AsList(x => x.Deleted == null) : characters.Entities.AsReadOnlyList();
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IReadOnlyList<User> GetUsers() => users.Entities.AsReadOnlyList();

@@ -24,7 +24,7 @@ using Statistics = RavenNest.DataModels.Statistics;
 
 namespace RavenNest.BusinessLogic.Game
 {
-    public class PlayerManager : IDeltaHandler
+    public partial class PlayerManager : IDeltaHandler
     {
         public const int Enchanting_CooldownCoinsPerSecond = 50;
         // the most an auto join costs, from combat level 500 (RavenNest.Combat.AutoJoinPrices: 5 coins a combat level for
@@ -5334,11 +5334,8 @@ namespace RavenNest.BusinessLogic.Game
         private Task<Player> CreatePlayer(DataModels.GameSession session, User user, PlayerJoinData playerData, string usernamePostfix = null)
         {
             var userCharacters = gameData.GetCharacters(x => x.UserId == user.Id);
-            var index = 0;
-            if (userCharacters.Count > 0)
-            {
-                index = userCharacters.Max(x => x.CharacterIndex) + 1;
-            }
+            // the lowest free slot: a deleted character's slot is free at once (it takes another if restored into it)
+            var index = FreeCharacterIndex(userCharacters);
 
             if (userCharacters.Count >= MaxCharacterCount)
             {
