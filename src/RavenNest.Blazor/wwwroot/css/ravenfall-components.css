@@ -8159,6 +8159,31 @@ li > .rf-table__quiet {
     justify-content: flex-end;
 }
 
+.rf-conn__chat {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: rgba(83, 252, 24, 0.06);
+    border: 2px solid rgba(83, 252, 24, 0.25);
+}
+
+.rf-conn__chat .rf-btn {
+    white-space: nowrap;
+}
+
+.rf-conn__chat .rf-meta {
+    margin: 2px 0 0;
+}
+
+.rf-conn__chat-title {
+    margin: 0;
+    font-weight: 700;
+}
+
 .rf-conn__warn {
     grid-column: 1 / -1;
     margin: 0;

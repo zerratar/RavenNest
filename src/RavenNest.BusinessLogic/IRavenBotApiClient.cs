@@ -22,5 +22,11 @@ namespace RavenNest.BusinessLogic
         /// would otherwise call it run on every player join.
         /// </summary>
         Task PushUserNamesAsync(System.Guid userId);
+
+        /// <summary>
+        /// Hands a Kick chat message (from Kick's webhook) to the bot, with the streamer's Kick token the bot answers with.
+        /// </summary>
+        Task SendKickChatAsync(string streamerUserId, string accessToken, string broadcasterId, string messageId,
+            string senderId, string senderName, string senderDisplayName, string color, string flags, string content);
     }
 }

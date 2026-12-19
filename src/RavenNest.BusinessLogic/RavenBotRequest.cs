@@ -69,8 +69,8 @@ namespace RavenNest.BusinessLogic
             {
                 if (logger != null)
                 {
-                    var a = string.Join(", ", args);
-                    logger.LogError("Error sending request to Ravenbot: '" + requestPath + "', args: " + a + ", exc: " + exc);
+                    // only the count: some requests carry access tokens (pubsub, kickchat)
+                    logger.LogError("Error sending request to Ravenbot: '" + requestPath + "', " + args.Length + " args, exc: " + exc.Message);
                 }
 
                 return false;

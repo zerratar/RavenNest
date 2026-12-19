@@ -171,6 +171,15 @@ namespace RavenNest.BusinessLogic
             await SendAsync(currentHostIndex, "usersettings", userId.ToString(), key, value ?? string.Empty);
         }
 
+        public async Task SendKickChatAsync(string streamerUserId, string accessToken, string broadcasterId, string messageId,
+            string senderId, string senderName, string senderDisplayName, string color, string flags, string content)
+        {
+            // the message id second: the retry key is the method and the first two arguments, so each message retries
+            // on its own instead of one per streamer
+            await SendAsync(currentHostIndex, "kickchat", streamerUserId, messageId, accessToken, broadcasterId,
+                senderId, senderName, senderDisplayName, color ?? "", flags ?? "", content ?? "");
+        }
+
         public async Task SendTwitchPubSubAccessTokenAsync(string id, string login, string accessToken)
         {
             await SendAsync(currentHostIndex, "pubsub", id, login, accessToken);

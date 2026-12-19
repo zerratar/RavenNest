@@ -45,6 +45,7 @@ namespace RavenNest.BusinessLogic.Game
         };
 
         private readonly UpdateHonourManager updateHonours;
+        private readonly RavenNest.BusinessLogic.Kick.KickChat kickChat;
 
         public SessionManager(
             ILogger<SessionManager> logger,
@@ -55,8 +56,10 @@ namespace RavenNest.BusinessLogic.Game
             ITwitchExtensionConnectionProvider extWsConnectionProvider,
             ITcpSocketApiConnectionProvider tcpConnectionProvider,
             ISecureHasher secureHasher,
-            UpdateHonourManager updateHonours)
+            UpdateHonourManager updateHonours,
+            RavenNest.BusinessLogic.Kick.KickChat kickChat)
         {
+            this.kickChat = kickChat;
             this.updateHonours = updateHonours;
             this.logger = logger;
             this.twitchClient = twitchClient;
@@ -219,6 +222,10 @@ namespace RavenNest.BusinessLogic.Game
             // a stream on the newest release soon after it went up: first on it, or an Early Bird
             updateHonours.SessionStarted(newGameSession, user, clientVersion);
 
+            // Kick only sends a channel's chat while we are subscribed to it, and drops a subscription after a day of
+            // failed deliveries: checked again at every game start, so a lost one heals by itself
+            _ = kickChat.SessionStartedAsync(userId);
+
             return Task.FromResult(new BeginSessionResult
             {
                 ExpectedClientVersion = game.ClientVersion,
@@ -326,6 +333,7 @@ namespace RavenNest.BusinessLogic.Game
             SendSessionSettings(newGameSession, user);
             SendVillageInfo(newGameSession);
 
+            _ = kickChat.SessionStartedAsync(user.Id);
             return GenerateSessionToken(token, user, newGameSession, clientVersion);
         }
 

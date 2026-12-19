@@ -31,6 +31,7 @@ namespace RavenNest.Blazor.Services
         private readonly LogoService logoService;
         private readonly AppSettings settings;
         private readonly AccountLinks accountLinks;
+        private readonly RavenNest.BusinessLogic.Kick.KickChat kickChat;
 
         // The page is prerendered, so the OAuth return runs twice: once while prerendering and once when the circuit
         // starts. A Kick code and a link ticket only work once, so the answer of the first run is kept for the second.
@@ -62,9 +63,11 @@ namespace RavenNest.Blazor.Services
             IHttpContextAccessor accessor,
             SessionInfoProvider sessionInfoProvider,
             LogoService logoService,
-            AccountLinks accountLinks)
+            AccountLinks accountLinks,
+            RavenNest.BusinessLogic.Kick.KickChat kickChat)
             : base(accessor, sessionInfoProvider)
         {
+            this.kickChat = kickChat;
             this.accountLinks = accountLinks;
             this.logger = logger;
             this.ravenbotApi = ravenbotApi;
@@ -177,12 +180,8 @@ namespace RavenNest.Blazor.Services
                             sessionInfo.UserNameChanged = true;
                         }
 
-                        var userAccess = gameData.GetUserAccess(u.Id, "kick");
-                        if (userAccess != null)
-                        {
-                            userAccess.AccessToken = kickAuth.access_token;
-                            userAccess.Updated = System.DateTime.UtcNow;
-                        }
+                        // the bot posts in a streamer's Kick chat with these, refreshing them as they run out
+                        kickChat.SaveTokens(u.Id, kickAuth);
 
                         sessionInfo.Patreon = ModelMapper.Map(gameData.GetPatreonUser(u.Id));
 
@@ -274,6 +273,7 @@ namespace RavenNest.Blazor.Services
                 var ku = kickAuth == null ? null : await GetKickUserDirectAsync(kickAuth.access_token);
                 if (ku == null) return KeepOnceAnswer("link:" + ticket, new AccountLinkOutcome { Message = "Kick did not tell us who you are. Try again." });
                 var r = accountLinks.Link(session.UserId, "kick", ku.Id.ToString(), ku.Name, kickAuth.access_token, kickAuth.refresh_token, ku.ProfilePicture);
+                if (r == AccountLinkResult.Linked || r == AccountLinkResult.AlreadyLinked) kickChat.SaveTokens(session.UserId, kickAuth);
                 return KeepOnceAnswer("link:" + ticket, await FinishLinkAsync(r, "Kick", ku.Name));
             }
             catch (Exception exc)
@@ -323,6 +323,27 @@ namespace RavenNest.Blazor.Services
             var session = GetSession();
             if (session == null || !session.Authenticated) return Array.Empty<DataModels.UserAccess>();
             return gameData.GetUserAccess(session.UserId);
+        }
+
+        public KickChatState GetMyKickChat()
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return null;
+            if (gameData.GetUserAccess(session.UserId, "kick") == null) return null;
+            return new KickChatState
+            {
+                HasPermission = kickChat.HasChatPermission(session.UserId),
+                On = kickChat.IsChatOn(session.UserId) && kickChat.HasChatPermission(session.UserId)
+            };
+        }
+
+        public async Task<bool> SetMyKickChatAsync(bool on)
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return false;
+            var ok = await kickChat.SetChatOnAsync(session.UserId, on);
+            if (ok) await ravenbotApi.UpdateUserSettingsAsync(session.UserId);
+            return ok;
         }
 
         public string GetMyPrimaryPlatform()
@@ -532,7 +553,8 @@ namespace RavenNest.Blazor.Services
             var base64EncodedCodeChallenge = PkceUtil.GenerateCodeChallenge(codeVerifier);
 
             // (Store codeVerifier securely in the session or state to use later for token exchange)
-            var scope = "user:read+channel:read+events:subscribe";
+            // chat:write lets the bot answer in the streamer's own Kick chat (Kick chat for the stream, Connected accounts)
+            var scope = "user:read+channel:read+chat:write+events:subscribe";
             List<StateParameters> StateParametersList = new();
             if (!string.IsNullOrEmpty(redirectToAfterLogin))
             {
@@ -569,6 +591,13 @@ namespace RavenNest.Blazor.Services
         {
             return authManager.GetDecodedObjectFromState(encodedState, sourceUrl);
         }
+    }
+
+    public class KickChatState
+    {
+        /// <summary>Kick gave the bot permission to post in this channel's chat (the chat:write scope).</summary>
+        public bool HasPermission { get; set; }
+        public bool On { get; set; }
     }
 
     public class AccountLinkOutcome

@@ -643,6 +643,7 @@ namespace RavenNest.Blazor
 
             services.AddSingleton<PlayerManager>();
             services.AddSingleton<RavenNest.BusinessLogic.Game.AccountLinks>();
+            services.AddSingleton<RavenNest.BusinessLogic.Kick.KickChat>();
             services.AddSingleton<GameManager>();
             services.AddSingleton<MarketplaceManager>();
             services.AddSingleton<SessionManager>();

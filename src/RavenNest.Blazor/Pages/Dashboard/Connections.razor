@@ -175,6 +175,44 @@ else
                             }
                         }
                     </div>
+                    @if (p.Key == "kick" && row != null && kickChat != null && confirming != p.Key)
+                    {
+                        <div class="rf-conn__chat">
+                            <div>
+                                <p class="rf-conn__chat-title">Kick chat in your stream</p>
+                                @if (!kickChat.HasPermission)
+                                {
+                                    <p class="rf-meta">Stream on Kick? Let the bot read !commands in your Kick chat and answer there. Kick asks you once to allow it.</p>
+                                }
+                                else if (kickChat.On)
+                                {
+                                    <p class="rf-meta">On. While your game runs, viewers in your Kick chat can play with !join and every other command.</p>
+                                }
+                                else
+                                {
+                                    <p class="rf-meta">Off. Turn it on and viewers in your Kick chat can play while your game runs.</p>
+                                }
+                                @if (!string.IsNullOrEmpty(kickChatMessage))
+                                {
+                                    <p class="rf-meta"><b>@kickChatMessage</b></p>
+                                }
+                            </div>
+                            <div class="rf-conn__actions">
+                                @if (!kickChat.HasPermission)
+                                {
+                                    <button type="button" class="rf-btn rf-btn--small rf-btn--primary" @onclick="@(() => Connect("kick"))">Allow on Kick</button>
+                                }
+                                else if (kickChat.On)
+                                {
+                                    <button type="button" class="rf-btn rf-btn--small" disabled="@kickChatBusy" @onclick="() => SetKickChat(false)">Turn off</button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="rf-btn rf-btn--small rf-btn--primary" disabled="@kickChatBusy" @onclick="() => SetKickChat(true)">Turn on</button>
+                                }
+                            </div>
+                        </div>
+                    }
                     @if (confirming == p.Key && row != null)
                     {
                         <p class="rf-conn__warn">
@@ -236,12 +274,26 @@ else
     {
         logins = AuthService.GetMyLogins().ToList();
         primary = AuthService.GetMyPrimaryPlatform();
+        kickChat = AuthService.GetMyKickChat();
         merge = AuthService.PreviewMyPendingMerge();
         var pending = AuthService.GetMyPendingMerge();
         mergeLogin = pending == null ? null : Platforms.FirstOrDefault(x => x.Key == pending.Platform)?.Title + " login " + pending.PlatformName;
     }
 
     private void Reload() => Load();
+
+    private KickChatState kickChat;
+    private string kickChatMessage;
+    private bool kickChatBusy;
+
+    private async Task SetKickChat(bool on)
+    {
+        kickChatBusy = true;
+        var ok = await AuthService.SetMyKickChatAsync(on);
+        kickChatBusy = false;
+        kickChatMessage = ok ? null : "Kick has not given the bot permission yet. Use Allow on Kick first.";
+        Load();
+    }
 
     private void NotNow()
     {
