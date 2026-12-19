@@ -19,8 +19,11 @@
     wrong for one with a single job: it pushed the only thing on the page most of a screen down and
     put a lot of noise behind a form. One column, centred, nothing else on it.
 
-    Kick is not offered. The route and the token exchange stay because the server side works, but
-    nothing on the site points at it until it is a thing we support.
+    Kick signs in only a Kick login that is already connected to an account (Connected accounts in the
+    dashboard). An unknown one gets a note saying so; no account is made for it here.
+
+    The same /login/twitch and /login/kick routes also take the Connect step from that page: the state
+    then carries a "link" ticket, and the login is added to the signed in account instead.
 *@
 
 @if (IsHandingOff)
@@ -35,10 +38,16 @@
             else if (loginFailed)
             {
                 <h1 class="rf-panel__title">That did not work</h1>
-                <p class="rf-meta">@(string.IsNullOrEmpty(loginFailedError) ? "Twitch returned an error." : loginFailedError)</p>
+                <p class="rf-meta">@(string.IsNullOrEmpty(loginFailedError) ? (IsKickLogin ? "Kick returned an error." : "Twitch returned an error.") : loginFailedError)</p>
                 <div class="rf-actions">
                     <a class="rf-btn" href="/login">Try again</a>
                 </div>
+            }
+            else if (!string.IsNullOrEmpty(linkTicket))
+            {
+                <h1 class="rf-panel__title">Connecting your login</h1>
+                <p class="rf-meta">You go back to Connected accounts when it is done.</p>
+                <LoadIndicator></LoadIndicator>
             }
             else
             {
@@ -73,7 +82,7 @@ else
         else
         {
             <h1 class="rf-auth__title">Sign in</h1>
-            <p class="rf-auth__lead">Your characters belong to your Twitch account.</p>
+            <p class="rf-auth__lead">Your characters belong to your Ravenfall account.</p>
 
             <div class="rf-auth__card">
                 @*
@@ -83,6 +92,9 @@ else
                 *@
                 <button type="button" class="rf-btn rf-btn--twitch rf-btn--block rf-btn--tall" @onclick="LoginWithTwitch">
                     <i class="fab fa-twitch" aria-hidden="true"></i> Continue with Twitch
+                </button>
+                <button type="button" class="rf-btn rf-btn--kick rf-btn--block" @onclick="LoginWithKick">
+                    <span class="rf-kickmark" aria-hidden="true">K</span> Continue with Kick
                 </button>
 
                 <div class="rf-or"><span>or use a Ravenfall password</span></div>
@@ -140,6 +152,8 @@ else
             *@
             <p class="rf-auth__foot">
                 New here? Signing in with Twitch creates your account, there is nothing to fill in.
+                Kick works once it is connected to your account: sign in with Twitch, then connect Kick
+                under Connected accounts.
                 You can also start playing without any of this, by typing
                 <span class="rf-cmd">!join</span> in the chat of any
                 <a href="/streams">stream running Ravenfall</a>.
@@ -159,6 +173,8 @@ else
     private string loginFailedError = "";
     private bool userInitiatedLogin = false;
     private bool twitchLoginInitiated = false;
+    private string linkTicket;
+    private string linkRedirect;
     private bool IsAuthenticated => session != null && session.UserName != null;
     private bool IsLoggingIn => !IsAuthenticated && (userInitiatedLogin || HasQueryParams());
 
@@ -182,6 +198,7 @@ else
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         isAfterRender = true;
+        if (await GoToLinkResultAsync()) return;
         if (!await UpdateGameClientLoginStateAsync())
         {
             await NavigateToLastPageOrHomeIfAuthenticated();
@@ -301,6 +318,9 @@ else
                     case "code_challenge":
                         code_challenge = parameter.ParametersValue;
                         break;
+                    case "link":
+                        linkTicket = parameter.ParametersValue;
+                        break;
                     case "state_token":
                         break;
                 }
@@ -315,12 +335,32 @@ else
             return;
         }
 
+        if (!string.IsNullOrEmpty(linkTicket))
+        {
+            // Connect from the Connected accounts page: the login goes onto the signed in account
+            AccountLinkOutcome outcome;
+            if (uri.AbsolutePath.Contains("kick", StringComparison.OrdinalIgnoreCase))
+                outcome = await AuthService.LinkKickAsync(parsedQuery.Get("code"), scope, code_verifier, code_challenge, linkTicket, NavigationManager.BaseUri);
+            else
+                outcome = await AuthService.LinkTwitchAsync(parsedQuery.Get("access_token"), linkTicket);
+            linkRedirect = "/connections?r=" + outcome.Result + "&m=" + Uri.EscapeDataString(outcome.Message ?? "");
+            await GoToLinkResultAsync();
+            return;
+        }
+
         if (session == null || !session.Authenticated)
         {
             if (uri.AbsolutePath.Contains("kick", StringComparison.OrdinalIgnoreCase))
             {
                 var code = parsedQuery.Get("code");
                 session = await AuthService.KickLoginAsync(code, scope, code_verifier, code_challenge, NavigationManager.BaseUri);
+                if (session != null && session.KickNotLinked)
+                {
+                    session = null;
+                    loginFailed = true;
+                    loginFailedError = "This Kick login is not connected to a Ravenfall account yet. Sign in with Twitch, then connect Kick under Connected accounts in your dashboard.";
+                    return;
+                }
             }
             else
             {
@@ -357,6 +397,25 @@ else
 
         loginFailed = false;
         await NavigateToLastPageOrHomeIfAuthenticated();
+    }
+
+    private async Task<bool> GoToLinkResultAsync()
+    {
+        if (string.IsNullOrEmpty(linkRedirect) || !isAfterRender) return false;
+        var to = linkRedirect;
+        linkRedirect = null;
+        try { await JS.InvokeVoidAsync("window.navigateTo", to); } catch { }
+        return true;
+    }
+
+    private async Task LoginWithKick()
+    {
+        userInitiatedLogin = true;
+        var url = AuthService.GetKickLoginUrl(RedirectUrl ?? "", NavigationManager.BaseUri);
+        if (!string.IsNullOrEmpty(url))
+        {
+            await JS.InvokeVoidAsync("window.navigateTo", url);
+        }
     }
 
     private async Task LoginWithTwitch()

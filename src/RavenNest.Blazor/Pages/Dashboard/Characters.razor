@@ -58,16 +58,27 @@ else
         Cards rather than tab buttons. A character is a thing you own and recognise, so it gets
         its name, its combat level and its slot, not a text label in a strip.
     *@
+    @if (slots != null && (slots.Stored.Count > 0 || slots.Slots > RavenNest.BusinessLogic.Game.PlayerManager.MaxCharacterCount))
+    {
+        <p class="rf-meta rf-charslots">
+            <b>@slots.Active of @slots.Slots</b> active. Only active characters can join a stream; stored ones keep everything.
+        </p>
+    }
     <div class="rf-charpick">
         @foreach (var p in players)
         {
+            var isStored = slots != null && slots.Stored.Contains(p.Id);
             <button type="button"
-                    class="rf-char @(p.Id == selectedPlayer?.Id ? "is-active" : "")"
+                    class="rf-char @(p.Id == selectedPlayer?.Id ? "is-active" : "") @(isStored ? "is-stored" : "")"
                     @onclick="(() => SelectPlayer(p))">
                 <span class="rf-char__name">@p.Name</span>
                 <span class="rf-char__level">@PlayerService.GetCombatLevel(p)</span>
                 <span class="rf-char__slot">
                     Slot @p.CharacterIndex@(p.Identifier != null ? $" · {p.Identifier}" : "")
+                    @if (isStored)
+                    {
+                        <span class="rf-char__stored">Stored</span>
+                    }
                 </span>
             </button>
         }
@@ -77,6 +88,56 @@ else
     {
         @* No wrapping panel: the tab bodies are several sections each and bring their own. *@
         <PlayerView SelectedPlayer="selectedPlayer" CanManage="true" ShowPlayerName="false" Tab="@Tab"></PlayerView>
+
+        @if (slots != null && (slots.Stored.Count > 0 || slots.Active >= slots.Slots))
+        {
+            var selStored = slots.Stored.Contains(selectedPlayer.Id);
+            <section class="rf-panel rf-charswap @(selStored ? "is-stored" : "")">
+                <div class="rf-panel__head">
+                    <div>
+                        <h2 class="rf-panel__title">@(selStored ? selectedPlayer.Name + " is stored" : selectedPlayer.Name + " is active")</h2>
+                        <p class="rf-meta">
+                            @if (selStored)
+                            {
+                                <span>Make it active to play it. </span>
+                                @if (slots.Active >= slots.Slots)
+                                {
+                                    <span>Your @slots.Slots active slots are full: store another character first.</span>
+                                }
+                                else if (slots.Cooldown != null)
+                                {
+                                    <span>You can make one active again in @FormatLeft(slots.Cooldown.Value).</span>
+                                }
+                                else
+                                {
+                                    <span>After that you wait @FormatLeft(slots.CooldownLength) before the next.</span>
+                                }
+                            }
+                            else if (slots.InStream.Contains(selectedPlayer.Id))
+                            {
+                                <span>It is in a stream right now. It can be stored once it leaves.</span>
+                            }
+                            else
+                            {
+                                <span>Storing it frees its slot for another character. It keeps everything.</span>
+                            }
+                        </p>
+                    </div>
+                    @if (selStored)
+                    {
+                        <button type="button" class="rf-btn rf-btn--small rf-btn--primary" disabled="@(slots.Active >= slots.Slots || slots.Cooldown != null)" @onclick="Activate">Make active</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="rf-btn rf-btn--small" disabled="@(slots.InStream.Contains(selectedPlayer.Id))" @onclick="Store">Store</button>
+                    }
+                </div>
+                @if (swapMessage != null)
+                {
+                    <p class="rf-chardelete__bad">@swapMessage</p>
+                }
+            </section>
+        }
 
         @*
             Last on the page and folded until asked for: deleting is rare and should never be one stray
@@ -175,6 +236,7 @@ else
 
         players = await PlayerService.GetMyPlayersAsync();
         deletedCharacters = PlayerService.GetMyDeletedCharacters();
+        slots = PlayerService.GetMyCharacterSlots();
 
         if (CharacterId != null && Guid.TryParse(CharacterId, out var guid))
         {
@@ -229,6 +291,38 @@ else
         await ReloadAsync(null);
     }
 
+    private RavenNest.Blazor.Services.PlayerService.CharacterSlotInfo slots;
+    private string swapMessage;
+
+    private static string FormatLeft(TimeSpan t) =>
+        t.TotalMinutes >= 60 ? (int)Math.Ceiling(t.TotalHours) + (Math.Ceiling(t.TotalHours) == 1 ? " hour" : " hours")
+                             : (int)Math.Max(1, Math.Ceiling(t.TotalMinutes)) + (Math.Ceiling(t.TotalMinutes) <= 1 ? " minute" : " minutes");
+
+    private async Task Store()
+    {
+        var r = PlayerService.StoreMyCharacter(selectedPlayer.Id);
+        swapMessage = r switch
+        {
+            RavenNest.BusinessLogic.Game.CharacterSwapResult.Done => null,
+            RavenNest.BusinessLogic.Game.CharacterSwapResult.InStream => "It is in a stream right now. It can be stored once it leaves.",
+            _ => "It could not be stored. Reload the page and try again."
+        };
+        await ReloadAsync(selectedPlayer.Id);
+    }
+
+    private async Task Activate()
+    {
+        var r = PlayerService.ActivateMyCharacter(selectedPlayer.Id);
+        swapMessage = r switch
+        {
+            RavenNest.BusinessLogic.Game.CharacterSwapResult.Done => null,
+            RavenNest.BusinessLogic.Game.CharacterSwapResult.NoFreeSlot => "Your active slots are full. Store another character first.",
+            RavenNest.BusinessLogic.Game.CharacterSwapResult.Cooldown => "Not yet: there is a wait between making characters active.",
+            _ => "It could not be made active. Reload the page and try again."
+        };
+        await ReloadAsync(selectedPlayer.Id);
+    }
+
     private async Task Restore(RavenNest.Blazor.Services.PlayerService.DeletedCharacterInfo d)
     {
         var result = PlayerService.RestoreMyCharacter(d.Id);
@@ -238,9 +332,6 @@ else
                 restoreMessage = null;
                 await ReloadAsync(d.Id);
                 return;
-            case RavenNest.BusinessLogic.Game.CharacterDeleteResult.NoFreeSlot:
-                restoreMessage = "You already have " + RavenNest.BusinessLogic.Game.PlayerManager.MaxCharacterCount + " characters. Delete one first to make room for " + d.Name + ".";
-                break;
             case RavenNest.BusinessLogic.Game.CharacterDeleteResult.HoldOver:
                 restoreMessage = "Its 7 days are over, it can no longer come back.";
                 break;
@@ -255,6 +346,7 @@ else
     {
         players = await PlayerService.GetMyPlayersAsync();
         deletedCharacters = PlayerService.GetMyDeletedCharacters();
+        slots = PlayerService.GetMyCharacterSlots();
         var id = pick ?? players.FirstOrDefault()?.Id;
         selectedPlayer = id != null ? await PlayerService.GetPlayerAsync(id.Value) : null;
         await InvokeAsync(StateHasChanged);

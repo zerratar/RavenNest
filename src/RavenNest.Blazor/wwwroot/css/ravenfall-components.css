@@ -366,6 +366,34 @@
     color: #fff;
 }
 
+/* Kick's own green with dark text, like Twitch's purple above. */
+.rf-btn--kick {
+    background: #53fc18;
+    border-color: #53fc18;
+    color: #0b0e0f;
+}
+
+.rf-btn--kick:hover,
+.rf-btn--kick:focus-visible {
+    background: #3fd10f;
+    border-color: #3fd10f;
+    color: #0b0e0f;
+}
+
+.rf-kickmark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25em;
+    height: 1.25em;
+    border-radius: 3px;
+    background: #0b0e0f;
+    color: #53fc18;
+    font-weight: 800;
+    font-size: 0.9em;
+    line-height: 1;
+}
+
 /* For rows of secondary actions, where a full size button would outweigh the
    thing it sits next to. */
 .rf-btn--small {
@@ -8053,4 +8081,185 @@ li > .rf-table__quiet {
     color: var(--rf-ink-muted);
     top: 50%;
     transform: translateY(-50%);
+}
+
+/* Connected accounts (dashboard): one row per platform login. */
+.rf-conns__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.rf-conn {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border: 2px solid var(--rf-line, rgba(255, 255, 255, 0.12));
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.rf-conn__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+    background: #3a3f47;
+}
+
+.rf-conn__mark--twitch { background: var(--rf-twitch); }
+.rf-conn__mark--kick { background: #0b0e0f; color: #53fc18; border: 2px solid #53fc18; }
+.rf-conn__mark--discord { background: #5865f2; }
+
+.rf-conn__platform {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0.75;
+}
+
+.rf-conn__name {
+    margin: 2px 0 0;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.rf-conn__none {
+    margin: 2px 0 0;
+    opacity: 0.7;
+}
+
+.rf-conn__tag {
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    vertical-align: middle;
+    background: rgba(240, 180, 60, 0.18);
+    color: var(--rf-gold, #f0b43c);
+}
+
+.rf-conn__actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.rf-conn__warn {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: rgba(230, 90, 70, 0.12);
+    border: 2px solid rgba(230, 90, 70, 0.45);
+}
+
+.rf-conns__foot {
+    margin: 14px 0 0;
+}
+
+@media (max-width: 560px) {
+    .rf-conn { grid-template-columns: auto 1fr; }
+    .rf-conn__actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+
+/* Active and stored characters (characters page). A stored card is dimmed and says so. */
+.rf-charslots {
+    margin: 0 0 10px;
+}
+
+.rf-char.is-stored {
+    opacity: 0.7;
+    border-style: dashed;
+}
+
+.rf-char.is-stored.is-active {
+    opacity: 1;
+}
+
+.rf-char__stored {
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.rf-charswap .rf-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.rf-charswap .rf-meta {
+    margin: 4px 0 0;
+}
+
+.rf-charswap.is-stored {
+    border-color: rgba(240, 180, 60, 0.5);
+}
+
+/* Merge offer (connected accounts) */
+.rf-merge__chars {
+    list-style: none;
+    margin: 8px 0 12px;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-merge__char {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    background: rgba(0, 0, 0, 0.25);
+    font-weight: 700;
+}
+
+.rf-merge__char small {
+    display: block;
+    font-weight: 700;
+    opacity: 0.75;
+}
+
+.rf-merge__facts {
+    margin: 0 0 12px;
+    padding-left: 20px;
+}
+
+.rf-merge__facts li {
+    margin: 4px 0;
+}
+
+.rf-merge__villages {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 0 0 12px;
+}
+
+.rf-merge__villages label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-weight: 700;
 }

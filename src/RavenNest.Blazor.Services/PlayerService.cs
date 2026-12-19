@@ -499,6 +499,50 @@ namespace RavenNest.Blazor.Services
             return playerManager.RestoreCharacter(session.UserId, characterId);
         }
 
+        public sealed class CharacterSlotInfo
+        {
+            public int Slots { get; set; }
+            public int Active { get; set; }
+            public HashSet<Guid> Stored { get; set; } = new();
+            public HashSet<Guid> InStream { get; set; } = new();
+            public TimeSpan? Cooldown { get; set; }
+            public TimeSpan CooldownLength { get; set; }
+        }
+
+        /// <summary>Active slots, which characters are stored, and the swap cooldown, for the characters page.</summary>
+        public CharacterSlotInfo GetMyCharacterSlots()
+        {
+            var info = new CharacterSlotInfo();
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return info;
+            playerManager.EnforceActiveSlots(session.UserId);
+            var chars = gameData.GetCharactersByUserId(session.UserId) ?? Array.Empty<DataModels.Character>();
+            info.Slots = playerManager.ActiveSlots(session.UserId);
+            info.Active = PlayerManager.CountActive(chars);
+            foreach (var c in chars)
+            {
+                if (c.Stored != null) info.Stored.Add(c.Id);
+                if (c.UserIdLock != null) info.InStream.Add(c.Id);
+            }
+            info.Cooldown = playerManager.SwapCooldownLeft(session.UserId);
+            info.CooldownLength = PlayerManager.SwapCooldown;
+            return info;
+        }
+
+        public CharacterSwapResult StoreMyCharacter(Guid characterId)
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return CharacterSwapResult.NotYours;
+            return playerManager.StoreCharacter(session.UserId, characterId);
+        }
+
+        public CharacterSwapResult ActivateMyCharacter(Guid characterId)
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return CharacterSwapResult.NotYours;
+            return playerManager.ActivateCharacter(session.UserId, characterId);
+        }
+
         public IReadOnlyList<DeletedCharacterInfo> GetMyDeletedCharacters()
         {
             var session = GetSession();

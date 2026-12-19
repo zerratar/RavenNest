@@ -27,6 +27,13 @@ namespace RavenNest.DataModels
         /// </summary>
         [PersistentData] private DateTime? deleted;
 
+        /// <summary>
+        ///     When it was stored, or null while it is active. Only active characters can join a stream; an account has 3
+        ///     active slots, more for patrons (PlayerManager.ActiveSlots). Stored ones keep everything and are swapped in
+        ///     on the website.
+        /// </summary>
+        [PersistentData] private DateTime? stored;
+
         //public Guid UserId { get => userId; set => Set(ref userId, value); }
         //public Guid SyntyAppearanceId { get => syntyAppearanceId; set => Set(ref syntyAppearanceId, value); }
         //public Guid SkillsId { get => skillsId; set => Set(ref skillsId, value); }

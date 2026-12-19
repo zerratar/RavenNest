@@ -59,6 +59,18 @@ namespace RavenNest.BusinessLogic.Game
 
             var changed = false;
 
+            // An account with more than one login (Twitch and Kick linked) keeps the name of the login it was made with.
+            // The others only update their own access row, or every sign in would rename the account and its characters
+            // to whichever platform was used last.
+            if (!string.IsNullOrEmpty(platform))
+            {
+                var primary = PrimaryPlatform(gameData, user);
+                if (primary != null && !string.Equals(primary, platform, StringComparison.OrdinalIgnoreCase))
+                {
+                    return UpdateAccessRow(gameData, user, platform, platformId, platformUserName);
+                }
+            }
+
             // Accounts that exist on more than one platform carry a "name@platform" suffix in
             // UserName. Only the part before the suffix is the platform name, so the suffix is put
             // back rather than being dropped and turning the account into a plain "name".
@@ -149,6 +161,46 @@ namespace RavenNest.BusinessLogic.Game
         /// none. Accounts that only exist on one platform have no suffix.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        /// <summary>
+        ///     The platform whose name the account carries: the login it was made with (the oldest access row; rows from
+        ///     before the date was kept count as oldest, Twitch first). Null when the account has no logins.
+        /// </summary>
+        public static string PrimaryPlatform(GameData gameData, User user)
+        {
+            var rows = gameData.GetUserAccess(user.Id);
+            if (rows == null || rows.Count == 0) return null;
+            UserAccess best = null;
+            foreach (var r in rows)
+            {
+                if (r == null || string.IsNullOrEmpty(r.Platform)) continue;
+                if (best == null) { best = r; continue; }
+                var a = r.Created ?? DateTime.MinValue;
+                var b = best.Created ?? DateTime.MinValue;
+                if (a < b || (a == b && r.Platform.Equals("twitch", StringComparison.OrdinalIgnoreCase))) best = r;
+            }
+            return best?.Platform?.ToLowerInvariant();
+        }
+
+        private static bool UpdateAccessRow(GameData gameData, User user, string platform, string platformId, string platformUserName)
+        {
+            var access = gameData.GetUserAccess(user.Id, platform);
+            if (access == null) return false;
+            var changed = false;
+            if (!string.Equals(access.PlatformUsername, platformUserName, StringComparison.Ordinal))
+            {
+                access.PlatformUsername = platformUserName;
+                changed = true;
+            }
+            if (!string.IsNullOrEmpty(platformId) && string.IsNullOrEmpty(access.PlatformId))
+            {
+                access.PlatformId = platformId;
+                changed = true;
+            }
+            if (changed) access.Updated = DateTime.UtcNow;
+            // only the login's own row changed; the account and its characters did not, so callers have nothing to push
+            return false;
+        }
+
         public static string GetPlatformSuffix(string userName)
         {
             if (string.IsNullOrEmpty(userName))

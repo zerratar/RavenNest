@@ -642,6 +642,7 @@ namespace RavenNest.Blazor
             services.AddSingleton<IBinarySerializer, CompressedJsonSerializer>();
 
             services.AddSingleton<PlayerManager>();
+            services.AddSingleton<RavenNest.BusinessLogic.Game.AccountLinks>();
             services.AddSingleton<GameManager>();
             services.AddSingleton<MarketplaceManager>();
             services.AddSingleton<SessionManager>();

@@ -391,9 +391,10 @@ namespace RavenNest.Controllers
                 }
 
                 var existingCharacters = gameData.GetCharactersByUserId(user.Id);
-                if (existingCharacters.Count >= 3)
+                var activeSlots = playerManager.ActiveSlots(user.Id);
+                if (PlayerManager.CountActive(existingCharacters) >= activeSlots)
                 {
-                    result.ErrorMessage = "You already have 3 characters.";
+                    result.ErrorMessage = "You already have " + activeSlots + " active characters. Store or delete one on the website first.";
                     return result;
                 }
 

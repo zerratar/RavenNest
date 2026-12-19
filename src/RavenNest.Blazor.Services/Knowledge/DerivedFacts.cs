@@ -40,9 +40,12 @@ namespace RavenNest.Blazor.Services.Knowledge
             var facts = new List<Fact>
             {
                 Make("How many characters can I have?",
-                     "Each account can have up to " + PlayerManager.MaxCharacterCount +
-                     " characters. They share the account's coins and resources, but each has its own " +
-                     "skills, inventory and clan rank.",
+                     "Each account can have " + PlayerManager.MaxCharacterCount + " active characters (patrons more: " +
+                     PlayerManager.ActiveSlotsForTier(1) + " at Mithril and Rune, " + PlayerManager.ActiveSlotsForTier(3) +
+                     " at Dragon and Abraxas, " + PlayerManager.ActiveSlotsForTier(5) + " at Phantom). More can be kept stored and " +
+                     "swapped in on the characters page; only active ones can join a stream. They share the account's coins, " +
+                     "but each has its own skills, inventory and clan rank. A character can be deleted there too: its things " +
+                     "go to the stash and it can be restored for 7 days.",
                      "/characters", "characters", "account"),
 
                 Make("What is the highest level?",

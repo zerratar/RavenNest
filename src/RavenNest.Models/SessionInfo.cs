@@ -21,6 +21,8 @@ namespace RavenNest.Models
         public List<AuthServiceConnection> Connections { get; set; }
         public Guid? ActiveCharacterId { get; set; }
         public bool UserNameChanged { get; set; }
+        /// <summary>A Kick sign in whose login is not connected to any account (nothing was signed in).</summary>
+        public bool KickNotLinked { get; set; }
         public AuthToken AuthToken { get; set; }
         public bool Extension { get; set; }
         public PatreonInfo Patreon { get; set; }

@@ -1637,10 +1637,25 @@ namespace RavenNest.BusinessLogic.Data
         private void MigrateTwitchUserAccess()
         {
             logger.LogInformation($"Migrating old Twitch data to User Access.");
+
+            // Accounts made from Kick (or Discord) had their platform id written to the old User.UserId field too, and this
+            // turned it into a Twitch login with the Kick id. Those fake Twitch logins are removed: they showed as a
+            // connected Twitch account and would stop a real one being connected.
+            var fake = userAccess.Entities.Where(a =>
+                    string.Equals(a.Platform, "twitch", StringComparison.OrdinalIgnoreCase) &&
+                    !string.IsNullOrEmpty(a.PlatformId) &&
+                    GetUserAccess(a.UserId).Any(o => o.Id != a.Id &&
+                        !string.Equals(o.Platform, "twitch", StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(o.PlatformId, a.PlatformId, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+            foreach (var a in fake) Remove(a);
+            if (fake.Count > 0) logger.LogInformation("Removed " + fake.Count + " Twitch logins that carried another platform's id.");
+
             foreach (var user in users.Entities)
             {
                 UserAccess tua = GetUserAccess(user.Id, "twitch");
-                if (tua == null && !string.IsNullOrEmpty(user.UserId) && !user.UserName.Contains("#"))
+                // only accounts from before logins were kept: one that has a login already came from another platform
+                if (tua == null && !string.IsNullOrEmpty(user.UserId) && !user.UserName.Contains("#") && GetUserAccess(user.Id).Count == 0)
                 {
                     var now = DateTime.UtcNow;
                     tua = new UserAccess();

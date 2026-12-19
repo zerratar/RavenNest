@@ -333,7 +333,16 @@ namespace RavenNest.BusinessLogic.Game
                     loyalty.IsVip = playerData.Vip;
                 }
 
-                var character = gameData.GetCharacterByUserId(user.Id, identifier);
+                var character = PickJoinCharacter(user.Id, identifier, out var storedCharacter);
+                if (storedCharacter != null)
+                {
+                    result.ErrorMessage = "That character is stored. Make it active on the website (ravenfall.stream/characters) to play it.";
+                    return result;
+                }
+
+                // a patron whose tier dropped: the extra active characters are stored, never the one joining
+                EnforceActiveSlots(user.Id, character?.Id);
+
                 if (character == null)
                 {
                     var player = await CreatePlayer(session, user, playerData);
@@ -344,7 +353,7 @@ namespace RavenNest.BusinessLogic.Game
                     }
                     else
                     {
-                        result.ErrorMessage = "Maximum character count of " + MaxCharacterCount + " exceeded.";
+                        result.ErrorMessage = "You already have " + ActiveSlots(user.Id) + " active characters. Store or delete one on the website (ravenfall.stream/characters) to make a new one.";
                     }
                     return result;
                 }
@@ -415,6 +424,12 @@ namespace RavenNest.BusinessLogic.Game
             if (c == null)
             {
                 result.ErrorMessage = $"No character found using id '{characterId}'";
+                return result;
+            }
+
+            if (c.Stored != null)
+            {
+                result.ErrorMessage = "That character is stored. Make it active on the website (ravenfall.stream/characters) to play it.";
                 return result;
             }
 
@@ -553,6 +568,10 @@ namespace RavenNest.BusinessLogic.Game
                 return null;
             }
             var character = gameData.GetCharacter(characterId);
+            if (character == null || character.Stored != null)
+            {
+                return Task.FromResult<Player>(null);
+            }
             var user = gameData.GetUser(character.UserId);
             return AddPlayerToSession(session, user, character);
         }
@@ -5308,7 +5327,8 @@ namespace RavenNest.BusinessLogic.Game
                 user = new User
                 {
                     Id = Guid.NewGuid(),
-                    UserId = playerData.PlatformId,
+                    // the old Twitch id field: a Kick or Discord id here became a fake Twitch login at the next start
+                    UserId = string.Equals(playerData.Platform, "twitch", StringComparison.OrdinalIgnoreCase) ? playerData.PlatformId : null,
                     UserName = playerData.UserName + usernamePostfix,
                     DisplayName = playerData.UserName,
                     Resources = resources.Id,
@@ -5337,7 +5357,8 @@ namespace RavenNest.BusinessLogic.Game
             // the lowest free slot: a deleted character's slot is free at once (it takes another if restored into it)
             var index = FreeCharacterIndex(userCharacters);
 
-            if (userCharacters.Count >= MaxCharacterCount)
+            // only active characters count: stored ones (from a merge, or put away) leave their slot free
+            if (CountActive(userCharacters) >= ActiveSlots(user.Id))
             {
                 return null;
             }

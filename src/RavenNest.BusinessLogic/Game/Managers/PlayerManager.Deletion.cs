@@ -125,8 +125,8 @@ namespace RavenNest.BusinessLogic.Game
         }
 
         /// <summary>
-        ///     Brings back a deleted character within its hold. Its things stay in the stash. Refused when the account has
-        ///     no free character slot; it takes its old slot number unless a newer character has it.
+        ///     Brings back a deleted character within its hold. Its things stay in the stash. It comes back stored when the
+        ///     active slots are full; it takes its old slot number unless a newer character has it.
         /// </summary>
         public CharacterDeleteResult RestoreCharacter(Guid userId, Guid characterId)
         {
@@ -137,8 +137,10 @@ namespace RavenNest.BusinessLogic.Game
             if (DateTime.UtcNow - c.Deleted.Value >= GameData.DeletedCharacterHold) return CharacterDeleteResult.HoldOver;
 
             var live = gameData.GetCharactersByUserId(userId) ?? Array.Empty<Character>();
-            if (live.Count >= MaxCharacterCount) return CharacterDeleteResult.NoFreeSlot;
             if (live.Any(x => x.CharacterIndex == c.CharacterIndex)) c.CharacterIndex = FreeCharacterIndex(live);
+
+            // back as active if there is an active slot for it, stored otherwise (it can be swapped in later)
+            c.Stored = CountActive(live) >= ActiveSlots(userId) ? DateTime.UtcNow : null;
 
             c.Deleted = null;
             gameData.CharacterHoldChanged();
@@ -171,7 +173,7 @@ namespace RavenNest.BusinessLogic.Game
         }
 
         /// <summary>The lowest slot number none of the given characters has.</summary>
-        private static int FreeCharacterIndex(IReadOnlyList<Character> characters)
+        internal static int FreeCharacterIndex(IReadOnlyList<Character> characters)
         {
             var index = 0;
             while (characters.Any(x => x.CharacterIndex == index)) index++;

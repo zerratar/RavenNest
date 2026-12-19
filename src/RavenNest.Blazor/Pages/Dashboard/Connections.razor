@@ -1,0 +1,285 @@
+@layout DashboardLayout
+@page "/connections"
+@using RavenNest.BusinessLogic.Game
+@using Microsoft.AspNetCore.WebUtilities
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+@inject RavenNest.Blazor.Services.AuthService AuthService
+
+@*
+    The logins on one Ravenfall account. Connect runs that platform's sign in while you are signed in
+    here, so it proves the login is yours; it never links by name, because the same name on Twitch and
+    Kick can be two people. A login that already has its own Ravenfall account offers a merge instead.
+*@
+
+<header class="rf-page-head">
+    <h1 class="rf-page-title">Connected accounts</h1>
+    <p class="rf-page-subtitle">
+        The logins on your Ravenfall account. Sign in with any of them and you get the same characters.
+    </p>
+</header>
+
+@if (session == null || !session.Authenticated)
+{
+    <p class="rf-meta">You don't seem to be logged in.</p>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(resultMessage) && !(merge != null && resultCode == nameof(AccountLinkResult.OtherAccount)))
+    {
+        <div class="rf-banner @(resultGood ? "rf-banner--good" : "rf-banner--warn")" role="status">
+            <p>@resultMessage</p>
+        </div>
+    }
+
+    @if (merge != null)
+    {
+        <section class="rf-panel rf-panel--accent rf-merge">
+            <h2 class="rf-panel__title">@mergeLogin has its own Ravenfall account</h2>
+            <p class="rf-meta">
+                You just signed in with it, so both accounts are yours. Merge it into this one and you keep everything
+                from both, under the account you are signed in with now.
+            </p>
+            @if (merge.Characters.Count > 0)
+            {
+                <ul class="rf-merge__chars">
+                    @foreach (var c in merge.Characters)
+                    {
+                        <li class="rf-merge__char">
+                            @c.Name
+                            <small>
+                                Combat @c.CombatLevel
+                                @(c.Deleted ? " · deleted, can be restored" : c.WillBeStored ? " · comes over stored" : "")
+                            </small>
+                        </li>
+                    }
+                </ul>
+            }
+            <ul class="rf-merge__facts">
+                @if (merge.Characters.Any(x => !x.Deleted))
+                {
+                    <li>After the merge you have @merge.ActiveAfter active character@(merge.ActiveAfter == 1 ? "" : "s")@(merge.StoredAfter > 0 ? " and " + merge.StoredAfter + " stored" : "") (@merge.SlotsAfter active slots). You pick which are active on your characters page.</li>
+                }
+                @if (merge.Coins > 0)
+                {
+                    <li>@merge.Coins.ToString("N0") coins are added to yours.</li>
+                }
+                @if (merge.StashStacks > 0)
+                {
+                    <li>Its stash (@merge.StashStacks stack@(merge.StashStacks == 1 ? "" : "s")) moves into yours.</li>
+                }
+                <li>Loyalty points with every streamer are added to yours.</li>
+                @if (merge.OtherTier > 0)
+                {
+                    <li>The higher Patreon tier of the two stays.</li>
+                }
+                @if (merge.ClanName != null)
+                {
+                    <li>Its clan @merge.ClanName becomes yours.</li>
+                }
+                @if (merge.LoginsMoving.Count > 0)
+                {
+                    <li>Its logins come along: @string.Join(", ", merge.LoginsMoving).</li>
+                }
+                @if (merge.LoginsStaying.Count > 0)
+                {
+                    <li class="rf-chardelete__bad">This account already has that kind of login, so these stay behind on an empty account: @string.Join(", ", merge.LoginsStaying).</li>
+                }
+                @if (merge.OtherHasVillage && !merge.MyHasVillage)
+                {
+                    <li>Its village (level @merge.OtherVillageLevel) becomes yours.</li>
+                }
+            </ul>
+            @if (merge.VillageChoice)
+            {
+                <p class="rf-meta"><b>Both accounts have a village. Keep one; the other's level and resources are lost.</b></p>
+                <div class="rf-merge__villages">
+                    <label><input type="radio" name="village" checked="@(!keepTheirVillage)" @onchange="() => keepTheirVillage = false" /> Keep mine (level @merge.MyVillageLevel)</label>
+                    <label><input type="radio" name="village" checked="@keepTheirVillage" @onchange="() => keepTheirVillage = true" /> Keep theirs (level @merge.OtherVillageLevel)</label>
+                </div>
+            }
+            @if (merge.Blocked != null)
+            {
+                <p class="rf-chardelete__bad">@merge.Blocked</p>
+                <div class="rf-actions">
+                    <button type="button" class="rf-btn rf-btn--small" @onclick="Reload">Check again</button>
+                    <button type="button" class="rf-btn rf-btn--small" @onclick="NotNow">Not now</button>
+                </div>
+            }
+            else if (!confirmingMerge)
+            {
+                <div class="rf-actions">
+                    <button type="button" class="rf-btn rf-btn--primary" @onclick="() => confirmingMerge = true">Merge into this account</button>
+                    <button type="button" class="rf-btn" @onclick="NotNow">Not now</button>
+                </div>
+            }
+            else
+            {
+                <p class="rf-meta"><b>A merge cannot be undone from here. Merge now?</b></p>
+                <div class="rf-actions">
+                    <button type="button" class="rf-btn rf-btn--primary" disabled="@merging" @onclick="Merge">Yes, merge</button>
+                    <button type="button" class="rf-btn" @onclick="() => confirmingMerge = false">Cancel</button>
+                </div>
+            }
+        </section>
+    }
+
+    <section class="rf-panel rf-conns">
+        <ul class="rf-conns__list">
+            @foreach (var p in Platforms)
+            {
+                var row = logins.FirstOrDefault(x => string.Equals(x.Platform, p.Key, StringComparison.OrdinalIgnoreCase));
+                <li class="rf-conn">
+                    <span class="rf-conn__mark rf-conn__mark--@p.Key" aria-hidden="true">
+                        @if (p.Key == "kick")
+                        {
+                            <span>K</span>
+                        }
+                        else
+                        {
+                            <i class="@p.Icon"></i>
+                        }
+                    </span>
+                    <div class="rf-conn__body">
+                        <p class="rf-conn__platform">@p.Title</p>
+                        @if (row != null)
+                        {
+                            <p class="rf-conn__name">
+                                @(string.IsNullOrEmpty(row.PlatformUsername) ? "Connected" : row.PlatformUsername)
+                                @if (string.Equals(primary, p.Key, StringComparison.OrdinalIgnoreCase) && logins.Count > 1)
+                                {
+                                    <span class="rf-conn__tag" title="Your account and characters carry this login's name">Account name</span>
+                                }
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="rf-conn__none">@p.NotConnected</p>
+                        }
+                    </div>
+                    <div class="rf-conn__actions">
+                        @if (row == null && p.CanConnect)
+                        {
+                            <button type="button" class="rf-btn rf-btn--small rf-btn--primary" @onclick="() => Connect(p.Key)">Connect @p.Title</button>
+                        }
+                        else if (row != null && logins.Count > 1)
+                        {
+                            @if (confirming == p.Key)
+                            {
+                                <button type="button" class="rf-btn rf-btn--small rf-btn--danger" @onclick="() => Disconnect(p.Key)">Disconnect</button>
+                                <button type="button" class="rf-btn rf-btn--small" @onclick="() => confirming = null">Cancel</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="rf-btn rf-btn--small" @onclick="() => confirming = p.Key">Disconnect</button>
+                            }
+                        }
+                    </div>
+                    @if (confirming == p.Key && row != null)
+                    {
+                        <p class="rf-conn__warn">
+                            You can no longer sign in with this @p.Title login, and the bot no longer knows it is you there.
+                            Your characters stay. Used again later, this login counts as a new player.
+                            @if (p.Key == "twitch")
+                            {
+                                <b>If you stream Ravenfall on Twitch, the bot finds your channel through this login.</b>
+                            }
+                        </p>
+                    }
+                </li>
+            }
+        </ul>
+        <p class="rf-meta rf-conns__foot">
+            A login can only be on one account. If the one you connect already has its own Ravenfall account,
+            you are offered to merge it into this one.
+        </p>
+    </section>
+}
+
+@code {
+    private record PlatformRow(string Key, string Title, string Icon, bool CanConnect, string NotConnected);
+
+    private static readonly PlatformRow[] Platforms =
+    {
+        new("twitch", "Twitch", "fab fa-twitch", true, "Not connected"),
+        new("kick", "Kick", null, true, "Not connected"),
+        new("discord", "Discord", "fab fa-discord", false, "Not connected. Playing from Discord comes later."),
+    };
+
+    private RavenNest.Models.SessionInfo session;
+    private IReadOnlyList<RavenNest.DataModels.UserAccess> logins = Array.Empty<RavenNest.DataModels.UserAccess>();
+    private string primary;
+    private string confirming;
+    private string resultMessage;
+    private string resultCode;
+    private bool resultGood;
+
+    protected override void OnInitialized()
+    {
+        session = AuthService.GetSession();
+        var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+        var q = QueryHelpers.ParseQuery(uri.Query);
+        if (q.TryGetValue("m", out var m)) resultMessage = m.ToString();
+        if (q.TryGetValue("r", out var r)) resultCode = r.ToString();
+        if (q.TryGetValue("r", out r))
+            resultGood = r.ToString() == nameof(AccountLinkResult.Linked) || r.ToString() == nameof(AccountLinkResult.AlreadyLinked);
+        Load();
+    }
+
+    private AccountMergePreview merge;
+    private string mergeLogin;
+    private bool keepTheirVillage;
+    private bool confirmingMerge;
+    private bool merging;
+
+    private void Load()
+    {
+        logins = AuthService.GetMyLogins().ToList();
+        primary = AuthService.GetMyPrimaryPlatform();
+        merge = AuthService.PreviewMyPendingMerge();
+        var pending = AuthService.GetMyPendingMerge();
+        mergeLogin = pending == null ? null : Platforms.FirstOrDefault(x => x.Key == pending.Platform)?.Title + " login " + pending.PlatformName;
+    }
+
+    private void Reload() => Load();
+
+    private void NotNow()
+    {
+        AuthService.DropMyPendingMerge();
+        resultMessage = null;
+        confirmingMerge = false;
+        Load();
+    }
+
+    private async Task Merge()
+    {
+        merging = true;
+        var outcome = await AuthService.MergeMyPendingAccountAsync(keepTheirVillage);
+        merging = false;
+        confirmingMerge = false;
+        resultGood = outcome.Done;
+        resultMessage = outcome.Message;
+        Load();
+    }
+
+    private async Task Connect(string platform)
+    {
+        var url = AuthService.GetConnectUrl(platform, NavigationManager.BaseUri);
+        if (string.IsNullOrEmpty(url)) return;
+        await JS.InvokeVoidAsync("window.navigateTo", url);
+    }
+
+    private void Disconnect(string platform)
+    {
+        var r = AuthService.Disconnect(platform);
+        confirming = null;
+        var title = Platforms.First(x => x.Key == platform).Title;
+        switch (r)
+        {
+            case AccountUnlinkResult.Done: resultGood = true; resultMessage = title + " is disconnected."; break;
+            case AccountUnlinkResult.LastLogin: resultGood = false; resultMessage = "That is the only login on this account, so it stays."; break;
+            default: resultGood = false; resultMessage = title + " was not connected."; break;
+        }
+        Load();
+    }
+}

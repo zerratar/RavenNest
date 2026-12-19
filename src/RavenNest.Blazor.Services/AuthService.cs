@@ -30,6 +30,27 @@ namespace RavenNest.Blazor.Services
         private readonly PlayerManager playerManager;
         private readonly LogoService logoService;
         private readonly AppSettings settings;
+        private readonly AccountLinks accountLinks;
+
+        // The page is prerendered, so the OAuth return runs twice: once while prerendering and once when the circuit
+        // starts. A Kick code and a link ticket only work once, so the answer of the first run is kept for the second.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (object Value, DateTime Until)> onceAnswers = new();
+
+        private static bool TryGetOnceAnswer<T>(string key, out T value) where T : class
+        {
+            value = null;
+            if (string.IsNullOrEmpty(key) || !onceAnswers.TryGetValue(key, out var v) || v.Until < DateTime.UtcNow) return false;
+            value = v.Value as T;
+            return value != null;
+        }
+
+        private static T KeepOnceAnswer<T>(string key, T value) where T : class
+        {
+            var now = DateTime.UtcNow;
+            foreach (var kv in onceAnswers) if (kv.Value.Until < now) onceAnswers.TryRemove(kv.Key, out _);
+            if (!string.IsNullOrEmpty(key) && value != null) onceAnswers[key] = (value, now.AddMinutes(2));
+            return value;
+        }
 
         public AuthService(
             IOptions<AppSettings> settings,
@@ -40,9 +61,11 @@ namespace RavenNest.Blazor.Services
             PlayerManager playerManager,
             IHttpContextAccessor accessor,
             SessionInfoProvider sessionInfoProvider,
-            LogoService logoService)
+            LogoService logoService,
+            AccountLinks accountLinks)
             : base(accessor, sessionInfoProvider)
         {
+            this.accountLinks = accountLinks;
             this.logger = logger;
             this.ravenbotApi = ravenbotApi;
             this.gameData = gameData;
@@ -95,6 +118,11 @@ namespace RavenNest.Blazor.Services
 
         public async Task<SessionInfo> KickLoginAsync(string code, string scope, string code_verifier, string code_challenge, string origin = null)
         {
+            if (TryGetOnceAnswer<SessionInfo>("kick:" + code, out var earlier))
+            {
+                return earlier;
+            }
+
             try
             {
                 var session = Context.GetSessionId();
@@ -107,12 +135,25 @@ namespace RavenNest.Blazor.Services
                 var kick = new KickRequests(code, scope, code_verifier, code_challenge, redirectUrl, settings.KickClientId, settings.KickClientSecret);
                 var kickAuth = await kick.AuthenticateAsync();
 
+                // Who this is, before anything goes into the session: a Kick login with no Ravenfall account is not signed
+                // in (and no account is made for it). It has to be connected from an account first, on the Connected
+                // accounts page. Kick viewers get their account from the bot when Kick chat opens.
+                var kickUser = await GetKickUserDirectAsync(kickAuth.access_token);
+                if (kickUser == null)
+                {
+                    return null;
+                }
+
+                if (gameData.GetUserByKickId(kickUser.Id.ToString()) == null)
+                {
+                    return KeepOnceAnswer("kick:" + code, new SessionInfo { KickNotLinked = true });
+                }
+
                 var result = await sessionInfoProvider.SetKickTokenAsync(session, kickAuth.access_token);
                 var sessionInfo = result.SessionInfo;
                 var user = await sessionInfoProvider.GetKickUserAsync(session, kickAuth.access_token);
                 if (user != null)
                 {
-                    await playerManager.CreatePlayerIfNotExists(user.Id.ToString(), "kick", user.Name, "1");
                     var u = gameData.GetUserByKickId(user.Id.ToString());
                     if (u != null)
                     {
@@ -168,6 +209,163 @@ namespace RavenNest.Blazor.Services
             {
                 return null;
             }
+        }
+
+        /// <summary>The Kick user a token belongs to, asked of Kick itself (never the user kept in the session).</summary>
+        private async Task<KickRequests.KickUser> GetKickUserDirectAsync(string accessToken)
+        {
+            var json = await new KickRequests(accessToken, settings.KickClientId, settings.KickClientSecret).GetUserAsync();
+            if (string.IsNullOrEmpty(json)) return null;
+            try { return JsonConvert.DeserializeObject<KickRequests.KickUserData>(json)?.Data?.FirstOrDefault(); }
+            catch { return null; }
+        }
+
+        private async Task<RavenNest.Twitch.TwitchRequests.TwitchUser> GetTwitchUserDirectAsync(string accessToken)
+        {
+            var json = await new RavenNest.Twitch.TwitchRequests(accessToken, settings.TwitchClientId, settings.TwitchClientSecret).GetUserAsync();
+            if (string.IsNullOrEmpty(json)) return null;
+            try { return JsonConvert.DeserializeObject<RavenNest.Twitch.TwitchRequests.TwitchUserData>(json)?.Data?.FirstOrDefault(); }
+            catch { return null; }
+        }
+
+        /// <summary>
+        ///     Where Connect sends the browser: the platform's sign in, with a one-time ticket for this account in the
+        ///     state. The platform sends them back to /login/{platform}, which hands the result to <see cref="LinkTwitchAsync"/>
+        ///     or <see cref="LinkKickAsync"/>.
+        /// </summary>
+        public string GetConnectUrl(string platform, string origin = null)
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return null;
+            platform = platform?.ToLowerInvariant();
+            var ticket = accountLinks.CreateTicket(session.UserId, platform);
+            var extra = new List<StateParameters> { new("link", ticket) };
+            return platform switch
+            {
+                "twitch" => GetTwitchLoginUrl("connections", origin, extra),
+                "kick" => GetKickLoginUrl("connections", origin, extra),
+                _ => null
+            };
+        }
+
+        public async Task<AccountLinkOutcome> LinkTwitchAsync(string accessToken, string ticket)
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return new AccountLinkOutcome { Message = "You were signed out. Sign in and try again." };
+            if (TryGetOnceAnswer<AccountLinkOutcome>("link:" + ticket, out var earlier)) return earlier;
+            if (!accountLinks.TryUseTicket(ticket, session.UserId, "twitch")) return new AccountLinkOutcome { Message = "That took too long or came from another page. Try again." };
+            var tu = string.IsNullOrEmpty(accessToken) ? null : await GetTwitchUserDirectAsync(accessToken);
+            if (tu == null) return KeepOnceAnswer("link:" + ticket, new AccountLinkOutcome { Message = "Twitch did not tell us who you are. Try again." });
+            var r = accountLinks.Link(session.UserId, "twitch", tu.Id, tu.Login, accessToken, null, tu.ProfileImageUrl);
+            return KeepOnceAnswer("link:" + ticket, await FinishLinkAsync(r, "Twitch", tu.Login));
+        }
+
+        public async Task<AccountLinkOutcome> LinkKickAsync(string code, string scope, string code_verifier, string code_challenge, string ticket, string origin = null)
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return new AccountLinkOutcome { Message = "You were signed out. Sign in and try again." };
+            if (TryGetOnceAnswer<AccountLinkOutcome>("link:" + ticket, out var earlier)) return earlier;
+            if (!accountLinks.TryUseTicket(ticket, session.UserId, "kick")) return new AccountLinkOutcome { Message = "That took too long or came from another page. Try again." };
+            try
+            {
+                var redirectUrl = ResolveOrigin(origin) + "/login/kick";
+                var kick = new KickRequests(code, scope, code_verifier, code_challenge, redirectUrl, settings.KickClientId, settings.KickClientSecret);
+                var kickAuth = await kick.AuthenticateAsync();
+                var ku = kickAuth == null ? null : await GetKickUserDirectAsync(kickAuth.access_token);
+                if (ku == null) return KeepOnceAnswer("link:" + ticket, new AccountLinkOutcome { Message = "Kick did not tell us who you are. Try again." });
+                var r = accountLinks.Link(session.UserId, "kick", ku.Id.ToString(), ku.Name, kickAuth.access_token, kickAuth.refresh_token, ku.ProfilePicture);
+                return KeepOnceAnswer("link:" + ticket, await FinishLinkAsync(r, "Kick", ku.Name));
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Kick link failed: " + exc.Message);
+                return KeepOnceAnswer("link:" + ticket, new AccountLinkOutcome { Message = "Kick did not let us in. Try again." });
+            }
+        }
+
+        private async Task<AccountLinkOutcome> FinishLinkAsync(AccountLinkResult r, string platformTitle, string name)
+        {
+            var o = new AccountLinkOutcome { Result = r };
+            switch (r)
+            {
+                case AccountLinkResult.Linked: o.Message = platformTitle + " login " + name + " is connected."; break;
+                case AccountLinkResult.AlreadyLinked: o.Message = platformTitle + " login " + name + " was already connected to this account."; break;
+                case AccountLinkResult.PlatformTaken: o.Message = "This account already has a " + platformTitle + " login. Disconnect it first to connect " + name + "."; break;
+                case AccountLinkResult.OtherAccount: o.Message = platformTitle + " login " + name + " has its own Ravenfall account."; break;
+                default: o.Message = "That did not work. Try again."; break;
+            }
+
+            if (r == AccountLinkResult.Linked)
+            {
+                // the connections shown in the session come from the logins, so store it again
+                var sid = Context.GetSessionId();
+                await sessionInfoProvider.StoreAsync(sid);
+                var uid = GetSession()?.UserId;
+                if (uid != null && uid != Guid.Empty) await ravenbotApi.UpdateUserSettingsAsync(uid.Value);
+            }
+            return o;
+        }
+
+        public AccountUnlinkResult Disconnect(string platform)
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return AccountUnlinkResult.NotLinked;
+            var r = accountLinks.Unlink(session.UserId, platform);
+            if (r == AccountUnlinkResult.Done)
+            {
+                _ = sessionInfoProvider.StoreAsync(Context.GetSessionId());
+            }
+            return r;
+        }
+
+        public IReadOnlyList<DataModels.UserAccess> GetMyLogins()
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return Array.Empty<DataModels.UserAccess>();
+            return gameData.GetUserAccess(session.UserId);
+        }
+
+        public string GetMyPrimaryPlatform()
+        {
+            var session = GetSession();
+            var user = session == null ? null : gameData.GetUser(session.UserId);
+            return user == null ? null : UserNameSync.PrimaryPlatform(gameData, user);
+        }
+
+        public PendingAccountMerge GetMyPendingMerge()
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return null;
+            return accountLinks.GetPendingMerge(session.UserId);
+        }
+
+        /// <summary>What merging the account of the login just connected would do, or null when no merge is waiting.</summary>
+        public AccountMergePreview PreviewMyPendingMerge()
+        {
+            var m = GetMyPendingMerge();
+            if (m == null) return null;
+            return playerManager.PreviewAccountMerge(m.UserId, m.OtherUserId);
+        }
+
+        /// <summary>Merges the account the pending merge proved is yours into this one.</summary>
+        public async Task<AccountMergeOutcome> MergeMyPendingAccountAsync(bool keepTheirVillage)
+        {
+            var m = GetMyPendingMerge();
+            if (m == null) return new AccountMergeOutcome { Message = "That took too long. Connect the login again to merge." };
+            var outcome = playerManager.MergeAccounts(m.UserId, m.OtherUserId, keepTheirVillage);
+            if (outcome.Done)
+            {
+                accountLinks.ClearPendingMerge(m.UserId);
+                await sessionInfoProvider.StoreAsync(Context.GetSessionId());
+                try { await ravenbotApi.UpdateUserSettingsAsync(m.UserId); } catch { }
+            }
+            return outcome;
+        }
+
+        public void DropMyPendingMerge()
+        {
+            var session = GetSession();
+            if (session != null && session.Authenticated) accountLinks.ClearPendingMerge(session.UserId);
         }
 
         public async Task<SessionInfo> TwitchLoginAsync(string accessToken)
@@ -309,13 +507,15 @@ namespace RavenNest.Blazor.Services
             return "https://www.ravenfall.stream";
         }
 
-        public string GetTwitchLoginUrl(string redirectToAfterLogin = "", string origin = null)
+        public string GetTwitchLoginUrl(string redirectToAfterLogin = "", string origin = null, List<StateParameters> extraState = null)
         {
             //could move List to parameters for passing more parameters for twitch to give back. This is an odd way of doing it but bonus effect
             //of adding some protection against CSRF
             List<RavenNest.Models.StateParameters> StateParametersList = new();
             if (!string.IsNullOrEmpty(redirectToAfterLogin))
                 StateParametersList.Add(new("redirect", redirectToAfterLogin));
+            if (extraState != null)
+                StateParametersList.AddRange(extraState);
 
             var baseUrl = ResolveOrigin(origin);
 
@@ -325,7 +525,7 @@ namespace RavenNest.Blazor.Services
                     + "&state=" + GetRandomizedBase64EncodedStateParameters(StateParametersList);
         }
 
-        public string GetKickLoginUrl(string redirectToAfterLogin = "", string origin = null)
+        public string GetKickLoginUrl(string redirectToAfterLogin = "", string origin = null, List<StateParameters> extraState = null)
         {
             // Generate a new code verifier and code challenge for this login attempt.
             var codeVerifier = PkceUtil.GenerateCodeVerifier();
@@ -342,6 +542,8 @@ namespace RavenNest.Blazor.Services
             StateParametersList.Add(new("code_verifier", codeVerifier));
             StateParametersList.Add(new("code_challenge", base64EncodedCodeChallenge));
             StateParametersList.Add(new("scope", scope));
+            if (extraState != null)
+                StateParametersList.AddRange(extraState);
 
             var baseUrl = ResolveOrigin(origin);
             var kickUrl = $"https://id.kick.com/oauth/authorize?client_id={settings.KickClientId}&redirect_uri="
@@ -367,6 +569,12 @@ namespace RavenNest.Blazor.Services
         {
             return authManager.GetDecodedObjectFromState(encodedState, sourceUrl);
         }
+    }
+
+    public class AccountLinkOutcome
+    {
+        public AccountLinkResult Result { get; set; } = AccountLinkResult.Invalid;
+        public string Message { get; set; }
     }
 
     public class PkceUtil
