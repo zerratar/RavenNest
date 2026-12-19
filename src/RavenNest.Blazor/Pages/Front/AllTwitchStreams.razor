@@ -149,7 +149,7 @@
                                             }
                                             else
                                             {
-                                                <span class="rf-stream__uptime"><span class="rf-stream__dot" aria-hidden="true"></span> Live @Uptime(stream.Uptime)</span>
+                                                <span class="rf-stream__uptime"><span class="rf-stream__dot" aria-hidden="true"></span> Live@(stream.LiveFor is TimeSpan live ? " " + Uptime(live) : "")</span>
                                             }
                                         </button>
                                     }
@@ -228,8 +228,8 @@
             list = list.OrderBy(x => x.NotLive);
             list = sort switch
             {
-                "longest" => ((IOrderedEnumerable<TwitchStream>)list).ThenByDescending(x => x.Uptime),
-                "newest" => ((IOrderedEnumerable<TwitchStream>)list).ThenBy(x => x.Uptime),
+                "longest" => ((IOrderedEnumerable<TwitchStream>)list).ThenByDescending(x => x.LiveFor ?? x.Uptime),
+                "newest" => ((IOrderedEnumerable<TwitchStream>)list).ThenBy(x => x.LiveFor ?? x.Uptime),
                 "name" => ((IOrderedEnumerable<TwitchStream>)list).ThenBy(x => x.TwitchUserName, StringComparer.OrdinalIgnoreCase),
                 _ => ((IOrderedEnumerable<TwitchStream>)list).ThenByDescending(x => x.PlayerCount).ThenBy(x => x.TwitchUserName, StringComparer.OrdinalIgnoreCase)
             };
@@ -241,7 +241,8 @@
     {
         if (t.TotalMinutes < 1) return "now";
         if (t.TotalHours < 1) return (int)t.TotalMinutes + "m";
-        return (int)t.TotalHours + "h " + t.Minutes + "m";
+        if (t.TotalHours < 48) return (int)t.TotalHours + "h " + t.Minutes + "m";
+        return (int)t.TotalDays + " days";
     }
 
     protected override async Task OnInitializedAsync()

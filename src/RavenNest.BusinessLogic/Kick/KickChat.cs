@@ -174,10 +174,19 @@ namespace RavenNest.BusinessLogic.Kick
             public string Title { get; set; }
             public bool IsLive { get; set; }
             public string Thumbnail { get; set; }
+            public DateTime? StartedAt { get; set; }
             public DateTime Fetched { get; set; }
         }
 
         private readonly ConcurrentDictionary<string, KickChannelInfo> channels = new();
+
+        private static DateTime? ParseTime(JToken t)
+        {
+            if (t == null || t.Type == JTokenType.Null) return null;
+            if (t.Type == JTokenType.Date) return ((DateTime)t).ToUniversalTime();
+            return DateTime.TryParse((string)t, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var d) && d.Year > 2000 ? d : null;
+        }
 
         /// <summary>
         ///     Kick channels by broadcaster id (slug, title, live, thumbnail) for the streams pages. Asked with the app
@@ -212,6 +221,7 @@ namespace RavenNest.BusinessLogic.Kick
                             Title = (string)x["stream_title"],
                             IsLive = (bool?)x["stream"]?["is_live"] ?? false,
                             Thumbnail = (string)x["stream"]?["thumbnail"],
+                            StartedAt = ParseTime(x["stream"]?["start_time"]),
                             Fetched = DateTime.UtcNow
                         };
                         channels[id] = info;

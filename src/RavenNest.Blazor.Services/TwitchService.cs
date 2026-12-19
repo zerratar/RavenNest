@@ -76,7 +76,7 @@ namespace RavenNest.Blazor.Services
                     {
                         twitch.Live.TryGetValue(tw.PlatformId, out var t);
                         s.TwitchLive = t != null;
-                        if (t != null) { s.TwitchName = t.Login ?? s.TwitchName; s.TwitchTitle = t.Title; s.TwitchThumbnail = t.Thumbnail; }
+                        if (t != null) { s.TwitchName = t.Login ?? s.TwitchName; s.TwitchTitle = t.Title; s.TwitchThumbnail = t.Thumbnail; s.TwitchStarted = t.StartedAt; }
                     }
                 }
                 if (kc != null)
@@ -84,7 +84,7 @@ namespace RavenNest.Blazor.Services
                     kickChannels.TryGetValue(kc.PlatformId ?? "", out var ch);
                     s.KickName = kc.PlatformUsername ?? user.UserName;
                     s.KickSlug = ch?.Slug ?? KickSlug(kc.PlatformUsername);
-                    if (ch != null) { s.KickLive = ch.IsLive; s.KickTitle = ch.Title; s.KickThumbnail = ch.Thumbnail; }
+                    if (ch != null) { s.KickLive = ch.IsLive; s.KickTitle = ch.Title; s.KickThumbnail = ch.Thumbnail; s.KickStarted = ch.IsLive ? ch.StartedAt : null; }
                 }
                 s.Watching = s.OnTwitch || !s.OnKick ? "twitch" : "kick";
                 if (s.TwitchName == null) s.Watching = "kick";
@@ -100,6 +100,7 @@ namespace RavenNest.Blazor.Services
             public string Login { get; set; }
             public string Title { get; set; }
             public string Thumbnail { get; set; }
+            public DateTime? StartedAt { get; set; }
         }
 
         /// <summary>Which of these Twitch user ids are live. Known holds the ids Twitch answered for (live or not).</summary>
@@ -154,6 +155,7 @@ namespace RavenNest.Blazor.Services
                             Login = (string)x["user_login"],
                             Title = (string)x["title"],
                             Thumbnail = ((string)x["thumbnail_url"])?.Replace("{width}", "320").Replace("{height}", "180"),
+                            StartedAt = x["started_at"]?.Type == JTokenType.Date ? ((DateTime)x["started_at"]).ToUniversalTime() : null,
                         };
                         twitchLive[id] = (t, now);
                         live[id] = t;
@@ -218,8 +220,24 @@ namespace RavenNest.Blazor.Services
         /// <summary>The platform the card plays: "twitch" or "kick".</summary>
         public string Watching { get; set; } = "twitch";
 
+        public DateTime? TwitchStarted { get; set; }
+        public DateTime? KickStarted { get; set; }
+
         public int PlayerCount { get; set; }
+        /// <summary>How long the game has run (some run for months without a stop).</summary>
         public TimeSpan Uptime { get; set; }
+
+        /// <summary>How long the stream has been live, from the platform; null when it did not say.</summary>
+        public TimeSpan? LiveFor
+        {
+            get
+            {
+                var starts = new[] { OnTwitch ? TwitchStarted : null, OnKick ? KickStarted : null }.Where(x => x != null).ToList();
+                if (starts.Count == 0) return null;
+                var t = DateTime.UtcNow - starts.Min().Value;
+                return t < TimeSpan.Zero ? TimeSpan.Zero : t;
+            }
+        }
         public bool IsVisible { get; set; }
         public string ClientVersion { get; set; }
         public bool IsLatestVersion { get; set; }
