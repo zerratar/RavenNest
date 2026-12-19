@@ -97,11 +97,11 @@ namespace RavenNest.Blazor.Pages.Front
         public async Task<IReadOnlyList<TwitchStream>> GetTwitchStreamsAsync(int take)
         {
             var random = new Random();
-            return await Task.Run(() => TwitchService
-                    .GetTwitchStreams()
+            return (await TwitchService.GetStreamsAsync())
+                    .Where(x => !x.NotLive)
                     .OrderBy(x => random.Next())
                     .Take(take)
-                    .ToList());
+                    .ToList();
         }
 
         private void ShowStream(TwitchStream stream)

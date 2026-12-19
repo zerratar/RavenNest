@@ -1027,6 +1027,98 @@
     margin-bottom: var(--rf-space-4);
 }
 
+/* Platform tabs on the left, search and sort on the right; they stack on a phone. */
+.rf-front .rf-streams__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--rf-space-3) var(--rf-space-5);
+    margin: var(--rf-space-5) 0 var(--rf-space-5);
+    border-bottom: 1px solid var(--rf-line);
+}
+
+.rf-front .rf-streams__tabs {
+    border-bottom: 0;
+    margin-bottom: 0;
+}
+
+.rf-front .rf-streams__tabs .rf-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--rf-space-2);
+    font-size: var(--rf-size-small);
+}
+
+.rf-front .rf-streams__count {
+    min-width: 1.6em;
+    padding: 0 0.4em;
+    border-radius: 999px;
+    background: var(--rf-surface-3);
+    color: var(--rf-ink);
+    font-size: 0.85em;
+    text-align: center;
+}
+
+.rf-front .rf-tab.is-active .rf-streams__count {
+    background: var(--rf-gold);
+    color: var(--rf-ink-inverse);
+}
+
+.rf-front .rf-streams__tools {
+    display: flex;
+    gap: var(--rf-space-2);
+    padding-bottom: var(--rf-space-2);
+}
+
+.rf-front .rf-streams__search {
+    width: 14rem;
+}
+
+/* On a phone: the three tabs on one line, search and sort sharing the next one. */
+@media (max-width: 40rem) {
+    .rf-front .rf-streams__tabs {
+        flex-wrap: nowrap;
+        width: 100%;
+    }
+
+    .rf-front .rf-streams__tabs .rf-tab {
+        padding: var(--rf-space-3) var(--rf-space-2);
+    }
+
+    .rf-front .rf-streams__tools {
+        width: 100%;
+    }
+
+    .rf-front .rf-streams__search {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+    }
+
+    .rf-front .rf-streams__sort {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+}
+
+.rf-front .rf-streams__none {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--rf-space-3);
+    margin-bottom: var(--rf-space-5);
+}
+
+.rf-front .rf-streams__none p {
+    margin: 0;
+}
+
+.rf-front .rf-streams__lead {
+    margin-top: var(--rf-space-5);
+}
+
 .rf-front .rf-streams__grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
@@ -1106,10 +1198,162 @@
     text-decoration: none;
 }
 
+.rf-front .rf-stream__also {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--rf-space-2);
+    font-weight: 700;
+    color: var(--rf-ink-muted);
+    text-decoration: none;
+}
+
+.rf-front .rf-stream__also:hover,
+.rf-front .rf-stream__also:focus-visible {
+    color: var(--rf-gold-bright);
+    text-decoration: underline;
+}
+
 .rf-front .rf-stream__name:hover,
 .rf-front .rf-stream__name:focus-visible {
     color: var(--rf-gold-bright);
     text-decoration: underline;
+}
+
+/* A thin top edge in the platform's colour. */
+.rf-front .rf-stream--twitch {
+    border-top: 3px solid var(--rf-twitch);
+}
+
+.rf-front .rf-stream--kick {
+    border-top: 3px solid #53fc18;
+}
+
+.rf-front .rf-stream__media {
+    position: relative;
+}
+
+/* Platform and live time sit on the preview, like the platforms' own cards. */
+.rf-front .rf-stream__platforms {
+    position: absolute;
+    top: var(--rf-space-2);
+    left: var(--rf-space-2);
+    display: flex;
+    gap: var(--rf-space-1);
+}
+
+.rf-front .rf-stream__platform,
+.rf-front .rf-stream__uptime {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.2em 0.55em;
+    border-radius: var(--rf-radius-sm);
+    background: rgba(8, 10, 14, 0.82);
+    color: #fff;
+    font-size: var(--rf-size-small);
+    font-weight: 700;
+}
+
+.rf-front .rf-stream__platform--twitch i,
+.rf-front .rf-stream__icon--twitch {
+    color: #b98cff;
+}
+
+.rf-front .rf-stream__uptime {
+    position: absolute;
+    top: var(--rf-space-2);
+    right: var(--rf-space-2);
+}
+
+/* Kick has no preview picture without a live thumbnail: its green, faintly. */
+.rf-front .rf-stream--kick .rf-stream__preview {
+    background-color: #10160f;
+    background-image: radial-gradient(circle at 50% 40%, rgba(83, 252, 24, 0.16), transparent 65%);
+}
+
+.rf-front .rf-stream__idle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--rf-space-2);
+    aspect-ratio: 16 / 9;
+    background: var(--rf-surface-2);
+    color: var(--rf-ink-muted);
+    font-weight: 700;
+}
+
+.rf-front .rf-stream__idle i {
+    font-size: 1.6rem;
+}
+
+/* A game that runs while neither channel is live: shown, but quieter and last. */
+.rf-front .rf-stream--off {
+    opacity: 0.7;
+    border-top-color: var(--rf-line-strong);
+}
+
+.rf-front .rf-stream__channels {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rf-space-1);
+}
+
+/* Twitch or Kick for a game live on both. */
+.rf-front .rf-stream__switch {
+    display: flex;
+    align-items: center;
+    gap: var(--rf-space-1);
+    font-size: var(--rf-size-small);
+    color: var(--rf-ink-muted);
+}
+
+.rf-front .rf-stream__switch > span {
+    margin-right: var(--rf-space-1);
+}
+
+.rf-front .rf-stream__switch button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.2em 0.6em;
+    border: 1px solid var(--rf-line-strong);
+    border-radius: var(--rf-radius-sm);
+    background: var(--rf-surface-2);
+    color: var(--rf-ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.rf-front .rf-stream__switch button.is-active {
+    border-color: var(--rf-gold);
+    color: var(--rf-gold);
+}
+
+.rf-front .rf-stream__switch button:focus-visible {
+    outline: none;
+    box-shadow: var(--rf-focus);
+}
+
+.rf-front .rf-stream__dot {
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    background: #ff4d4d;
+}
+
+.rf-front .rf-stream__out {
+    font-size: 0.6em;
+    opacity: 0.6;
+}
+
+.rf-front .rf-stream__players {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    color: var(--rf-ink);
+    font-weight: 700;
 }
 
 /* A stream title is one line of someone else's text and can be any length. */

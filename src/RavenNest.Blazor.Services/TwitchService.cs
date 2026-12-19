@@ -1,61 +1,251 @@
-﻿using RavenNest.BusinessLogic.Data;
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Newtonsoft.Json.Linq;
+using RavenNest.BusinessLogic;
+using RavenNest.BusinessLogic.Data;
 using RavenNest.BusinessLogic.Game;
+using RavenNest.BusinessLogic.Kick;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace RavenNest.Blazor.Services
 {
+    /// <summary>
+    ///     The running games as stream cards for /streams and the front page. One card per game, with every platform it
+    ///     is live on: Twitch and Kick are asked (at most once a minute) whether the account's channels are live, since
+    ///     neither the game nor the server knows where a game is being streamed. When a platform does not answer, the
+    ///     account's logins decide, like before: Twitch when it has a Twitch login, Kick when it only has Kick.
+    /// </summary>
     public class TwitchService
     {
-        private readonly GameData gameData;
+        private static readonly HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(1);
 
-        public TwitchService(GameData gameData)
+        private readonly GameData gameData;
+        private readonly KickChat kick;
+        private readonly AppSettings settings;
+        private readonly ILogger<TwitchService> logger;
+
+        private readonly ConcurrentDictionary<string, (TwitchLive Live, DateTime Fetched)> twitchLive = new();
+        private readonly SemaphoreSlim tokenMutex = new(1, 1);
+        private string appToken;
+        private DateTime appTokenExpires;
+
+        public TwitchService(GameData gameData, KickChat kick, IOptions<AppSettings> settings, ILogger<TwitchService> logger)
         {
             this.gameData = gameData;
+            this.kick = kick;
+            this.settings = settings.Value;
+            this.logger = logger;
         }
 
-        public IReadOnlyList<TwitchStream> GetTwitchStreams()
+        public async Task<IReadOnlyList<TwitchStream>> GetStreamsAsync()
         {
-            var ran = new Random();
-            var output = new List<TwitchStream>();
             var sessions = gameData.GetActiveSessions();
-            foreach (var session in sessions)
-            {
-                var stream = new TwitchStream();
-                var user = gameData.GetUser(session.UserId);
-                if (user == null)
-                {
-                    continue;
-                }
+            var rows = sessions.Select(s => (Session: s, User: gameData.GetUser(s.UserId))).Where(x => x.User != null)
+                .Select(x => (x.Session, x.User, Twitch: gameData.GetUserAccess(x.User.Id, "twitch"), Kick: gameData.GetUserAccess(x.User.Id, "kick")))
+                .ToList();
 
-                stream.TwitchUserName = user.UserName;
-                stream.UserTitle = "";
-                stream.Uptime = DateTime.UtcNow - session.Started;
-                stream.PlayerCount = gameData.GetActiveSessionCharacters(session).Count;
-                (stream.ClientVersion, stream.IsLatestVersion) = ClientVersionInfo.Of(gameData, session);
-                stream.LatestVersion = ClientVersionInfo.Latest(gameData);
-                output.Add(stream);
+            var twitchTask = GetTwitchLiveAsync(rows.Where(x => x.Twitch != null).Select(x => x.Twitch.PlatformId));
+            var kickTask = rows.Any(x => x.Kick != null)
+                ? kick.GetChannelsAsync(rows.Where(x => x.Kick != null).Select(x => x.Kick.PlatformId))
+                : Task.FromResult<IReadOnlyDictionary<string, KickChat.KickChannelInfo>>(new Dictionary<string, KickChat.KickChannelInfo>());
+            var twitch = await twitchTask;
+            var kickChannels = await kickTask;
+
+            var output = new List<TwitchStream>();
+            foreach (var (session, user, tw, kc) in rows)
+            {
+                var s = new TwitchStream
+                {
+                    Uptime = DateTime.UtcNow - session.Started,
+                    PlayerCount = gameData.GetActiveSessionCharacters(session).Count,
+                    LatestVersion = ClientVersionInfo.Latest(gameData),
+                };
+                (s.ClientVersion, s.IsLatestVersion) = ClientVersionInfo.Of(gameData, session);
+
+                if (tw != null || kc == null)
+                {
+                    s.TwitchName = tw?.PlatformUsername ?? user.UserName;
+                    if (tw != null && twitch.Known.Contains(tw.PlatformId))
+                    {
+                        twitch.Live.TryGetValue(tw.PlatformId, out var t);
+                        s.TwitchLive = t != null;
+                        if (t != null) { s.TwitchName = t.Login ?? s.TwitchName; s.TwitchTitle = t.Title; s.TwitchThumbnail = t.Thumbnail; }
+                    }
+                }
+                if (kc != null)
+                {
+                    kickChannels.TryGetValue(kc.PlatformId ?? "", out var ch);
+                    s.KickName = kc.PlatformUsername ?? user.UserName;
+                    s.KickSlug = ch?.Slug ?? KickSlug(kc.PlatformUsername);
+                    if (ch != null) { s.KickLive = ch.IsLive; s.KickTitle = ch.Title; s.KickThumbnail = ch.Thumbnail; }
+                }
+                s.Watching = s.OnTwitch || !s.OnKick ? "twitch" : "kick";
+                if (s.TwitchName == null) s.Watching = "kick";
+                output.Add(s);
             }
+
+            var ran = new Random();
             return output.OrderBy(x => ran.Next()).ToList();
         }
+
+        private sealed class TwitchLive
+        {
+            public string Login { get; set; }
+            public string Title { get; set; }
+            public string Thumbnail { get; set; }
+        }
+
+        /// <summary>Which of these Twitch user ids are live. Known holds the ids Twitch answered for (live or not).</summary>
+        private async Task<(HashSet<string> Known, Dictionary<string, TwitchLive> Live)> GetTwitchLiveAsync(IEnumerable<string> userIds)
+        {
+            var known = new HashSet<string>();
+            var live = new Dictionary<string, TwitchLive>();
+            var ids = userIds.Where(x => !string.IsNullOrEmpty(x) && x.All(char.IsDigit)).Distinct().ToList();
+            var missing = new List<string>();
+            foreach (var id in ids)
+            {
+                if (twitchLive.TryGetValue(id, out var c))
+                {
+                    known.Add(id);
+                    if (c.Live != null) live[id] = c.Live;
+                    if (DateTime.UtcNow - c.Fetched > Fresh) missing.Add(id);
+                }
+                else missing.Add(id);
+            }
+            if (missing.Count == 0) return (known, live);
+
+            try
+            {
+                var token = await GetTwitchAppTokenAsync();
+                if (token == null) return (known, live);
+                foreach (var chunk in missing.Chunk(100))
+                {
+                    using var req = new HttpRequestMessage(HttpMethod.Get, "https://api.twitch.tv/helix/streams?first=100&" + string.Join("&", chunk.Select(x => "user_id=" + x)));
+                    req.Headers.Add("Client-Id", settings.TwitchClientId);
+                    req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                    using var res = await http.SendAsync(req);
+                    if (!res.IsSuccessStatusCode)
+                    {
+                        if (res.StatusCode == System.Net.HttpStatusCode.Unauthorized) appToken = null;
+                        logger.LogError("Twitch streams: " + (int)res.StatusCode);
+                        continue;
+                    }
+                    var data = JObject.Parse(await res.Content.ReadAsStringAsync())["data"] as JArray;
+                    var now = DateTime.UtcNow;
+                    foreach (var id in chunk)
+                    {
+                        twitchLive[id] = (null, now);
+                        known.Add(id);
+                        live.Remove(id);
+                    }
+                    foreach (var x in data ?? new JArray())
+                    {
+                        var id = (string)x["user_id"];
+                        if (string.IsNullOrEmpty(id) || (string)x["type"] != "live") continue;
+                        var t = new TwitchLive
+                        {
+                            Login = (string)x["user_login"],
+                            Title = (string)x["title"],
+                            Thumbnail = ((string)x["thumbnail_url"])?.Replace("{width}", "320").Replace("{height}", "180"),
+                        };
+                        twitchLive[id] = (t, now);
+                        live[id] = t;
+                    }
+                }
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Twitch streams: " + exc.Message);
+            }
+            return (known, live);
+        }
+
+        private async Task<string> GetTwitchAppTokenAsync()
+        {
+            if (appToken != null && DateTime.UtcNow < appTokenExpires) return appToken;
+            await tokenMutex.WaitAsync();
+            try
+            {
+                if (appToken != null && DateTime.UtcNow < appTokenExpires) return appToken;
+                using var res = await http.PostAsync("https://id.twitch.tv/oauth2/token", new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["client_id"] = settings.TwitchClientId,
+                    ["client_secret"] = settings.TwitchClientSecret,
+                    ["grant_type"] = "client_credentials",
+                }));
+                if (!res.IsSuccessStatusCode)
+                {
+                    logger.LogError("Twitch streams: no app token: " + (int)res.StatusCode);
+                    return null;
+                }
+                var j = JObject.Parse(await res.Content.ReadAsStringAsync());
+                appToken = (string)j["access_token"];
+                appTokenExpires = DateTime.UtcNow.AddSeconds(Math.Max(300, (int?)j["expires_in"] ?? 3600) - 120);
+                return appToken;
+            }
+            finally
+            {
+                tokenMutex.Release();
+            }
+        }
+
+        /// <summary>Kick's channel slug from the name when Kick did not answer: lower case, underscores as hyphens.</summary>
+        private static string KickSlug(string name) => string.IsNullOrEmpty(name) ? null : name.Trim().ToLowerInvariant().Replace('_', '-');
     }
 
+    /// <summary>One running game. Twitch* is set when the account has a Twitch login (or no Kick one), Kick* when it has Kick.</summary>
     public class TwitchStream
     {
-        public string TwitchUserName { get; set; }
-        public string UserTitle { get; set; }
+        public string TwitchName { get; set; }
+        /// <summary>Null when Twitch was not asked or did not answer.</summary>
+        public bool? TwitchLive { get; set; }
+        public string TwitchTitle { get; set; }
+        public string TwitchThumbnail { get; set; }
+
+        public string KickName { get; set; }
+        public string KickSlug { get; set; }
+        public bool? KickLive { get; set; }
+        public string KickTitle { get; set; }
+        public string KickThumbnail { get; set; }
+
+        /// <summary>The platform the card plays: "twitch" or "kick".</summary>
+        public string Watching { get; set; } = "twitch";
+
         public int PlayerCount { get; set; }
         public TimeSpan Uptime { get; set; }
         public bool IsVisible { get; set; }
-
-        /// <summary>The game version the stream runs, as the game reported it; empty when unknown.</summary>
         public string ClientVersion { get; set; }
-
-        /// <summary>Whether that is the newest release (or newer), so viewers know where the new things are.</summary>
         public bool IsLatestVersion { get; set; }
-
         public string LatestVersion { get; set; }
+
+        /// <summary>Live on Twitch, or not known and nothing says Kick instead.</summary>
+        public bool OnTwitch => TwitchName != null && (TwitchLive == true || (TwitchLive == null && KickLive != true));
+        /// <summary>Live on Kick, or not known and the account has no Twitch login.</summary>
+        public bool OnKick => KickName != null && (KickLive == true || (KickLive == null && TwitchName == null));
+        public bool OnBoth => OnTwitch && OnKick;
+        /// <summary>Both platforms answered and neither is live: the game runs off stream.</summary>
+        public bool NotLive => !OnTwitch && !OnKick;
+
+        public bool IsKick => Watching == "kick";
+        public string PlatformTitle => IsKick ? "Kick" : "Twitch";
+        /// <summary>The name of the platform being watched (both names show on the card).</summary>
+        public string TwitchUserName => IsKick ? KickName : TwitchName;
+        public string UserTitle => (IsKick ? KickTitle : TwitchTitle) ?? "";
+        public string TwitchUrl => "https://www.twitch.tv/" + TwitchName;
+        public string KickUrl => "https://kick.com/" + KickSlug;
+        public string ChannelUrl => IsKick ? KickUrl : TwitchUrl;
+        public string PlayerUrl => IsKick
+            ? "https://player.kick.com/" + KickSlug + "?autoplay=false"
+            : "https://player.twitch.tv/?channel=" + TwitchName + "&autoplay=false&parent=www.ravenfall.stream&parent=ravenfall.stream&parent=www.ravenfall.gg&parent=ravenfall.gg&parent=localhost";
+        /// <summary>Empty for a Kick stream without a thumbnail (the card shows its plain background).</summary>
+        public string PreviewUrl => IsKick ? (KickThumbnail ?? "") : (TwitchThumbnail ?? "https://static-cdn.jtvnw.net/previews-ttv/live_user_" + TwitchName + "-320x180.jpg");
     }
 
     /// <summary>The game version a stream runs, for the stream cards and the towns list.</summary>

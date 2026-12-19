@@ -41,22 +41,17 @@
                         </a>
                     </div>
                     <p class="rf-meta">
-                        Streaming it yourself puts you on this page with no setup beyond running the
-                        game.
+                        Streaming it yourself, on Twitch or Kick, puts you on this page with no setup
+                        beyond running the game.
                     </p>
                 </div>
             }
             else
             {
-                @*
-                    Two numbers that were on the page already and never added up. How many streams
-                    are live and how many people are playing across them is the whole question this
-                    page answers, and a visitor had to count the tiles.
-                *@
                 <div class="rf-stats">
                     <div class="rf-stat">
-                        <div class="rf-stat__value">@twitchStreams.Count</div>
-                        <div class="rf-stat__label">@(twitchStreams.Count == 1 ? "Stream live" : "Streams live")</div>
+                        <div class="rf-stat__value">@LiveCount</div>
+                        <div class="rf-stat__label">@(LiveCount == 1 ? "Stream live" : "Streams live")</div>
                     </div>
                     <div class="rf-stat">
                         <div class="rf-stat__value">@TotalPlayers.ToString("N0")</div>
@@ -64,54 +59,147 @@
                     </div>
                 </div>
 
-                <p class="rf-meta rf-streams__lead">
-                    Pick one to watch it here, or open it on Twitch.
-                </p>
-
-                <div class="rf-streams__grid">
-                    @foreach (var stream in twitchStreams)
-                    {
-                        <div class="rf-stream">
-                            @if (stream.IsVisible)
-                            {
-                                <iframe class="rf-stream__player"
-                                        title="@stream.TwitchUserName on Twitch"
-                                        src="https://player.twitch.tv/?channel=@(stream.TwitchUserName)&autoplay=false&parent=www.ravenfall.stream&parent=ravenfall.stream&parent=www.ravenfall.gg&parent=ravenfall.gg&parent=localhost"
-                                        height="180"
-                                        width="320"
-                                        frameborder="0"
-                                        scrolling="no"
-                                        allowfullscreen="true">
-                                </iframe>
-                            }
-                            else
-                            {
-                                <button type="button"
-                                        class="rf-stream__preview"
-                                        aria-label="Watch @stream.TwitchUserName here"
-                                        style="background-image: url('@("https://static-cdn.jtvnw.net/previews-ttv/live_user_" + stream.TwitchUserName + "-320x180.jpg")')"
-                                        @onclick="() => ShowStream(stream)">
-                                    <span class="rf-stream__play"><i class="fas fa-play" aria-hidden="true"></i></span>
-                                </button>
-                            }
-
-                            <div class="rf-stream__body">
-                                <a class="rf-stream__name" href="https://www.twitch.tv/@stream.TwitchUserName" target="_blank" rel="noopener">
-                                    <i class="fab fa-twitch" aria-hidden="true"></i> @stream.TwitchUserName
-                                </a>
-                                @if (!string.IsNullOrEmpty(stream.UserTitle))
-                                {
-                                    <span class="rf-stream__title" title="@stream.UserTitle">@stream.UserTitle</span>
-                                }
-                                <span class="rf-stream__meta">
-                                    <span class="rf-badge rf-badge--good">Live</span>
-                                    <span>@stream.PlayerCount @(stream.PlayerCount == 1 ? "player" : "players")</span>
-                                    <ClientVersionBadge Version="@stream.ClientVersion" IsLatest="@stream.IsLatestVersion" Latest="@stream.LatestVersion" />
-                                </span>
-                            </div>
-                        </div>
-                    }
+                @*
+                    Platform tabs with counts, a name search and a sort. Kick has its tab even at 0, so
+                    streamers see that Kick streams show up here too.
+                *@
+                <div class="rf-streams__bar">
+                    <div class="rf-tabs rf-streams__tabs" role="tablist" aria-label="Platform">
+                        <button type="button" role="tab" class="rf-tab @(platform == "" ? "is-active" : "")" aria-selected="@(platform == "")" @onclick='() => platform = ""'>
+                            All <span class="rf-streams__count">@twitchStreams.Count</span>
+                        </button>
+                        <button type="button" role="tab" class="rf-tab @(platform == "twitch" ? "is-active" : "")" aria-selected="@(platform == "twitch")" @onclick='() => platform = "twitch"'>
+                            <i class="fab fa-twitch" aria-hidden="true"></i> Twitch <span class="rf-streams__count">@twitchStreams.Count(x => x.OnTwitch)</span>
+                        </button>
+                        <button type="button" role="tab" class="rf-tab @(platform == "kick" ? "is-active" : "")" aria-selected="@(platform == "kick")" @onclick='() => platform = "kick"'>
+                            <span class="rf-kickmark" aria-hidden="true">K</span> Kick <span class="rf-streams__count">@twitchStreams.Count(x => x.OnKick)</span>
+                        </button>
+                    </div>
+                    <div class="rf-streams__tools">
+                        <input class="rf-input rf-streams__search" type="search" placeholder="Find a streamer" aria-label="Find a streamer"
+                               @bind="search" @bind:event="oninput" />
+                        <select class="rf-input rf-streams__sort" aria-label="Sort streams" @bind="sort">
+                            <option value="players">Most players</option>
+                            <option value="longest">Live the longest</option>
+                            <option value="newest">Just started</option>
+                            <option value="name">By name</option>
+                        </select>
+                    </div>
                 </div>
+
+                @if (Shown.Count == 0)
+                {
+                    <div class="rf-panel rf-streams__none">
+                        <p>
+                            @(string.IsNullOrWhiteSpace(search)
+                                ? "No " + (platform == "kick" ? "Kick" : "Twitch") + " streams are running Ravenfall right now."
+                                : "No live stream matches \"" + search.Trim() + "\".")
+                        </p>
+                        <button type="button" class="rf-btn rf-btn--small" @onclick='() => { platform = ""; search = ""; }'>Show all streams</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="rf-streams__grid">
+                        @foreach (var stream in Shown)
+                        {
+                            <div class="rf-stream @(stream.IsKick ? "rf-stream--kick" : "rf-stream--twitch") @(stream.NotLive ? "rf-stream--off" : "")" @key="stream">
+                                <div class="rf-stream__media">
+                                    @if (stream.NotLive)
+                                    {
+                                        @* nothing to watch: the game runs but neither channel is live *@
+                                        <div class="rf-stream__idle">
+                                            <i class="fas fa-moon" aria-hidden="true"></i>
+                                            <span>Game running @Uptime(stream.Uptime), not streaming</span>
+                                        </div>
+                                    }
+                                    else if (stream.IsVisible)
+                                    {
+                                        <iframe class="rf-stream__player"
+                                                title="@stream.TwitchUserName on @stream.PlatformTitle"
+                                                src="@stream.PlayerUrl"
+                                                height="180"
+                                                width="320"
+                                                frameborder="0"
+                                                scrolling="no"
+                                                allowfullscreen="true">
+                                        </iframe>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="rf-stream__preview"
+                                                aria-label="Watch @stream.TwitchUserName here on @stream.PlatformTitle"
+                                                style="@(string.IsNullOrEmpty(stream.PreviewUrl) ? "" : "background-image: url('" + stream.PreviewUrl + "')")"
+                                                @onclick="() => ShowStream(stream)">
+                                            <span class="rf-stream__play"><i class="fas fa-play" aria-hidden="true"></i></span>
+                                            <span class="rf-stream__platforms">
+                                                @if (stream.OnTwitch)
+                                                {
+                                                    <span class="rf-stream__platform rf-stream__platform--twitch"><i class="fab fa-twitch" aria-hidden="true"></i> Twitch</span>
+                                                }
+                                                @if (stream.OnKick)
+                                                {
+                                                    <span class="rf-stream__platform rf-stream__platform--kick"><span class="rf-kickmark" aria-hidden="true">K</span> Kick</span>
+                                                }
+                                            </span>
+                                            @if (stream.NotLive)
+                                            {
+                                                <span class="rf-stream__uptime">Game running, not live</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="rf-stream__uptime"><span class="rf-stream__dot" aria-hidden="true"></span> Live @Uptime(stream.Uptime)</span>
+                                            }
+                                        </button>
+                                    }
+                                </div>
+
+                                <div class="rf-stream__body">
+                                    @*
+                                        Every channel the game is on, each with its own name: the same streamer can
+                                        be called something else on Kick than on Twitch.
+                                    *@
+                                    <div class="rf-stream__channels">
+                                        @if (stream.TwitchName != null && (stream.OnTwitch || stream.NotLive))
+                                        {
+                                            <a class="rf-stream__name" href="@stream.TwitchUrl" target="_blank" rel="noopener" title="Open on Twitch">
+                                                <i class="fab fa-twitch rf-stream__icon--twitch" aria-hidden="true"></i> @stream.TwitchName
+                                            </a>
+                                        }
+                                        @if (stream.KickName != null && (stream.OnKick || stream.NotLive))
+                                        {
+                                            <a class="rf-stream__name" href="@stream.KickUrl" target="_blank" rel="noopener" title="Open on Kick">
+                                                <span class="rf-kickmark" aria-hidden="true">K</span> @stream.KickName
+                                            </a>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(stream.UserTitle))
+                                    {
+                                        <span class="rf-stream__title" title="@stream.UserTitle">@stream.UserTitle</span>
+                                    }
+                                    <span class="rf-stream__meta">
+                                        <span class="rf-stream__players"><i class="fas fa-users" aria-hidden="true"></i> @stream.PlayerCount @(stream.PlayerCount == 1 ? "player" : "players")</span>
+                                        <ClientVersionBadge Version="@stream.ClientVersion" IsLatest="@stream.IsLatestVersion" Latest="@stream.LatestVersion" />
+                                    </span>
+                                    @if (stream.OnBoth)
+                                    {
+                                        <div class="rf-stream__switch" role="group" aria-label="Watch on">
+                                            <span>Watch on</span>
+                                            <button type="button" class="@(!stream.IsKick ? "is-active" : "")" aria-pressed="@(!stream.IsKick)" @onclick='() => Watch(stream, "twitch")'><i class="fab fa-twitch" aria-hidden="true"></i> Twitch</button>
+                                            <button type="button" class="@(stream.IsKick ? "is-active" : "")" aria-pressed="@stream.IsKick" @onclick='() => Watch(stream, "kick")'><span class="rf-kickmark" aria-hidden="true">K</span> Kick</button>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <p class="rf-meta rf-streams__lead">
+                    Type <span class="rf-cmd">!join</span> in any of these chats to play. Streaming yourself puts you
+                    here with no setup beyond running the game, on Twitch or Kick.
+                </p>
             }
         </div>
     </div>
@@ -121,10 +209,49 @@
     private IReadOnlyList<TwitchStream> twitchStreams;
 
     private int TotalPlayers => twitchStreams?.Sum(x => x.PlayerCount) ?? 0;
+    private int LiveCount => twitchStreams?.Count(x => !x.NotLive) ?? 0;
+    private string platform = "";
+    private string search = "";
+    private string sort = "players";
+
+    private IReadOnlyList<TwitchStream> Shown
+    {
+        get
+        {
+            IEnumerable<TwitchStream> list = twitchStreams ?? new List<TwitchStream>();
+            if (platform == "kick") list = list.Where(x => x.OnKick);
+            else if (platform == "twitch") list = list.Where(x => x.OnTwitch);
+            if (!string.IsNullOrWhiteSpace(search))
+                list = list.Where(x => (x.TwitchName ?? "").Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)
+                    || (x.KickName ?? "").Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
+            // games running off stream go last, whatever the sort
+            list = list.OrderBy(x => x.NotLive);
+            list = sort switch
+            {
+                "longest" => ((IOrderedEnumerable<TwitchStream>)list).ThenByDescending(x => x.Uptime),
+                "newest" => ((IOrderedEnumerable<TwitchStream>)list).ThenBy(x => x.Uptime),
+                "name" => ((IOrderedEnumerable<TwitchStream>)list).ThenBy(x => x.TwitchUserName, StringComparer.OrdinalIgnoreCase),
+                _ => ((IOrderedEnumerable<TwitchStream>)list).ThenByDescending(x => x.PlayerCount).ThenBy(x => x.TwitchUserName, StringComparer.OrdinalIgnoreCase)
+            };
+            return list.ToList();
+        }
+    }
+
+    private static string Uptime(TimeSpan t)
+    {
+        if (t.TotalMinutes < 1) return "now";
+        if (t.TotalHours < 1) return (int)t.TotalMinutes + "m";
+        return (int)t.TotalHours + "h " + t.Minutes + "m";
+    }
 
     protected override async Task OnInitializedAsync()
     {
-        twitchStreams = await Task.Run(() => TwitchService.GetTwitchStreams());
+        twitchStreams = await TwitchService.GetStreamsAsync();
+    }
+
+    private void Watch(TwitchStream stream, string on)
+    {
+        stream.Watching = on;
     }
 
     private void ShowStream(TwitchStream stream)

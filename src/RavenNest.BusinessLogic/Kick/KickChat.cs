@@ -162,6 +162,64 @@ namespace RavenNest.BusinessLogic.Kick
             }
         }
 
+        public class KickChannelInfo
+        {
+            public string Slug { get; set; }
+            public string Title { get; set; }
+            public bool IsLive { get; set; }
+            public string Thumbnail { get; set; }
+            public DateTime Fetched { get; set; }
+        }
+
+        private readonly ConcurrentDictionary<string, KickChannelInfo> channels = new();
+
+        /// <summary>
+        ///     Kick channels by broadcaster id (slug, title, live, thumbnail) for the streams pages. Asked with the app
+        ///     token, 50 at a time, kept a minute; when Kick does not answer the last known answer is used.
+        /// </summary>
+        public async Task<IReadOnlyDictionary<string, KickChannelInfo>> GetChannelsAsync(IEnumerable<string> broadcasterIds)
+        {
+            var result = new Dictionary<string, KickChannelInfo>();
+            var ids = broadcasterIds.Where(x => !string.IsNullOrEmpty(x) && x.All(char.IsDigit)).Distinct().ToList();
+            var missing = new List<string>();
+            foreach (var id in ids)
+            {
+                if (channels.TryGetValue(id, out var c)) result[id] = c;
+                if (c == null || DateTime.UtcNow - c.Fetched > TimeSpan.FromMinutes(1)) missing.Add(id);
+            }
+            if (missing.Count == 0) return result;
+            try
+            {
+                var token = await GetAppTokenAsync();
+                if (token == null) return result;
+                foreach (var chunk in missing.Chunk(50))
+                {
+                    var r = await SendAsync(HttpMethod.Get, ApiUrl + "public/v1/channels?" + string.Join("&", chunk.Select(x => "broadcaster_user_id=" + x)), token, null);
+                    if (!r.Ok || JObject.Parse(r.Body)["data"] is not JArray data) continue;
+                    foreach (var x in data)
+                    {
+                        var id = (string)x["broadcaster_user_id"];
+                        if (string.IsNullOrEmpty(id)) continue;
+                        var info = new KickChannelInfo
+                        {
+                            Slug = (string)x["slug"],
+                            Title = (string)x["stream_title"],
+                            IsLive = (bool?)x["stream"]?["is_live"] ?? false,
+                            Thumbnail = (string)x["stream"]?["thumbnail"],
+                            Fetched = DateTime.UtcNow
+                        };
+                        channels[id] = info;
+                        result[id] = info;
+                    }
+                }
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Kick channels: " + exc.Message);
+            }
+            return result;
+        }
+
         private async Task UnsubscribeAsync(string broadcasterId)
         {
             try

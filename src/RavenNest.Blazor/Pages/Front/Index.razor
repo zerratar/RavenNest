@@ -184,8 +184,8 @@
                         @if (stream.IsVisible)
                         {
                             <iframe class="rf-stream__player"
-                                    title="@stream.TwitchUserName on Twitch"
-                                    src="https://player.twitch.tv/?channel=@(stream.TwitchUserName)&autoplay=false&parent=www.ravenfall.stream&parent=ravenfall.stream&parent=www.ravenfall.gg&parent=ravenfall.gg&parent=localhost"
+                                    title="@stream.TwitchUserName on @stream.PlatformTitle"
+                                    src="@stream.PlayerUrl"
                                     height="180" width="320" frameborder="0" scrolling="no"
                                     allowfullscreen="true">
                             </iframe>
@@ -195,16 +195,20 @@
                             <button type="button"
                                     class="rf-stream__preview"
                                     aria-label="Watch @stream.TwitchUserName here"
-                                    style="background-image: url('@("https://static-cdn.jtvnw.net/previews-ttv/live_user_" + stream.TwitchUserName + "-320x180.jpg")')"
+                                    style="@(string.IsNullOrEmpty(stream.PreviewUrl) ? "" : "background-image: url('" + stream.PreviewUrl + "')")"
                                     @onclick="() => ShowStream(stream)">
                                 <span class="rf-stream__play"><i class="fas fa-play" aria-hidden="true"></i></span>
                             </button>
                         }
 
                         <div class="rf-stream__body">
-                            <a class="rf-stream__name" href="https://www.twitch.tv/@stream.TwitchUserName" target="_blank" rel="noopener">
-                                <i class="fab fa-twitch" aria-hidden="true"></i> @stream.TwitchUserName
+                            <a class="rf-stream__name" href="@stream.ChannelUrl" target="_blank" rel="noopener">
+                                @if (stream.IsKick) { <span class="rf-kickmark" aria-hidden="true">K</span> } else { <i class="fab fa-twitch" aria-hidden="true"></i> } @stream.TwitchUserName
                             </a>
+                            @if (stream.OnBoth)
+                            {
+                                <a class="rf-stream__also" href="@stream.KickUrl" target="_blank" rel="noopener"><span class="rf-kickmark" aria-hidden="true">K</span> Also live on Kick as @stream.KickName</a>
+                            }
                             @if (!string.IsNullOrEmpty(stream.UserTitle))
                             {
                                 <span class="rf-stream__title" title="@stream.UserTitle">@stream.UserTitle</span>
