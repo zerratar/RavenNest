@@ -40,6 +40,22 @@ namespace RavenNest.BusinessLogic.Game
     }
 
     /// <summary>
+    ///     A Kick sign in that is not connected to any account, but whose email is on exactly one account. Held for the
+    ///     browser that did it until that browser signs in to the account with Twitch or its password; only then is Kick
+    ///     connected. The email alone never signs anyone in: Kick may not check emails the way Twitch does.
+    /// </summary>
+    public class HeldKickSignIn
+    {
+        public Guid UserId { get; set; }
+        public string AccountName { get; set; }
+        public string KickId { get; set; }
+        public string KickName { get; set; }
+        public string Picture { get; set; }
+        public RavenNest.Kick.KickRequests.KickAuth Auth { get; set; }
+        public DateTime Expires { get; set; }
+    }
+
+    /// <summary>
     ///     Linking logins (Twitch, Kick, Discord) to one Ravenfall account from the website.
     ///     <para>
     ///         Linking is started by a signed in player: <see cref="CreateTicket"/> gives a one-time value that rides
@@ -57,6 +73,43 @@ namespace RavenNest.BusinessLogic.Game
         private readonly ILogger<AccountLinks> logger;
         private readonly ConcurrentDictionary<string, (Guid UserId, string Platform, DateTime Expires)> tickets = new();
         private readonly ConcurrentDictionary<Guid, PendingAccountMerge> pendingMerges = new();
+        private readonly ConcurrentDictionary<string, HeldKickSignIn> heldKickSignIns = new();
+
+        /// <summary>
+        ///     The one active account with this email, or null when none or more than one has it. Account emails come
+        ///     from Twitch or Kick, never typed in on our side.
+        /// </summary>
+        public User FindAccountByEmail(string email)
+        {
+            if (string.IsNullOrWhiteSpace(email)) return null;
+            email = email.Trim();
+            var found = gameData.GetUsers()
+                .Where(u => (u.Status ?? 0) == 0 && !string.IsNullOrWhiteSpace(u.Email)
+                    && string.Equals(u.Email.Trim(), email, StringComparison.OrdinalIgnoreCase))
+                .Take(2).ToList();
+            return found.Count == 1 ? found[0] : null;
+        }
+
+        public void HoldKickSignIn(string browserSession, HeldKickSignIn held)
+        {
+            if (string.IsNullOrEmpty(browserSession) || held == null) return;
+            held.Expires = DateTime.UtcNow + TicketLife;
+            heldKickSignIns[browserSession] = held;
+        }
+
+        public HeldKickSignIn PeekKickSignIn(string browserSession)
+        {
+            if (string.IsNullOrEmpty(browserSession) || !heldKickSignIns.TryGetValue(browserSession, out var h)) return null;
+            if (h.Expires < DateTime.UtcNow) { heldKickSignIns.TryRemove(browserSession, out _); return null; }
+            return h;
+        }
+
+        public HeldKickSignIn TakeKickSignIn(string browserSession)
+        {
+            var h = PeekKickSignIn(browserSession);
+            if (h != null) heldKickSignIns.TryRemove(browserSession, out _);
+            return h;
+        }
 
         public AccountLinks(GameData gameData, ILogger<AccountLinks> logger)
         {

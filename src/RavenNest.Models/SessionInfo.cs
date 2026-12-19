@@ -23,6 +23,12 @@ namespace RavenNest.Models
         public bool UserNameChanged { get; set; }
         /// <summary>A Kick sign in whose login is not connected to any account (nothing was signed in).</summary>
         public bool KickNotLinked { get; set; }
+        /// <summary>With <see cref="KickNotLinked"/>: the one account that has the Kick login's email. Signing in to it connects Kick.</summary>
+        public string KickEmailAccount { get; set; }
+        public bool KickEmailAccountHasTwitch { get; set; }
+        public bool KickEmailAccountHasPassword { get; set; }
+        /// <summary>Set on the sign in that just connected a held Kick login (the Kick name).</summary>
+        public string KickConnected { get; set; }
         public AuthToken AuthToken { get; set; }
         public bool Extension { get; set; }
         public PatreonInfo Patreon { get; set; }

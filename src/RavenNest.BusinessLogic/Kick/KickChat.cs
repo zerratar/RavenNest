@@ -58,7 +58,9 @@ namespace RavenNest.BusinessLogic.Kick
             this.settings = settings.Value;
         }
 
-        public bool IsChatOn(Guid userId) => gameData.GetUserProperty(userId, ChatEnabledProperty) == "1";
+        // On unless the streamer turned it off: a streamer who connects Kick should not have to find a switch
+        // before commands work in their Kick chat (owner 2026-12-19). It still needs the chat permission.
+        public bool IsChatOn(Guid userId) => gameData.GetUserProperty(userId, ChatEnabledProperty) != "0";
 
         /// <summary>The Kick login has given the bot permission to post in its chat.</summary>
         public bool HasChatPermission(Guid userId)
@@ -357,7 +359,6 @@ namespace RavenNest.BusinessLogic.Kick
                     {
                         a.RefreshToken = null;
                         a.Scope = null;
-                        gameData.SetUserProperty(userId, ChatEnabledProperty, "0");
                     }
                     return null;
                 }

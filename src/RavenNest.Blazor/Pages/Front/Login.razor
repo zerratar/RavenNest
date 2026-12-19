@@ -35,6 +35,32 @@
                 <h1 class="rf-panel__title">Signed in</h1>
                 <p class="rf-meta">You can close this window now.</p>
             }
+            else if (kickMatch != null)
+            {
+                @*
+                    The Kick login is not connected, but its email is on one Ravenfall account. Never signed in by
+                    the email alone (Kick may not check emails); signing in to that account once connects Kick.
+                *@
+                <h1 class="rf-panel__title">Is this your account?</h1>
+                <p class="rf-meta">
+                    Your Kick email is on the Ravenfall account <b>@kickMatch.KickEmailAccount</b>. Sign in to it once
+                    and your Kick login is connected to it. After that, Continue with Kick signs you straight in.
+                </p>
+                <div class="rf-actions">
+                    @if (kickMatch.KickEmailAccountHasTwitch)
+                    {
+                        <button type="button" class="rf-btn rf-btn--twitch" @onclick="LoginWithTwitch">
+                            <i class="fab fa-twitch" aria-hidden="true"></i> Sign in with Twitch
+                        </button>
+                    }
+                    @if (kickMatch.KickEmailAccountHasPassword)
+                    {
+                        @* a full load: /login is this same page, so a plain link kept this panel on screen *@
+                        <button type="button" class="rf-btn" @onclick='() => NavigationManager.NavigateTo("/login", true)'>Sign in with your password</button>
+                    }
+                    <a class="rf-btn" href="/">Not my account</a>
+                </div>
+            }
             else if (loginFailed)
             {
                 <h1 class="rf-panel__title">That did not work</h1>
@@ -85,6 +111,14 @@ else
             <p class="rf-auth__lead">Your characters belong to your Ravenfall account.</p>
 
             <div class="rf-auth__card">
+                @if (heldKick != null)
+                {
+                    <div class="rf-banner" role="status">
+                        <p class="rf-banner__title">Connecting Kick</p>
+                        <p>Sign in to <b>@heldKick.AccountName</b> and your Kick login <b>@heldKick.KickName</b> is connected to it.</p>
+                    </div>
+                }
+
                 @*
                     Twitch first, and in Twitch's own colour. Almost nobody has a Ravenfall password
                     until they want to run the client, and this page used to put the password form
@@ -175,6 +209,8 @@ else
     private bool twitchLoginInitiated = false;
     private string linkTicket;
     private string linkRedirect;
+    private RavenNest.Models.SessionInfo kickMatch;
+    private RavenNest.BusinessLogic.Game.HeldKickSignIn heldKick;
     private bool IsAuthenticated => session != null && session.UserName != null;
     private bool IsLoggingIn => !IsAuthenticated && (userInitiatedLogin || HasQueryParams());
 
@@ -264,6 +300,7 @@ else
         {
             session = AuthService.GetSession();
             userInitiatedLogin = false;
+            heldKick = AuthService.GetHeldKickSignIn();
             return;
         }
 
@@ -354,6 +391,13 @@ else
             {
                 var code = parsedQuery.Get("code");
                 session = await AuthService.KickLoginAsync(code, scope, code_verifier, code_challenge, NavigationManager.BaseUri);
+                if (session != null && session.KickNotLinked && !string.IsNullOrEmpty(session.KickEmailAccount)
+                    && (session.KickEmailAccountHasTwitch || session.KickEmailAccountHasPassword))
+                {
+                    kickMatch = session;
+                    session = null;
+                    return;
+                }
                 if (session != null && session.KickNotLinked)
                 {
                     session = null;
@@ -373,6 +417,7 @@ else
                 loginFailed = true;
                 return;
             }
+            KickConnectedRedirect();
         }
 
         userInitiatedLogin = false;
@@ -396,7 +441,15 @@ else
         }
 
         loginFailed = false;
+        KickConnectedRedirect();
         await NavigateToLastPageOrHomeIfAuthenticated();
+    }
+
+    /// <summary>The sign in just connected a Kick login held by email match: show it on Connected accounts.</summary>
+    private void KickConnectedRedirect()
+    {
+        if (session == null || string.IsNullOrEmpty(session.KickConnected)) return;
+        RedirectUrl = "/connections?r=Linked&m=" + Uri.EscapeDataString("Kick login " + session.KickConnected + " is connected. Continue with Kick signs you in from now on.");
     }
 
     private async Task<bool> GoToLinkResultAsync()

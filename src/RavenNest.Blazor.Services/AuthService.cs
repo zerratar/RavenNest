@@ -149,6 +149,28 @@ namespace RavenNest.Blazor.Services
 
                 if (gameData.GetUserByKickId(kickUser.Id.ToString()) == null)
                 {
+                    // Same email as one account (and that account has no Kick login yet): hold it for this browser.
+                    // Signing in to that account with Twitch or its password connects Kick; the email alone signs nobody in.
+                    var match = accountLinks.FindAccountByEmail(kickUser.Email);
+                    if (match != null && gameData.GetUserAccess(match.Id, "kick") == null)
+                    {
+                        accountLinks.HoldKickSignIn(session, new HeldKickSignIn
+                        {
+                            UserId = match.Id,
+                            AccountName = match.UserName,
+                            KickId = kickUser.Id.ToString(),
+                            KickName = kickUser.Name,
+                            Picture = kickUser.ProfilePicture,
+                            Auth = kickAuth
+                        });
+                        return KeepOnceAnswer("kick:" + code, new SessionInfo
+                        {
+                            KickNotLinked = true,
+                            KickEmailAccount = match.UserName,
+                            KickEmailAccountHasTwitch = gameData.GetUserAccess(match.Id, "twitch") != null,
+                            KickEmailAccountHasPassword = !string.IsNullOrEmpty(match.PasswordHash)
+                        });
+                    }
                     return KeepOnceAnswer("kick:" + code, new SessionInfo { KickNotLinked = true });
                 }
 
@@ -432,6 +454,7 @@ namespace RavenNest.Blazor.Services
                         }
 
                         sessionInfo.Patreon = ModelMapper.Map(gameData.GetPatreonUser(u.Id));
+                        await ConnectHeldKickSignInAsync(session, u.Id, sessionInfo);
 
                         gameData.SetUserProperty(u.Id, UserProperties.Twitch_PubSub, accessToken);
 
@@ -486,7 +509,34 @@ namespace RavenNest.Blazor.Services
             }
 
             result.SessionInfo.Patreon = ModelMapper.Map(gameData.GetPatreonUser(user.Id));
+            await ConnectHeldKickSignInAsync(id, user.Id, result.SessionInfo);
             return result.SessionInfo;
+        }
+
+        /// <summary>The account a Kick sign in on this browser is waiting for (same email), or null.</summary>
+        public HeldKickSignIn GetHeldKickSignIn() => accountLinks.PeekKickSignIn(Context.GetSessionId());
+
+        /// <summary>
+        ///     A Kick sign in on this browser matched this account by email; signing in to it proves it is theirs, so
+        ///     Kick is connected now. Signing in to another account drops it.
+        /// </summary>
+        private async Task ConnectHeldKickSignInAsync(string browserSession, Guid userId, SessionInfo sessionInfo)
+        {
+            try
+            {
+                var held = accountLinks.TakeKickSignIn(browserSession);
+                if (held == null || held.UserId != userId) return;
+                var r = accountLinks.Link(userId, "kick", held.KickId, held.KickName, held.Auth?.access_token, held.Auth?.refresh_token, held.Picture);
+                if (r != AccountLinkResult.Linked && r != AccountLinkResult.AlreadyLinked) return;
+                kickChat.SaveTokens(userId, held.Auth);
+                await sessionInfoProvider.StoreAsync(browserSession);
+                sessionInfo.KickConnected = held.KickName;
+                logger.LogInformation("Kick login " + held.KickName + " connected by email match after signing in to " + held.AccountName + ".");
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Connecting a held Kick sign in failed: " + exc.Message);
+            }
         }
 
 
