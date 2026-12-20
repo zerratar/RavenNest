@@ -393,6 +393,44 @@ Thank you to Admiral_Ner, abrokecube, Lenszel, Tiger2wild and Mary for the repor
 "
                 }
             },
+            new ReleaseNewsPost
+            {
+                Id = new Guid("8c1f4a2e-6b3d-4e70-9a15-d2c7e04b9f63"),
+                Version = new Version(0, 9, 8, 6),
+                Post = new Announcement
+                {
+                    Title = "Ravenfall 0.9.8.6: pets in every fight, and a tower that keeps going",
+                    Summary = "Battle pets fight in gates, breaks and the tower, the town break counts down for streams on auto tower, and boss rushes never stand still. Plus Kick chat, linked accounts and skins for each outfit on the website.",
+                    Author = "Zerratar",
+                    Kind = AnnouncementKind.Update,
+                    Body = @"A bug fix update for the tower, boss rushes and battle pets, and a look at what changed on the website since 0.9.8.5.
+
+**Streamers who run their own RavenBot need the new bot too.** It is with the game on the [release page](https://github.com/zerratar/Ravenfall-Legacy/releases/latest). The game updates itself, the bot does not. If you use the hosted bot you have nothing to do.
+
+## Fixes
+
+- **Battle pets fight in gates, breaks and the tower.** They only got a target on the islands before. They also no longer jump onto other players' hats and weapons in a crowd.
+- **The tower's town break counts down when everyone climbs with `!auto tower`.** It stood still when nobody had typed a command for a while. When nobody has typed and nobody has auto tower on, the bar says it is waiting for chat.
+- **A boss rush never stands still.** A boss it can't reach within 6 minutes is skipped, and an error after a boss fell no longer freezes the tower.
+- **`!reload` starts the tower over**, and the tower bar comes back.
+- **Outfits follow the tower**, also when you go straight from a raid into it, or get a new tower skill on a floor.
+- Someone knocked out while a boss rush moved on follows the group once they are up.
+- Monsters of a break only come out where players can walk to them.
+- `!sail to eldara` goes to Eldara.
+
+## On the website
+
+- **Play from Kick chat.** Streamers connect Kick under Connected accounts, and with the hosted bot their Kick viewers can `!join` and play beside the ones on Twitch.
+- **Linked accounts.** Connect Twitch and Kick to one Ravenfall account. Two accounts can be merged and keep every character: 3 are active, more for patrons, and the rest are stored and can be swapped in.
+- **Delete a character** at the bottom of the Characters page. Its items go to your stash, and you have 7 days to bring it back.
+- **Skins for each outfit.** Every outfit keeps its own look for each slot, and a new Kept in outfits group on the Inventory tab holds what your outfits use. Pick all leaves it alone.
+- `!gems enchant` and `!gems combine` are no longer capped at 100 at a time.
+- The winter festival gives 3 tokens for each daily quest, and until January 6 half of all wins drop a festival token.
+
+Thank you to Admiral_Ner, wcorbee, Spade, mikdawg, XTERMY and ZaCarry for the reports and ideas.
+"
+                }
+            },
         };
     }
 
