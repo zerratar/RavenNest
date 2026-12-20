@@ -46,7 +46,25 @@ namespace RavenNest.Blazor.Services
 
         public async Task<IReadOnlyList<TwitchStream>> GetStreamsAsync()
         {
-            var sessions = gameData.GetActiveSessions();
+            var output = await BuildAsync(gameData.GetActiveSessions());
+            var ran = new Random();
+            return output.OrderBy(x => ran.Next()).ToList();
+        }
+
+        /// <summary>
+        ///     The stream of this account's game, to link to the channel it is watched on (Kick for a Kick streamer, or
+        ///     one whose Twitch channel is gone); null when it has no game running.
+        /// </summary>
+        public async Task<TwitchStream> GetStreamAsync(Guid userId)
+        {
+            var session = gameData.GetActiveSessions().FirstOrDefault(x => x.UserId == userId);
+            if (session == null) return null;
+            var output = await BuildAsync(new[] { session });
+            return output.FirstOrDefault();
+        }
+
+        private async Task<List<TwitchStream>> BuildAsync(IEnumerable<RavenNest.DataModels.GameSession> sessions)
+        {
             var rows = sessions.Select(s => (Session: s, User: gameData.GetUser(s.UserId))).Where(x => x.User != null)
                 .Select(x => (x.Session, x.User, Twitch: gameData.GetUserAccess(x.User.Id, "twitch"), Kick: gameData.GetUserAccess(x.User.Id, "kick")))
                 .ToList();
@@ -101,9 +119,7 @@ namespace RavenNest.Blazor.Services
                 }
                 output.Add(s);
             }
-
-            var ran = new Random();
-            return output.OrderBy(x => ran.Next()).ToList();
+            return output;
         }
 
         private sealed class TwitchLive

@@ -133,7 +133,7 @@
                 @if (!string.IsNullOrEmpty(Player.SessionInfo?.OwnerUserName))
                 {
                     <span> on </span>
-                    <a href="https://www.twitch.tv/@Player.SessionInfo.OwnerUserName" target="_blank">@Player.SessionInfo.OwnerUserName</a>
+                    <StreamLink UserId="Player.SessionInfo.OwnerUserId" UserName="@Player.SessionInfo.OwnerUserName" />
                     <span>'s stream.</span>
                 }
             </p>

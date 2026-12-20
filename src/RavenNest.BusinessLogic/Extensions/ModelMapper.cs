@@ -657,6 +657,7 @@ namespace RavenNest.BusinessLogic.Extensions
                 {
                     sessionInfo.OwnerDisplayName = sessionOwner.DisplayName;
                     sessionInfo.OwnerUserName = sessionOwner.UserName;
+                    sessionInfo.OwnerUserId = sessionOwner.Id;
                 }
                 var css = gameData.GetCharacterSessionState(session.Id, characterId);
                 if (css != null)

@@ -1,0 +1,44 @@
+@inject RavenNest.Blazor.Services.TwitchService TwitchService
+@*
+    A link to the channel a game is streamed on: Kick for a Kick streamer (or one whose Twitch
+    channel is gone), Twitch otherwise. Character pages always linked to twitch.tv, which sent
+    people to a suspended channel for a Kick streamer (XTERMY on Discord, 2026-12-20).
+*@
+<a href="@url" target="_blank" rel="noopener">@text</a>
+
+@code {
+    /// <summary>The stream owner's account.</summary>
+    [Parameter] public Guid UserId { get; set; }
+
+    /// <summary>The owner's user name, the Twitch link until the stream is known.</summary>
+    [Parameter] public string UserName { get; set; }
+
+    /// <summary>The name to show for a Twitch stream; the user name when not given.</summary>
+    [Parameter] public string Text { get; set; }
+
+    private string url;
+    private string text;
+    private Guid loadedFor;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (url == null || loadedFor != UserId)
+        {
+            url = "https://www.twitch.tv/" + UserName;
+            text = Text ?? UserName;
+        }
+        if (UserId == Guid.Empty || loadedFor == UserId) return;
+        loadedFor = UserId;
+        try
+        {
+            var stream = await TwitchService.GetStreamAsync(UserId);
+            if (stream == null) return;
+            url = stream.ChannelUrl;
+            if (stream.IsKick) text = stream.KickName ?? text;
+        }
+        catch
+        {
+            // the Twitch link stays
+        }
+    }
+}

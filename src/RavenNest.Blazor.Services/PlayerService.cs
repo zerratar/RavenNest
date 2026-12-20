@@ -103,6 +103,7 @@ namespace RavenNest.Blazor.Services
                 {
                     OwnerDisplayName = Utility.SanitizeUserName(owner.DisplayName, owner.UserName),
                     OwnerUserName = owner.UserName,
+                    OwnerUserId = owner.Id,
                 };
 
                 player.SessionName = owner.UserName;

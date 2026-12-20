@@ -38,7 +38,7 @@
             <span class="rf-player__live-dot" aria-hidden="true"></span>
             <span>
                 @LiveActivity() in
-                <a href="https://www.twitch.tv/@SelectedPlayer.SessionInfo.OwnerUserName" target="_blank" rel="noopener">@LiveStreamName</a>'s stream
+                <StreamLink UserId="SelectedPlayer.SessionInfo.OwnerUserId" UserName="@SelectedPlayer.SessionInfo.OwnerUserName" Text="@LiveStreamName" />'s stream
             </span>
         </p>
     }
