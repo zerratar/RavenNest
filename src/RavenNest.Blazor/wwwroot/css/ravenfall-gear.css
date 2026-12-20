@@ -295,6 +295,18 @@
     background: var(--rf-surface-3);
 }
 
+/* a saved outfit: a bookmark in the tile's corner, whatever the line under the name says */
+.rf-gear-skill__saved {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.4rem;
+    color: var(--rf-good);
+    font-size: 0.8rem;
+    line-height: 1;
+}
+
+.rf-gear-skill.is-on .rf-gear-skill__saved { color: var(--rf-gold-bright); }
+
 .rf-gear-skill__pic img {
     width: 1.4rem;
     height: 1.4rem;

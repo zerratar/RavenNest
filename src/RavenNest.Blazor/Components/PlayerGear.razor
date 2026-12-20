@@ -121,6 +121,11 @@ else
                                         aria-pressed="@on"
                                         title="@(!OutfitsKnown ? (trained ? name + " (training now)" : "Numbers and best gear for " + name) : isOn ? name + ": this outfit is on" + (trained ? " (training now)" : "") : has ? name + ": an outfit is saved for it" + (trained ? " (training now)" : "") : name + ": no outfit yet" + (trained ? " (training now)" : ""))"
                                         @onclick="() => PickSkill(s)">
+                                    @if (has)
+                                    {
+                                        @* a saved outfit shows on every tile, also when the line under the name says "Training" or "On" (Admiral_Ner's screenshot read as Magic having none, 2026-12-20) *@
+                                        <span class="rf-gear-skill__saved" aria-hidden="true"><i class="fa-solid fa-bookmark"></i></span>
+                                    }
                                     <span class="rf-gear-skill__pic">
                                         @if (icon != null)
                                         {
