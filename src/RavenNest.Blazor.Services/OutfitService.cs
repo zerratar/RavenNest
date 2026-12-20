@@ -67,6 +67,15 @@ namespace RavenNest.Blazor.Services
             return Act(characterId, () => outfits.SetSlot(characterId, skill, slot, inventoryItemId, pinned));
         }
 
+        /// <summary>The look a slot of a skill's outfit keeps (an empty look: the piece's own); keep false forgets it.</summary>
+        public OutfitChange SetLook(Guid characterId, Skill skill, EquipmentSlot slot, Guid look, bool keep)
+        {
+            return Act(characterId, () => outfits.SetLook(characterId, skill, slot, look, keep));
+        }
+
+        /// <summary>Whether the signed-in user may change this character's outfits; null when so, otherwise why not.</summary>
+        public string Refusal(Guid characterId) => MayChange(characterId);
+
         /// <summary>Takes a slot out of a skill's outfit: when the outfit goes on, what is worn there stays.</summary>
         public OutfitChange ClearSlot(Guid characterId, Skill skill, EquipmentSlot slot)
         {

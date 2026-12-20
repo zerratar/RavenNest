@@ -1195,13 +1195,23 @@ else
         <div class="rf-modal-backdrop rf-modal-backdrop--stacked" @onclick="CloseDialog">
             <div class="rf-modal rf-modal--wide" role="dialog" aria-modal="true" aria-label="Choose a skin" @onclick:stopPropagation="true">
                 <div class="rf-modal__head">
-                    <h2 class="rf-modal__title">A skin for @target.Name</h2>
+                    <h2 class="rf-modal__title">@(skinForOutfit ? "A look for " + target.Name + " in your " + GearRules.SkillName(OutfitSkill) + " outfit" : "A skin for " + target.Name)</h2>
                     <button type="button" class="rf-modal__close" aria-label="Close" @onclick="CloseDialog">&times;</button>
                 </div>
-                <p class="rf-meta">
-                    The piece keeps its stats and takes the look of the item you choose. That item is used up: it comes back
-                    only when the skin is removed or replaced.
-                </p>
+                @if (skinForOutfit)
+                {
+                    <p class="rf-meta">
+                        The piece keeps its stats and wears this look whenever the @GearRules.SkillName(OutfitSkill) outfit is on.
+                        The item stays in the bag until then, and goes back into it when another outfit goes on.
+                    </p>
+                }
+                else
+                {
+                    <p class="rf-meta">
+                        The piece keeps its stats and takes the look of the item you choose. That item is used up: it comes back
+                        only when the skin is removed or replaced.
+                    </p>
+                }
 
                 <div class="rf-tabs" role="tablist">
                     <button type="button" role="tab" aria-selected="@(!skinFromStash)" class="rf-tab @(!skinFromStash ? "is-active" : "")" @onclick="() => SetSkinTab(false)">
@@ -1269,9 +1279,21 @@ else
                     <span class="rf-meta">@(skinChoice == null ? "Nothing chosen yet." : skinChoice.Item.Name + " chosen.")</span>
                     <span class="rf-actions">
                         <button type="button" class="rf-btn" @onclick="CloseDialog">Cancel</button>
-                        <button type="button" class="rf-btn rf-btn--primary" disabled="@(skinChoice == null)" @onclick="ApplySkin">
-                            @(target.Stack.TransmogrificationId != null ? "Replace the skin" : "Use as skin")
-                        </button>
+                        @if (skinForOutfit)
+                        {
+                            var keptEntry = OutfitEntryOf(target);
+                            @if (keptEntry != null && (!keptEntry.LookKept || keptEntry.Look != Guid.Empty))
+                            {
+                                <button type="button" class="rf-btn" title="No skin on this piece in this outfit" @onclick="() => { CloseDialog(); OwnOutfitLook(target); }">Its own look</button>
+                            }
+                            <button type="button" class="rf-btn rf-btn--primary" disabled="@(skinChoice == null)" @onclick="KeepOutfitLook">Keep this look</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="rf-btn rf-btn--primary" disabled="@(skinChoice == null)" @onclick="ApplySkin">
+                                @(target.Stack.TransmogrificationId != null ? "Replace the skin" : "Use as skin")
+                            </button>
+                        }
                     </span>
                 </div>
             </div>
@@ -1410,10 +1432,18 @@ else
             <span class="rf-gear-slot__pic">
                 @if (e != null)
                 {
-                    @Picture(e)
-                    @if (e.Stack.TransmogrificationId != null)
+                    @if (LookDiffers(e))
                     {
-                        <span class="rf-gear-mark rf-gear-mark--skin" title="Wears a skin"><i class="fa-solid fa-mask" aria-hidden="true"></i></span>
+                        @* a skill's tab: the look its outfit keeps for the slot, which the piece wears when the outfit goes on *@
+                        <img src="@ItemService.GetItemImage(ShownLook(e) ?? e.Stack.ItemId)" alt="" loading="lazy" draggable="false" />
+                    }
+                    else
+                    {
+                        @Picture(e)
+                    }
+                    @if (ShownLook(e) != null)
+                    {
+                        <span class="rf-gear-mark rf-gear-mark--skin" title="@(LookDiffers(e) ? "Wears this skin in the outfit" : "Wears a skin")"><i class="fa-solid fa-mask" aria-hidden="true"></i></span>
                     }
                     @if (e.Enchanted)
                     {
@@ -1592,6 +1622,12 @@ else
                             <i class="fa-solid fa-thumbtack" aria-hidden="true"></i> @(isPinned ? "Unpin" : "Pin")
                         </button>
                         <button type="button" class="rf-btn rf-btn--small" title="Take the slot out of this outfit: what is worn there stays" @onclick="() => ClearOutfitSlot(slotOf)">Leave out</button>
+                        @if (CanSkin(e) && OutfitEntryOf(e) != null)
+                        {
+                            <button type="button" class="rf-btn rf-btn--small" title="@OutfitLookText(e)" @onclick="() => OpenOutfitLook(e)">
+                                <i class="fa-solid fa-mask" aria-hidden="true"></i> Skin
+                            </button>
+                        }
                     }
                     else if (outfitSlot && (!inSlot || StaysAsWorn(e.Slot) || ProposalView || NoOutfitYet) && e.CanWear)
                     {
@@ -2109,7 +2145,18 @@ else
                         </button>
                     }
 
-                    @if (CanSkin(e))
+                    @if (CanSkin(e) && ActiveView == "equipment" && OutfitEntryOf(e) != null)
+                    {
+                        @* a skill's tab: the look its outfit keeps for the slot; nothing changes on the piece until it goes on *@
+                        var kept = OutfitEntryOf(e);
+                        <p class="rf-gear-acts__note"><i class="fa-solid fa-mask" aria-hidden="true"></i> @OutfitLookText(e)</p>
+                        <button type="button" class="rf-btn" @onclick="() => OpenOutfitLook(e)"><i class="fa-solid fa-mask" aria-hidden="true"></i> Change its look in this outfit</button>
+                        @if (!kept.LookKept || kept.Look != Guid.Empty)
+                        {
+                            <button type="button" class="rf-btn" @onclick="() => OwnOutfitLook(e)"><i class="fa-solid fa-mask" aria-hidden="true"></i> Its own look in this outfit</button>
+                        }
+                    }
+                    else if (CanSkin(e))
                     {
                         @if (skin != null)
                         {

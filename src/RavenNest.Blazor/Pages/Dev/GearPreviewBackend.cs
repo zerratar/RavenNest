@@ -509,6 +509,7 @@ namespace RavenNest.Blazor.Pages.Dev
                     Id = x.Id, ItemId = x.ItemId, Type = item.Type, Category = item.Category, Material = item.Material,
                     Classic = Worth(x), Worn = x.Equipped, Wearable = CanWear(x), Name = item.Name,
                     Plain = x.Enchantment == null && x.Sockets == null && x.TransmogrificationId == null,
+                    Look = x.TransmogrificationId ?? Guid.Empty,
                 });
             }
             return pieces;
@@ -529,7 +530,75 @@ namespace RavenNest.Blazor.Pages.Dev
                 var now = bag.FirstOrDefault(x => x.Equipped && SlotOf(x) == slotOf);
                 if (entry != null && now != null && entry.ItemId == now.ItemId) entry.Item = now.Id;
             }
+            if (WearLooks(outfit, plan.PinnedOnly)) changed = true;
             return changed;
+        }
+
+        // the server's OutfitManager.WearLooks: the looks the outfit keeps go onto the worn pieces, out of the bag
+        private bool WearLooks(Outfit outfit, bool pinnedOnly)
+        {
+            if (outfit == null) return false;
+            var changed = false;
+            foreach (var entry in outfit.Slots)
+            {
+                if (entry == null || !entry.LookKept || (pinnedOnly && !entry.Pinned)) continue;
+                var worn = bag.FirstOrDefault(x => x.Equipped && (int)SlotOf(x) == (int)entry.Slot);
+                if (worn == null) continue;
+                var has = worn.TransmogrificationId ?? Guid.Empty;
+                if (has == entry.Look) continue;
+                if (entry.Look == Guid.Empty)
+                {
+                    Give(has, 1);
+                    worn.TransmogrificationId = null;
+                    changed = true;
+                    continue;
+                }
+                var skin = bag.FirstOrDefault(x => !x.Equipped && x.ItemId == entry.Look && string.IsNullOrEmpty(x.Enchantment));
+                if (skin == null) continue;
+                skin.Amount--;
+                if (skin.Amount <= 0) bag.Remove(skin);
+                if (worn.TransmogrificationId.HasValue) Give(worn.TransmogrificationId.Value, 1);
+                worn.TransmogrificationId = entry.Look;
+                changed = true;
+            }
+            return changed;
+        }
+
+        // the server's OutfitManager.KeepWornLooks: a skin changed on a worn piece is kept by the outfit that is on
+        private void KeepWornLooks()
+        {
+            var outfit = outfits.Find(outfits.Worn);
+            if (outfit == null) return;
+            var pieces = Pieces();
+            foreach (var entry in outfit.Slots)
+            {
+                var found = OutfitRules.Find(entry, pieces);
+                if (found >= 0 && pieces[found].Worn) OutfitRules.KeepLookOf(entry, pieces[found]);
+            }
+        }
+
+        public OutfitChange SetOutfitLook(Guid characterId, Skill skill, EquipmentSlot slot, Guid lookItemId, bool keep, UserBankItem fromStash)
+        {
+            skill = OutfitRules.Normalize(skill);
+            if (!owner && !administrator) return Outfit(OutfitStatus.Error, skill);
+            var outfit = outfits.Find(skill);
+            var entry = outfit?.Get((RavenNest.Models.EquipmentSlot)(int)slot);
+            var piece = entry == null ? null : items.GetItem(entry.ItemId);
+            var look = keep && lookItemId != Guid.Empty ? items.GetItem(lookItemId) : null;
+            if (piece == null || !Transmog.CanTakeLook(piece.Category, piece.Type) || (keep && lookItemId != Guid.Empty && !Transmog.CanSkin(look, piece)))
+                return Outfit(OutfitStatus.BadItem, skill);
+            if (fromStash != null)
+            {
+                var stashed = stash.FirstOrDefault(x => x.Id == fromStash.Id);
+                if (stashed == null) return Outfit(OutfitStatus.BadItem, skill);
+                stashed.Amount--;
+                if (stashed.Amount <= 0) stash.Remove(stashed);
+                Give(stashed.ItemId, 1);
+            }
+            if (keep) entry.KeepLook(lookItemId);
+            else entry.ForgetLook();
+            var changed = outfits.Worn == skill && WearLooks(outfit, false);
+            return Outfit(OutfitStatus.Ok, skill, changed);
         }
 
         // as the server's OutfitManager.Switch: what is worn is kept as the outfit that was on, then the target goes on
@@ -781,6 +850,7 @@ namespace RavenNest.Blazor.Pages.Dev
             if (target.TransmogrificationId.HasValue) Give(target.TransmogrificationId.Value, 1);
             if (!target.Equipped) target = TakeOne(target);
             target.TransmogrificationId = skinItemId;
+            if (target.Equipped) KeepWornLooks();
             return Result(1);
         }
 
@@ -791,6 +861,7 @@ namespace RavenNest.Blazor.Pages.Dev
             Give(target.TransmogrificationId.Value, 1);
             target.TransmogrificationId = null;
             if (!target.Equipped) PutBack(target);
+            else KeepWornLooks();
             return Result(1);
         }
 

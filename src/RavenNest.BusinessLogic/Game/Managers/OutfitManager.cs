@@ -230,9 +230,35 @@ namespace RavenNest.BusinessLogic.Game
                     var inventory = inventories.Get(character.Id);
                     var pieces = Pieces(character, inventory);
                     var plan = OutfitRules.Wear(outfit, pieces, pinnedOnly: true);
-                    Equip(inventory, pieces, plan, null);
+                    Equip(inventory, pieces, plan, null, outfit);
                 }
                 Store(character, state);
+            }
+        }
+
+        /// <summary>
+        ///     A skin was put on or taken off a piece ("!skin", the website): the outfit that is on keeps the looks its own
+        ///     pieces wear now, pinned slots too, so putting that outfit on again does not undo it.
+        /// </summary>
+        public void KeepWornLooks(Character character)
+        {
+            if (character == null) return;
+            if (string.IsNullOrEmpty(gameData.GetUserProperty(character.UserId, ModelMapper.OutfitsKey(character.Id)))) return;
+            lock (LockOf(character.Id))
+            {
+                var state = Load(character);
+                var outfit = state.Find(state.Worn);
+                if (outfit == null) return;
+                var pieces = Pieces(character, inventories.Get(character.Id));
+                var changed = false;
+                foreach (var entry in outfit.Slots)
+                {
+                    var found = OutfitRules.Find(entry, pieces);
+                    if (found < 0 || !pieces[found].Worn) continue;
+                    if (OutfitRules.KeepLookOf(entry, pieces[found])) changed = true;
+                }
+                if (!changed) return;
+                Done(character, state, new OutfitResult { Skill = (int)state.Worn }, tellGame: true);
             }
         }
 
@@ -298,7 +324,7 @@ namespace RavenNest.BusinessLogic.Game
                 {
                     var plan = new OutfitPlan();
                     plan.Equip.Add(index);
-                    Equip(inventory, pieces, plan, result);
+                    Equip(inventory, pieces, plan, result, outfit);
                     TellOldGame(character, pieces, plan);
                 }
                 return Done(character, state, result, tellGame: true);
@@ -323,6 +349,39 @@ namespace RavenNest.BusinessLogic.Game
                     return result;
                 }
                 Tidy(state, outfit);
+                return Done(character, state, result, tellGame: true);
+            }
+        }
+
+        /// <summary>
+        ///     The look (skin) a slot of a skill's outfit keeps: a look item's kind, or with an empty one the piece's own
+        ///     look; <paramref name="keep"/> false forgets it, and the piece keeps whatever look it has. The look item
+        ///     waits in the bag until the outfit goes on; on the outfit that is on, it goes on at once.
+        /// </summary>
+        public OutfitResult SetLook(Guid characterId, Skill skill, RavenNest.Models.EquipmentSlot slot, Guid look, bool keep)
+        {
+            var character = gameData.GetCharacter(characterId);
+            if (character == null) return OutfitResult.Fail(OutfitStatus.Error);
+            skill = OutfitRules.Normalize(skill);
+            if (skill == Skill.None) return OutfitResult.Fail(OutfitStatus.UnknownSkill);
+            lock (LockOf(characterId))
+            {
+                var state = Load(character);
+                var result = new OutfitResult { Skill = (int)skill };
+                var entry = state.Find(skill)?.Get(slot);
+                var piece = entry == null ? null : gameData.GetItem(entry.ItemId);
+                var lookItem = keep && look != Guid.Empty ? gameData.GetItem(look) : null;
+                var fits = piece != null && Transmog.CanTakeLook((ItemCategory)piece.Category, (ItemType)piece.Type)
+                    && (!keep || look == Guid.Empty || (lookItem != null && Transmog.CanSkin((ItemCategory)lookItem.Category, (ItemType)lookItem.Type, (ItemCategory)piece.Category, (ItemType)piece.Type)));
+                if (!fits)
+                {
+                    result.Status = OutfitStatus.BadItem;
+                    result.Outfits = state.ToString();
+                    return result;
+                }
+                if (keep) entry.KeepLook(look);
+                else entry.ForgetLook();
+                if (state.Worn == skill && WearLooks(inventories.Get(character.Id), state.Find(skill), false)) result.Changed = true;
                 return Done(character, state, result, tellGame: true);
             }
         }
@@ -396,7 +455,7 @@ namespace RavenNest.BusinessLogic.Game
                 if (state.Worn == skill)
                 {
                     var plan = OutfitRules.Wear(outfit, pieces);
-                    Equip(inventory, pieces, plan, result);
+                    Equip(inventory, pieces, plan, result, outfit);
                     TellOldGame(character, pieces, plan);
                 }
                 Tidy(state, outfit);
@@ -457,7 +516,7 @@ namespace RavenNest.BusinessLogic.Game
                     var inventory = inventories.Get(character.Id);
                     var pieces = Pieces(character, inventory);
                     var plan = OutfitRules.Wear(outfit, pieces);
-                    Equip(inventory, pieces, plan, result);
+                    Equip(inventory, pieces, plan, result, outfit);
                     TellOldGame(character, pieces, plan);
                     SendOutPet(character, outfit, result);
                 }
@@ -518,7 +577,7 @@ namespace RavenNest.BusinessLogic.Game
                 var inventory = inventories.Get(character.Id);
                 var pieces = Pieces(character, inventory);
                 var plan = OutfitRules.Wear(outfit, pieces);
-                Equip(inventory, pieces, plan, result);
+                Equip(inventory, pieces, plan, result, outfit);
                 if (plan.Gone.Count > 0)
                 {
                     result.Gone = plan.Gone.ToArray();
@@ -594,7 +653,7 @@ namespace RavenNest.BusinessLogic.Game
             if (outfit != null)
             {
                 var plan = OutfitRules.Wear(outfit, pieces, pinnedOnly: same);
-                Equip(inventory, pieces, plan, result);
+                Equip(inventory, pieces, plan, result, outfit, same ? null : state.Find(state.Worn));
                 if (plan.Gone.Count > 0)
                 {
                     result.Gone = plan.Gone.ToArray();
@@ -609,26 +668,77 @@ namespace RavenNest.BusinessLogic.Game
             return done;
         }
 
-        private void Equip(PlayerInventory inventory, List<OutfitPiece> pieces, OutfitPlan plan, OutfitResult result)
+        /// <param name="from">
+        ///     The outfit going off, when this is a switch: a look it keeps for a slot stays on its piece (it comes back
+        ///     with that outfit) instead of following the slot onto the piece going on.
+        /// </param>
+        private void Equip(PlayerInventory inventory, List<OutfitPiece> pieces, OutfitPlan plan, OutfitResult result, Outfit outfit, Outfit from = null)
         {
             foreach (var index in plan.Equip)
             {
                 var item = inventory.Get(pieces[index].Id);
                 if (item.IsNull()) continue;
-                if (inventory.EquipItem(item) && result != null) result.Changed = true;
+                var keptOff = from?.Get(OutfitRules.SlotOf(pieces[index].Type))?.LookKept == true;
+                if (inventory.EquipItem(item, !keptOff) && result != null) result.Changed = true;
             }
 
             // the off-hand weapon after the main hand (dual wielding), while Twin Blades is learned; an unequipped stack
             // of the kind when the very one was taken from (a plain piece joins its stack)
-            if (plan.OffHand.Count == 0) return;
-            if (!SkillTreeManager.BuildOf(gameData, inventory.CharacterId).DualWield) return;
-            foreach (var index in plan.OffHand)
+            if (plan.OffHand.Count > 0 && SkillTreeManager.BuildOf(gameData, inventory.CharacterId).DualWield)
             {
-                var stack = inventory.Get(pieces[index].Id);
-                if (stack.IsNull() || stack.Equipped) stack = inventory.GetUnequippedItem(pieces[index].ItemId);
-                if (stack.IsNull()) continue;
-                if (inventory.EquipOffHand(inventory.Get(stack)) && result != null) result.Changed = true;
+                foreach (var index in plan.OffHand)
+                {
+                    var stack = inventory.Get(pieces[index].Id);
+                    if (stack.IsNull() || stack.Equipped) stack = inventory.GetUnequippedItem(pieces[index].ItemId);
+                    if (stack.IsNull()) continue;
+                    if (inventory.EquipOffHand(inventory.Get(stack)) && result != null) result.Changed = true;
+                }
             }
+
+            if (WearLooks(inventory, outfit, plan.PinnedOnly) && result != null) result.Changed = true;
+        }
+
+        /// <summary>
+        ///     The looks an outfit keeps go onto the pieces worn in their slots (Admiral_Ner on Discord, 2026-12-20): a
+        ///     slot's look item comes out of the bag, the look that was on goes back into it, and a slot kept with its own
+        ///     look loses the skin it has. A look item that is not in the bag (sold, stashed) leaves the slot as it is.
+        ///     Done after the pieces went on, which already moved the look of a piece taken off onto the one put on
+        ///     (PlayerInventory.MoveLook). Whether a look changed.
+        /// </summary>
+        private bool WearLooks(PlayerInventory inventory, Outfit outfit, bool pinnedOnly)
+        {
+            if (outfit == null) return false;
+            var changed = false;
+            foreach (var entry in outfit.Slots)
+            {
+                if (entry == null || !entry.LookKept || (pinnedOnly && !entry.Pinned)) continue;
+                var worn = WornStack(inventory, entry.Slot);
+                if (worn.IsNull()) continue;
+                var has = worn.TransmogrificationId ?? Guid.Empty;
+                if (has == entry.Look) continue;
+                var stack = inventory.Get(worn);
+                if (stack == null) continue;
+                if (entry.Look == Guid.Empty)
+                {
+                    if (inventory.RemoveTransmogrification(stack, out _)) changed = true;
+                    continue;
+                }
+                if (inventory.GetUnequippedItem(entry.Look).IsNull()) continue;
+                if (inventory.AddTransmogrification(stack, entry.Look, out _)) changed = true;
+            }
+            return changed;
+        }
+
+        // the piece worn in an outfit's slot: a one-handed weapon held in the off-hand is the shield's
+        private static ReadOnlyInventoryItem WornStack(PlayerInventory inventory, RavenNest.Models.EquipmentSlot slot)
+        {
+            foreach (var stack in inventory.GetAllItems())
+            {
+                if (stack.IsNull() || !stack.Equipped || stack.Item == null) continue;
+                var at = InventoryItemFlags.IsOffHand(stack.Flags) ? RavenNest.Models.EquipmentSlot.Shield : OutfitRules.SlotOf((ItemType)stack.Item.Type);
+                if (at == slot) return stack;
+            }
+            return default;
         }
 
         // an outfit with nothing in it is no outfit: the skill keeps what is worn, as before it had one
@@ -669,6 +779,7 @@ namespace RavenNest.BusinessLogic.Game
                 var piece = PieceOf(stack.Id, stack.Item, inventory.GetItemValue(stack), stack.Equipped,
                     skills != null && PlayerInventory.CanEquipItem(stack.Item, skills), PlayerInventory.CanBeStacked(stack));
                 piece.OffHand = stack.Equipped && InventoryItemFlags.IsOffHand(stack.Flags);
+                piece.Look = stack.TransmogrificationId ?? Guid.Empty;
                 pieces.Add(piece);
             }
             return pieces;

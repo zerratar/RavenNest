@@ -237,7 +237,9 @@ namespace RavenNest.Blazor.Components
                     else kinds.Add(slot.ItemId);
                 }
             }
-            return e => e != null && !e.Stack.Equipped && (ids.Contains(e.Stack.Id) || kinds.Contains(e.Stack.ItemId));
+            // the skins outfits keep wait in the bag too: taking them away takes the outfit's look
+            var looks = LooksKeptInOutfits();
+            return e => e != null && !e.Stack.Equipped && (ids.Contains(e.Stack.Id) || kinds.Contains(e.Stack.ItemId) || looks.Contains(e.Stack.ItemId));
         }
 
         private string InOutfitTitle => SkillTab

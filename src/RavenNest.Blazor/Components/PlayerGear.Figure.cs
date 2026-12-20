@@ -56,7 +56,9 @@ namespace RavenNest.Blazor.Components
         {
             if (e.Slot == EquipmentSlot.None || e.Slot == EquipmentSlot.Pet || e.Slot == EquipmentSlot.Boat) return null;
             var item = e.Item;
-            var look = e.Stack.TransmogrificationId != null ? ItemService.GetItem(e.Stack.TransmogrificationId.Value) ?? item : item;
+            // on a skill's tab the look its outfit keeps for the slot (PlayerGear.OutfitLooks)
+            var lookId = ShownLook(e);
+            var look = lookId != null ? ItemService.GetItem(lookId.Value) ?? item : item;
             var hasModelIds = !string.IsNullOrEmpty(look.MaleModelId) || !string.IsNullOrEmpty(look.FemaleModelId);
             var hasPrefab = !string.IsNullOrEmpty(look.GenericPrefab) || !string.IsNullOrEmpty(look.MalePrefab) || !string.IsNullOrEmpty(look.FemalePrefab);
             if (!hasModelIds && !hasPrefab) return null;
@@ -121,7 +123,7 @@ namespace RavenNest.Blazor.Components
         {
             var appearance = player.Appearance;
             var worn = ShownPieces().Where(x => x.Slot != EquipmentSlot.None)
-                .Select(x => x.Stack.ItemId.ToString("N") + ":" + (x.Stack.TransmogrificationId?.ToString("N") ?? ""))
+                .Select(x => x.Stack.ItemId.ToString("N") + ":" + (ShownLook(x)?.ToString("N") ?? ""))
                 .OrderBy(x => x, StringComparer.Ordinal);
             return string.Join(",", worn) + "|" + GearRules.StyleOf(EffectiveSkill) + "|" + appearance?.HelmetVisible + "|" + appearance?.CapeHidden + "|" + appearance?.Cape + "|" + relaxed;
         }

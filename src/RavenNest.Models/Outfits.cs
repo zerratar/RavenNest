@@ -24,6 +24,31 @@ namespace RavenNest.Models
         /// better piece that arrives takes its place.
         /// </summary>
         public bool Pinned { get; set; }
+
+        /// <summary>
+        /// The skin the slot's piece wears with this outfit (the kind of the look item, InventoryItem.TransmogrificationId),
+        /// when <see cref="LookKept"/>; empty for its own look. The look item waits in the bag while another outfit is
+        /// on, and goes onto the piece when this one goes on (Admiral_Ner on Discord, 2026-12-20: one set of gear,
+        /// a look for each outfit).
+        /// </summary>
+        public Guid Look { get; set; }
+
+        /// <summary>The outfit keeps a look for the slot: <see cref="Look"/>, or its own look when that is empty. Not
+        /// kept (outfits saved before looks were, or a slot that takes none), the piece keeps whatever look it has.</summary>
+        public bool LookKept { get; set; }
+
+        /// <summary>Keeps a look for the slot (empty: the piece's own look).</summary>
+        public void KeepLook(Guid look)
+        {
+            Look = look;
+            LookKept = true;
+        }
+
+        public void ForgetLook()
+        {
+            Look = Guid.Empty;
+            LookKept = false;
+        }
     }
 
     /// <summary>What a character wears for one skill, and the pet that is out with it.</summary>
@@ -164,8 +189,10 @@ namespace RavenNest.Models
         public bool IsEmpty => Follow && Upgrade && Worn == Skill.None && Fight == Skill.None && Back == Skill.None && Outfits.Count == 0;
 
         // ---- the text form ----------------------------------------------------------------------------------------
-        // "1;f1;u1;w0;c0;b6|0;tank;<pet>;1:<item>:<kind>:p,4:<item>:<kind>|6;;;..."
+        // "1;f1;u1;w0;c0;b6|0;tank;<pet>;1:<item>:<kind>:p,4:<item>:<kind>::<look>|6;;;..."
         //  version; follow; upgrade; worn; fight (combat); back | one part an outfit: skill; word; pet; slots
+        //  A slot is slot:item:kind, then "p" when pinned, then the look kept for it ("-" for the piece's own look);
+        //  a game from before looks reads the first four values only.
         // Ids are 32 hex digits, an empty id is left out, skills and slots are their numbers. Parts and fields this
         // version does not know are skipped, so a newer server's text still reads.
 
@@ -197,7 +224,8 @@ namespace RavenNest.Models
                     if (!first) text.Append(',');
                     first = false;
                     text.Append(Number((int)slot.Slot)).Append(':').Append(Id(slot.Item)).Append(':').Append(Id(slot.ItemId));
-                    if (slot.Pinned) text.Append(":p");
+                    if (slot.Pinned || slot.LookKept) text.Append(':').Append(slot.Pinned ? "p" : string.Empty);
+                    if (slot.LookKept) text.Append(':').Append(slot.Look == Guid.Empty ? "-" : Id(slot.Look));
                 }
             }
             return text.ToString();
@@ -250,7 +278,8 @@ namespace RavenNest.Models
                             var slot = (EquipmentSlot)slotNumber;
                             var itemId = IdOf(values[2]);
                             if (!OutfitRules.IsOutfitSlot(slot) || itemId == Guid.Empty || outfit.Get(slot) != null) continue;
-                            outfit.Set(slot, IdOf(values[1]), itemId, values.Length > 3 && values[3] == "p");
+                            var kept = outfit.Set(slot, IdOf(values[1]), itemId, values.Length > 3 && values[3] == "p");
+                            if (values.Length > 4 && values[4].Length > 0) kept.KeepLook(values[4] == "-" ? Guid.Empty : IdOf(values[4]));
                         }
                     }
                     result.Outfits.Add(outfit);
@@ -338,6 +367,12 @@ namespace RavenNest.Models
         /// <summary>Worn in the off-hand (dual wielding): a one-handed weapon in the shield's slot.</summary>
         public bool OffHand;
 
+        /// <summary>The look the piece wears (InventoryItem.TransmogrificationId); empty for its own.</summary>
+        public Guid Look;
+
+        /// <summary>The piece can wear a look (<see cref="Transmog.CanTakeLook(ItemCategory, ItemType)"/>).</summary>
+        public bool TakesLook => Transmog.CanTakeLook(Category, Type);
+
         public EquipmentSlot Slot => OffHand ? EquipmentSlot.Shield : OutfitRules.SlotOf(Type);
 
         /// <summary>
@@ -367,6 +402,9 @@ namespace RavenNest.Models
 
         /// <summary>The outfit itself changed (a slot filled, or pointed at the piece's new stack) and needs saving.</summary>
         public bool Changed { get; set; }
+
+        /// <summary>Only the pinned slots were looked at (an outfit that is on already): their looks too.</summary>
+        public bool PinnedOnly { get; set; }
     }
 
     /// <summary>
@@ -597,17 +635,25 @@ namespace RavenNest.Models
             foreach (var slot in Slots)
             {
                 var entry = outfit.Get(slot);
-                if (entry != null && entry.Pinned) continue;
                 var worn = WornIn(pieces, slot);
+                if (entry != null && entry.Pinned)
+                {
+                    // the pinned piece stays; the look it wears now is kept with it (a skin put on while the outfit was on)
+                    if (worn >= 0 && Find(entry, pieces) == worn && KeepLookOf(entry, pieces[worn])) changed = true;
+                    continue;
+                }
                 if (worn < 0)
                 {
                     if (outfit.Clear(slot)) changed = true;
                     continue;
                 }
                 var piece = pieces[worn];
-                if (entry != null && entry.Item == piece.Id && entry.ItemId == piece.ItemId) continue;
-                outfit.Set(slot, piece.Id, piece.ItemId, false);
-                changed = true;
+                if (entry == null || entry.Item != piece.Id || entry.ItemId != piece.ItemId)
+                {
+                    entry = outfit.Set(slot, piece.Id, piece.ItemId, false);
+                    changed = true;
+                }
+                if (KeepLookOf(entry, piece)) changed = true;
             }
             if (!outfit.AnyPet && outfit.Pet != petOut)
             {
@@ -615,6 +661,21 @@ namespace RavenNest.Models
                 changed = true;
             }
             return changed;
+        }
+
+        /// <summary>The look a worn piece has is kept as the slot's look. Whether that changed the slot.</summary>
+        public static bool KeepLookOf(OutfitSlot entry, OutfitPiece worn)
+        {
+            if (entry == null) return false;
+            if (!worn.TakesLook)
+            {
+                if (!entry.LookKept) return false;
+                entry.ForgetLook();
+                return true;
+            }
+            if (entry.LookKept && entry.Look == worn.Look) return false;
+            entry.KeepLook(worn.Look);
+            return true;
         }
 
         /// <summary>
@@ -628,7 +689,7 @@ namespace RavenNest.Models
             {
                 var worn = WornIn(pieces, slot);
                 if (worn < 0) outfit.Clear(slot);
-                else outfit.Set(slot, pieces[worn].Id, pieces[worn].ItemId, true);
+                else KeepLookOf(outfit.Set(slot, pieces[worn].Id, pieces[worn].ItemId, true), pieces[worn]);
             }
             if (!outfit.AnyPet) outfit.Pet = petOut;
         }
@@ -848,7 +909,9 @@ namespace RavenNest.Models
             {
                 var slot = from.Slots[i];
                 if (slot == null || !IsOutfitSlot(slot.Slot) || slot.ItemId == Guid.Empty) continue;
-                to.Set(slot.Slot, slot.Item, slot.ItemId, slot.Pinned);
+                var copy = to.Set(slot.Slot, slot.Item, slot.ItemId, slot.Pinned);
+                if (slot.LookKept) copy.KeepLook(slot.Look);
+                else copy.ForgetLook();
             }
             to.Pet = from.Pet;
             to.AnyPet = from.AnyPet;
@@ -873,8 +936,12 @@ namespace RavenNest.Models
                     if (entry != null && Find(entry, pieces) >= 0 && outfit.Clear(slot)) count++;
                     continue;
                 }
-                if (entry != null && (Find(entry, pieces) == worn || (entry.Item == pieces[worn].Id && entry.ItemId == pieces[worn].ItemId))) continue;
-                outfit.Set(slot, pieces[worn].Id, pieces[worn].ItemId, entry != null && entry.Pinned);
+                if (entry != null && (Find(entry, pieces) == worn || (entry.Item == pieces[worn].Id && entry.ItemId == pieces[worn].ItemId)))
+                {
+                    if (KeepLookOf(entry, pieces[worn])) count++;
+                    continue;
+                }
+                KeepLookOf(outfit.Set(slot, pieces[worn].Id, pieces[worn].ItemId, entry != null && entry.Pinned), pieces[worn]);
                 count++;
             }
             return count;
@@ -889,7 +956,7 @@ namespace RavenNest.Models
         /// <param name="pinnedOnly">Only the pinned slots: for an outfit that is on already, after gear was changed by hand.</param>
         public static OutfitPlan Wear(Outfit outfit, IList<OutfitPiece> pieces, bool pinnedOnly = false)
         {
-            var plan = new OutfitPlan();
+            var plan = new OutfitPlan { PinnedOnly = pinnedOnly };
             if (outfit == null || pieces == null) return plan;
 
             // the outfit's own pieces first: they decide the line a gone piece is filled from

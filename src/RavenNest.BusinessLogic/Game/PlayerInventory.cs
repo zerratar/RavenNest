@@ -660,17 +660,25 @@ namespace RavenNest.BusinessLogic.Game
             }
         }
 
-        public bool EquipItem(ReadOnlyInventoryItem invItem)
+        public bool EquipItem(ReadOnlyInventoryItem invItem) => EquipItem(invItem, true);
+
+        public bool EquipItem(ReadOnlyInventoryItem invItem, bool moveLook)
         {
             lock (mutex)
             {
                 var item = this.Get(invItem);
                 if (item == null) return false;
-                return EquipItem(item);
+                return EquipItem(item, moveLook);
             }
         }
 
-        public bool EquipItem(InventoryItem item)
+        public bool EquipItem(InventoryItem item) => EquipItem(item, true);
+
+        /// <param name="moveLook">
+        ///     False when the look on the piece coming off stays on it: an outfit switch where the outfit going off keeps
+        ///     that look and puts it back on when it comes on again.
+        /// </param>
+        public bool EquipItem(InventoryItem item, bool moveLook)
         {
             try
             {
@@ -730,7 +738,7 @@ namespace RavenNest.BusinessLogic.Game
                     if (alreadyEquippedItem.IsNotNull())
                     {
                         // the look on the piece coming off goes to the new one (the owner's call 8, 2026-12-13)
-                        MoveLook(Get(alreadyEquippedItem), worn);
+                        if (moveLook) MoveLook(Get(alreadyEquippedItem), worn);
                         UnequipItem(alreadyEquippedItem);
                     }
 

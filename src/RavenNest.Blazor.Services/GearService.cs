@@ -103,6 +103,12 @@ namespace RavenNest.Blazor.Services
         /// <summary>Takes a slot out of a skill's outfit: what is worn there stays when the outfit goes on.</summary>
         OutfitChange ClearOutfitSlot(Guid characterId, Skill skill, EquipmentSlot slot);
 
+        /// <summary>
+        ///     The look (skin) a slot of a skill's outfit keeps: a look item's kind, or an empty id for the piece's own
+        ///     look; keep false forgets it. One from the stash moves into the bag first, where it waits for the outfit.
+        /// </summary>
+        OutfitChange SetOutfitLook(Guid characterId, Skill skill, EquipmentSlot slot, Guid lookItemId, bool keep, UserBankItem fromStash);
+
         /// <summary>The battle pet that goes out with a skill's outfit; an empty id for none.</summary>
         OutfitChange SetOutfitPet(Guid characterId, Skill skill, Guid petId);
 
@@ -266,6 +272,15 @@ namespace RavenNest.Blazor.Services
 
         public OutfitChange ClearOutfitSlot(Guid characterId, Skill skill, EquipmentSlot slot)
             => outfitService.ClearSlot(characterId, skill, (RavenNest.Models.EquipmentSlot)(int)slot);
+
+        public OutfitChange SetOutfitLook(Guid characterId, Skill skill, EquipmentSlot slot, Guid lookItemId, bool keep, UserBankItem fromStash)
+        {
+            var refused = outfitService.Refusal(characterId);
+            if (refused != null) return new OutfitChange { Refused = refused };
+            if (fromStash != null && !playerManager.SendToCharacter(characterId, fromStash, 1))
+                return new OutfitChange { Refused = "The skin did not leave the stash, so nothing was changed.", Outfits = outfitService.Get(characterId).Outfits };
+            return outfitService.SetLook(characterId, skill, (RavenNest.Models.EquipmentSlot)(int)slot, lookItemId, keep);
+        }
 
         public OutfitChange SetOutfitPet(Guid characterId, Skill skill, Guid petId) => outfitService.SetPet(characterId, skill, petId);
 
@@ -444,7 +459,9 @@ namespace RavenNest.Blazor.Services
         Potions,
         Scrolls,
         Resources,
-        Other
+        Other,
+        /// <summary>Not a kind of item: the Inventory tab's part for what saved outfits keep (pieces and skins).</summary>
+        Outfits
     }
 
     /// <summary>
@@ -522,7 +539,7 @@ namespace RavenNest.Blazor.Services
             }
         }
 
-        public static string KindLabel(GearKind kind) => kind == GearKind.All ? "All" : kind.ToString();
+        public static string KindLabel(GearKind kind) => kind == GearKind.All ? "All" : kind == GearKind.Outfits ? "Kept in outfits" : kind.ToString();
 
         public static string KindIcon(GearKind kind)
         {
@@ -539,6 +556,7 @@ namespace RavenNest.Blazor.Services
                 case GearKind.Scrolls: return "fa-sharp fa-solid fa-scroll";
                 case GearKind.Resources: return "fa-sharp fa-solid fa-cubes";
                 case GearKind.Other: return "fa-sharp fa-solid fa-ellipsis";
+                case GearKind.Outfits: return "fa-solid fa-shirt";
                 default: return "fa-sharp fa-solid fa-rectangles-mixed";
             }
         }

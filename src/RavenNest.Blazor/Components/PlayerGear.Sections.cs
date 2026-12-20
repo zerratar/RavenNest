@@ -43,10 +43,18 @@ namespace RavenNest.Blazor.Components
 
         internal sealed record Section(GearKind Kind, List<Entry> Entries);
 
-        /// <summary>The shown stacks by kind, in the order of the chips; each part keeps the sort.</summary>
-        private static List<Section> Sections(List<Entry> visible)
+        /// <summary>
+        ///     The shown stacks by kind, in the order of the chips; each part keeps the sort. What saved outfits keep in
+        ///     the bag (their pieces and the skins waiting for them) is a part of its own at the top, which "Pick all"
+        ///     leaves alone (Admiral_Ner on Discord, 2026-12-17: a separate place for the outfits' gear).
+        /// </summary>
+        private List<Section> Sections(List<Entry> visible)
         {
-            return visible.GroupBy(x => x.Kind).OrderBy(x => x.Key).Select(x => new Section(x.Key, x.ToList())).ToList();
+            var kept = KeptInOutfits();
+            var sections = visible.Where(x => !kept(x)).GroupBy(x => x.Kind).OrderBy(x => x.Key).Select(x => new Section(x.Key, x.ToList())).ToList();
+            var mine = visible.Where(x => kept(x)).ToList();
+            if (mine.Count > 0) sections.Insert(0, new Section(GearKind.Outfits, mine));
+            return sections;
         }
 
         /// <summary>A search shows every match, so nothing is folded away while searching.</summary>

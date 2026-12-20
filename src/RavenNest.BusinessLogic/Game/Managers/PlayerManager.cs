@@ -2838,6 +2838,7 @@ namespace RavenNest.BusinessLogic.Game
             if (inventory.RemoveTransmogrification(inventoryItem, out var affectedItemStacks))
             {
                 SendItemSyncEvent(character, affectedItemStacks);
+                outfits.KeepWornLooks(character);
                 return true;
             }
 
@@ -2859,6 +2860,7 @@ namespace RavenNest.BusinessLogic.Game
             if (inventory.AddTransmogrification(inventory.Get(worn), lookItemId, out var affectedItemStacks))
             {
                 SendItemSyncEvent(character, affectedItemStacks);
+                outfits.KeepWornLooks(character);
                 return true;
             }
             return false;
@@ -2875,6 +2877,7 @@ namespace RavenNest.BusinessLogic.Game
             if (inventory.RemoveTransmogrification(inventory.Get(worn), out var affectedItemStacks))
             {
                 SendItemSyncEvent(character, affectedItemStacks);
+                outfits.KeepWornLooks(character);
                 return true;
             }
             return false;
@@ -2889,6 +2892,7 @@ namespace RavenNest.BusinessLogic.Game
             if (inventory.AddTransmogrification(inventoryItem, transmogrificationId, out var affectedItemStacks))
             {
                 SendItemSyncEvent(character, affectedItemStacks);
+                outfits.KeepWornLooks(character);
                 return true;
             }
             return false;

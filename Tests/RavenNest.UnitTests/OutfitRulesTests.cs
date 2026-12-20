@@ -708,6 +708,83 @@ namespace RavenNest.UnitTests
             Assert.IsFalse(OutfitRules.MayReplace(outfits, Skill.Mining, EquipmentSlot.Head));
         }
 
+        // ---- looks (skins) kept per outfit -----------------------------------------------------------------------------
+
+        [TestMethod]
+        public void Looks_ReadBack_AndAGameFromBeforeLooksStillReadsTheSlots()
+        {
+            var dragon = Kind("Dragon Helmet");
+            var outfits = new CharacterOutfits { Worn = Skill.Cooking };
+            var cooking = outfits.GetOrAdd(Skill.Cooking);
+            var head = cooking.Set(EquipmentSlot.Head, Guid.NewGuid(), Kind("Iron Helmet"), false);
+            head.KeepLook(dragon);
+            var chest = cooking.Set(EquipmentSlot.Chest, Guid.NewGuid(), Kind("Iron Chest"), true);
+            chest.KeepLook(Guid.Empty);
+            cooking.Set(EquipmentSlot.Boots, Guid.NewGuid(), Kind("Iron Boots"), true);
+            var text = outfits.ToString();
+
+            var read = CharacterOutfits.Parse(text).Find(Skill.Cooking);
+            Assert.IsTrue(read.Get(EquipmentSlot.Head).LookKept);
+            Assert.AreEqual(dragon, read.Get(EquipmentSlot.Head).Look);
+            Assert.IsFalse(read.Get(EquipmentSlot.Head).Pinned);
+            Assert.IsTrue(read.Get(EquipmentSlot.Chest).LookKept, "its own look is kept too");
+            Assert.AreEqual(Guid.Empty, read.Get(EquipmentSlot.Chest).Look);
+            Assert.IsTrue(read.Get(EquipmentSlot.Chest).Pinned);
+            Assert.IsFalse(read.Get(EquipmentSlot.Boots).LookKept);
+            Assert.IsTrue(read.Get(EquipmentSlot.Boots).Pinned);
+            Assert.AreEqual(text, CharacterOutfits.Parse(text).ToString());
+
+            // the old reader: pinned when the fourth value is "p", the rest ignored
+            foreach (var part in text.Split('|')[1].Split(';')[3].Split(','))
+            {
+                var values = part.Split(':');
+                var slot = (EquipmentSlot)int.Parse(values[0]);
+                Assert.AreEqual(read.Get(slot).Pinned, values.Length > 3 && values[3] == "p", slot.ToString());
+            }
+        }
+
+        [TestMethod]
+        public void Looks_AreRememberedWithTheOutfit_PinnedSlotsToo()
+        {
+            var dragon = Kind("Dragon Helmet");
+            var helm = Piece("Iron Helmet", ItemType.Helmet, ItemMaterial.Iron, 10, worn: true, plain: false);
+            helm.Look = dragon;
+            var chest = Piece("Iron Chest", ItemType.Chest, ItemMaterial.Iron, 10, worn: true);
+            var ring = Piece("Gold Ring", ItemType.Ring, ItemMaterial.Iron, 10, worn: true);
+            var pieces = new List<OutfitPiece> { helm, chest, ring };
+
+            var outfit = OutfitOf(Skill.Cooking, new[] { helm }, pinned: true);
+            Assert.IsTrue(OutfitRules.Remember(outfit, pieces, Guid.Empty));
+            Assert.AreEqual(dragon, outfit.Get(EquipmentSlot.Head).Look, "a skin put on the pinned piece stays with it");
+            Assert.IsTrue(outfit.Get(EquipmentSlot.Chest).LookKept);
+            Assert.AreEqual(Guid.Empty, outfit.Get(EquipmentSlot.Chest).Look, "plain is kept as plain");
+            Assert.IsFalse(outfit.Get(EquipmentSlot.Ring).LookKept, "a ring takes no look");
+            Assert.IsFalse(OutfitRules.Remember(outfit, pieces, Guid.Empty), "nothing new the second time");
+
+            // another piece pinned in the slot than the one worn: its look is not taken from the worn one
+            var other = OutfitOf(Skill.Mining, new[] { Piece("Mithril Helmet", ItemType.Helmet, ItemMaterial.Mithril, 20) }, pinned: true);
+            OutfitRules.Remember(other, pieces, Guid.Empty);
+            Assert.IsFalse(other.Get(EquipmentSlot.Head).LookKept);
+        }
+
+        [TestMethod]
+        public void Looks_KeepWorn_TakesTheLookAlone_AndCopyCarriesIt()
+        {
+            var assassin = Kind("Assassin Hood");
+            var helm = Piece("Iron Helmet", ItemType.Helmet, ItemMaterial.Iron, 10, worn: true, plain: false);
+            var outfit = OutfitOf(Skill.Health, new[] { helm }, pinned: true);
+            outfit.Get(EquipmentSlot.Head).KeepLook(Guid.Empty);
+            helm.Look = assassin;
+            Assert.AreEqual(1, OutfitRules.KeepWorn(outfit, new List<OutfitPiece> { helm }));
+            Assert.AreEqual(assassin, outfit.Get(EquipmentSlot.Head).Look);
+            Assert.IsTrue(outfit.Get(EquipmentSlot.Head).Pinned);
+
+            var copy = new Outfit { Skill = Skill.Cooking };
+            OutfitRules.CopyInto(outfit, copy);
+            Assert.AreEqual(assassin, copy.Get(EquipmentSlot.Head).Look);
+            Assert.IsTrue(copy.Get(EquipmentSlot.Head).LookKept);
+        }
+
         [TestMethod]
         public void Slots_AreTheSameOnBothSides()
         {

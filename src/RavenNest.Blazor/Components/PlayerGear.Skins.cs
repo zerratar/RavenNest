@@ -34,6 +34,7 @@ namespace RavenNest.Blazor.Components
             skinSearch = string.Empty;
             skinFromStash = false;
             skinChoice = null;
+            skinForOutfit = false;
 
             // The stash belongs to the account rather than to this character, so it is fetched here rather than
             // coming with the character.
