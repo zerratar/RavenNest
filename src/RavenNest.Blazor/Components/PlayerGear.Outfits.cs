@@ -448,9 +448,29 @@ namespace RavenNest.Blazor.Components
             if (notice == null) Say(kept.Name + " is back on, as your " + GearRules.SkillName(WornOutfitSkill) + " outfit has it.");
         }
 
+        // Now: "Save to the outfit" would put other pieces into pinned slots; asked first (ZaCarry on Discord,
+        // 2026-12-19: the All outfit's pinned set was replaced by what was worn)
+        private bool confirmSaveWorn;
+
+        /// <summary>The drifted slots that are pinned in the outfit that is on: saving replaces their pinned piece.</summary>
+        private List<GearSlot> PinnedDrifted(List<GearSlot> drifted) =>
+            drifted.Where(s => WornOutfit?.IsPinned(Wire(s.Slot)) ?? false).ToList();
+
+        /// <summary>Now: "Save to the outfit"; with pinned slots among the changes it asks first.</summary>
+        private void AskSaveWornToOutfit()
+        {
+            if (!confirmSaveWorn && PinnedDrifted(DriftedSlots()).Count > 0)
+            {
+                confirmSaveWorn = true;
+                return;
+            }
+            SaveWornToOutfit();
+        }
+
         /// <summary>Now: every slot that differs from the outfit that is on is saved into it (pins stay where they were).</summary>
         private void SaveWornToOutfit()
         {
+            confirmSaveWorn = false;
             var skill = WornOutfitSkill;
             var slots = DriftedSlots();
             var pinned = slots.Count(s => WornOutfit?.IsPinned(Wire(s.Slot)) ?? false);

@@ -608,6 +608,20 @@
 .rf-gear-drift__text b { color: var(--rf-ink); font-weight: 800; }
 .rf-gear-drift__text span { color: var(--rf-ink-muted); font-size: var(--rf-size-small); font-weight: 600; }
 
+/* "Save to the outfit" asks first when pinned pieces would be replaced */
+.rf-gear-drift__ask {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 100%;
+    gap: 2px;
+    padding: var(--rf-space-2) var(--rf-space-3);
+    border-left: 3px solid var(--rf-warn);
+    background: var(--rf-surface-raised);
+}
+
+.rf-gear-drift__ask b { color: var(--rf-ink); font-weight: 800; }
+.rf-gear-drift__ask span { color: var(--rf-ink-muted); font-size: var(--rf-size-small); font-weight: 600; }
+
 .rf-gear-drift__acts {
     display: flex;
     flex-wrap: wrap;

@@ -269,14 +269,36 @@ else
                                     The outfit puts its own pieces back when it next goes on.
                                 </span>
                             </div>
-                            <div class="rf-gear-drift__acts">
-                                <button type="button" class="rf-btn rf-btn--small rf-btn--primary" title="Each slot marked here takes what you wear now; a pinned slot stays pinned" @onclick="SaveWornToOutfit">
-                                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save to the @keptBy outfit
-                                </button>
-                                <button type="button" class="rf-btn rf-btn--small" title="The outfit's own pieces go back on" @onclick="PutOutfitBack">
-                                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Put the outfit back
-                                </button>
-                            </div>
+                            @if (confirmSaveWorn)
+                            {
+                                var pinnedDrift = PinnedDrifted(drifted);
+                                <div class="rf-gear-drift__ask">
+                                    <b>Replace @(pinnedDrift.Count == 1 ? "a pinned piece" : pinnedDrift.Count + " pinned pieces") in your @keptBy outfit?</b>
+                                    <span>
+                                        @string.Join(", ", pinnedDrift.Select(x => x.Label + ": " + (KeptIn(WornOutfit, x.Slot)?.Name ?? "nothing") + " becomes " + (worn.TryGetValue(x.Slot, out var w) ? w.Name : "nothing"))).
+                                        @(pinnedDrift.Count == 1 ? "It stays" : "They stay") pinned, to what you wear now.
+                                    </span>
+                                </div>
+                                <div class="rf-gear-drift__acts">
+                                    <button type="button" class="rf-btn rf-btn--small rf-btn--primary" @onclick="SaveWornToOutfit">
+                                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Yes, save
+                                    </button>
+                                    <button type="button" class="rf-btn rf-btn--small" @onclick="() => confirmSaveWorn = false">
+                                        Cancel
+                                    </button>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="rf-gear-drift__acts">
+                                    <button type="button" class="rf-btn rf-btn--small rf-btn--primary" title="Each slot marked here takes what you wear now; a pinned slot stays pinned" @onclick="AskSaveWornToOutfit">
+                                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save to the @keptBy outfit
+                                    </button>
+                                    <button type="button" class="rf-btn rf-btn--small" title="The outfit's own pieces go back on" @onclick="PutOutfitBack">
+                                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Put the outfit back
+                                    </button>
+                                </div>
+                            }
                         </div>
                     }
 
