@@ -55,14 +55,18 @@ namespace RavenNest.Blazor.Services
             var kickTask = rows.Any(x => x.Kick != null)
                 ? kick.GetChannelsAsync(rows.Where(x => x.Kick != null).Select(x => x.Kick.PlatformId))
                 : Task.FromResult<IReadOnlyDictionary<string, KickChat.KickChannelInfo>>(new Dictionary<string, KickChat.KickChannelInfo>());
+            // accounts on both: a Twitch channel that is gone (suspended, banned, deleted) sends people to Kick
+            var goneTask = GetTwitchGoneAsync(rows.Where(x => x.Twitch != null && x.Kick != null).Select(x => x.Twitch.PlatformId));
             var twitch = await twitchTask;
             var kickChannels = await kickTask;
+            var twitchGone = await goneTask;
 
             var output = new List<TwitchStream>();
             foreach (var (session, user, tw, kc) in rows)
             {
                 var s = new TwitchStream
                 {
+                    UserId = user.Id,
                     Uptime = DateTime.UtcNow - session.Started,
                     PlayerCount = gameData.GetActiveSessionCharacters(session).Count,
                     LatestVersion = ClientVersionInfo.Latest(gameData),
@@ -88,6 +92,13 @@ namespace RavenNest.Blazor.Services
                 }
                 s.Watching = s.OnTwitch || !s.OnKick ? "twitch" : "kick";
                 if (s.TwitchName == null) s.Watching = "kick";
+                else if (kc != null && !s.OnTwitch && twitchGone.Contains(tw?.PlatformId ?? ""))
+                {
+                    // the Twitch channel no longer exists: the stream is on Kick, live or not
+                    s.TwitchName = null;
+                    s.TwitchLive = null;
+                    s.Watching = "kick";
+                }
                 output.Add(s);
             }
 
@@ -104,6 +115,58 @@ namespace RavenNest.Blazor.Services
         }
 
         /// <summary>Which of these Twitch user ids are live. Known holds the ids Twitch answered for (live or not).</summary>
+        private readonly ConcurrentDictionary<string, (bool Exists, DateTime Fetched)> twitchUsers = new();
+
+        /// <summary>The ids of these Twitch users that Twitch no longer has (suspended or deleted); asked every 6 hours.</summary>
+        private async Task<HashSet<string>> GetTwitchGoneAsync(IEnumerable<string> userIds)
+        {
+            var gone = new HashSet<string>();
+            var ids = userIds.Where(x => !string.IsNullOrEmpty(x) && x.All(char.IsDigit)).Distinct().ToList();
+            var missing = new List<string>();
+            foreach (var id in ids)
+            {
+                if (twitchUsers.TryGetValue(id, out var c) && DateTime.UtcNow - c.Fetched < TimeSpan.FromHours(6))
+                {
+                    if (!c.Exists) gone.Add(id);
+                }
+                else missing.Add(id);
+            }
+            if (missing.Count == 0) return gone;
+
+            try
+            {
+                var token = await GetTwitchAppTokenAsync();
+                if (token == null) return gone;
+                foreach (var chunk in missing.Chunk(100))
+                {
+                    using var req = new HttpRequestMessage(HttpMethod.Get, "https://api.twitch.tv/helix/users?" + string.Join("&", chunk.Select(x => "id=" + x)));
+                    req.Headers.Add("Client-Id", settings.TwitchClientId);
+                    req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                    using var res = await http.SendAsync(req);
+                    if (!res.IsSuccessStatusCode)
+                    {
+                        if (res.StatusCode == System.Net.HttpStatusCode.Unauthorized) appToken = null;
+                        logger.LogError("Twitch users: " + (int)res.StatusCode);
+                        continue;
+                    }
+                    var found = ((JObject.Parse(await res.Content.ReadAsStringAsync())["data"] as JArray) ?? new JArray())
+                        .Select(x => (string)x["id"]).Where(x => x != null).ToHashSet();
+                    var now = DateTime.UtcNow;
+                    foreach (var id in chunk)
+                    {
+                        var exists = found.Contains(id);
+                        twitchUsers[id] = (exists, now);
+                        if (!exists) gone.Add(id);
+                    }
+                }
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Twitch users: " + exc.Message);
+            }
+            return gone;
+        }
+
         private async Task<(HashSet<string> Known, Dictionary<string, TwitchLive> Live)> GetTwitchLiveAsync(IEnumerable<string> userIds)
         {
             var known = new HashSet<string>();
@@ -205,6 +268,8 @@ namespace RavenNest.Blazor.Services
     /// <summary>One running game. Twitch* is set when the account has a Twitch login (or no Kick one), Kick* when it has Kick.</summary>
     public class TwitchStream
     {
+        /// <summary>The account that runs the game.</summary>
+        public Guid UserId { get; set; }
         public string TwitchName { get; set; }
         /// <summary>Null when Twitch was not asked or did not answer.</summary>
         public bool? TwitchLive { get; set; }

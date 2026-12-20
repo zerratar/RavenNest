@@ -9,6 +9,7 @@
 @using RavenNest.BusinessLogic.Net
 @inject NavigationManager NavigationManager
 @inject TownService TownService
+@inject TwitchService TwitchService
 @inject AuthService AuthService
 
 <div class="top-section">
@@ -106,11 +107,7 @@
                                     var bonuses = BonusesOf(town);
                                     <tr>
                                         <td>
-                                            <a class="rf-item__name"
-                                               href="https://www.twitch.tv/@town.Owner.UserName"
-                                               target="_blank" rel="noopener">
-                                                <i class="fab fa-twitch" aria-hidden="true"></i> @town.Owner.UserName
-                                            </a>
+                                            @OwnerLink(town)
                                             <ClientVersionBadge Version="@town.ClientVersion" IsLatest="@town.IsLatestVersion" Latest="@town.LatestVersion" />
                                         </td>
                                         <td>
@@ -176,11 +173,7 @@
                             {
                                 <tr>
                                     <td>
-                                        <a class="rf-item__name"
-                                           href="https://www.twitch.tv/@town.Owner.UserName"
-                                           target="_blank" rel="noopener">
-                                            <i class="fab fa-twitch" aria-hidden="true"></i> @town.Owner.UserName
-                                        </a>
+                                        @OwnerLink(town)
                                         <ClientVersionBadge Version="@town.ClientVersion" IsLatest="@town.IsLatestVersion" Latest="@town.LatestVersion" />
                                     </td>
                                     <td><b class="rf-loyalty__points">@Percent(town.GetActiveBonus(selected))</b></td>
@@ -247,10 +240,39 @@
         LoadTownDataAsync();
     }
 
+    /// <summary>Each running game's channels by the owner's account, so a town links to where it streams (Twitch or Kick).</summary>
+    private Dictionary<Guid, TwitchStream> streams = new();
+
+    private RenderFragment OwnerLink(TownData town) => __builder =>
+    {
+        streams.TryGetValue(town.Owner?.Id ?? Guid.Empty, out var s);
+        var kick = s != null && s.IsKick;
+        var url = s != null ? s.ChannelUrl : "https://www.twitch.tv/" + town.Owner?.UserName;
+        var name = s != null ? (kick ? s.KickName : s.TwitchName) ?? town.Owner?.UserName : town.Owner?.UserName;
+        <a class="rf-item__name" href="@url" target="_blank" rel="noopener" title="@(kick ? "Watch on Kick" : "Watch on Twitch")">
+            @if (kick)
+            {
+                <span class="rf-kickmark" aria-hidden="true">K</span>
+            }
+            else
+            {
+                <i class="fab fa-twitch" aria-hidden="true"></i>
+            }
+            @name
+        </a>
+    };
+
     private async Task LoadTownDataAsync()
     {
         var result = await TownService.GetTownsAsync();
         towns = result?.ToList() ?? new List<TownData>();
+
+        try
+        {
+            streams = (await TwitchService.GetStreamsAsync())
+                .GroupBy(x => x.UserId).ToDictionary(x => x.Key, x => x.First());
+        }
+        catch { streams = new(); } // the links fall back to Twitch
 
         data = new Dictionary<TownHouseSlotType, List<TownData>>();
         foreach (var st in slotTypes)
