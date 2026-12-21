@@ -292,7 +292,16 @@ namespace RavenNest.BusinessLogic.Game
                     return result;
                 }
 
-                if (!string.IsNullOrEmpty(userName))
+                // A linked login (Kick on a Twitch account) joins under the account's name, not its own handle, and a
+                // name with an "@" is never a chat handle (an old account's "name@kick" sent after a merge renamed the
+                // character, 2026-12-21). Neither may rename anything; the character keeps the account's name.
+                var primaryPlatform = UserNameSync.PrimaryPlatform(gameData, user);
+                var fromPrimary = primaryPlatform == null || string.Equals(primaryPlatform, platform, StringComparison.OrdinalIgnoreCase);
+                var accountName = AccountBaseName(user.UserName);
+                var nameIsHandle = !string.IsNullOrEmpty(userName) && userName.IndexOf('@') < 0
+                    && (fromPrimary || !string.Equals(userName, accountName, StringComparison.OrdinalIgnoreCase));
+
+                if (nameIsHandle)
                 {
                     // Chat is the most current source we have for a name, so a rename is picked up
                     // as soon as the person types. Going through the shared path means the access
@@ -365,9 +374,15 @@ namespace RavenNest.BusinessLogic.Game
                     gameData.Add(skills);
                 }
 
-                if (string.IsNullOrEmpty(character.Name) || (!string.IsNullOrEmpty(userName) && character.Name != userName))
+                if (fromPrimary)
                 {
-                    character.Name = userName;
+                    if (nameIsHandle && character.Name != userName) character.Name = userName;
+                    else if (string.IsNullOrEmpty(character.Name)) character.Name = string.IsNullOrEmpty(accountName) ? userName : accountName;
+                }
+                else if (!string.IsNullOrEmpty(accountName) && character.Name != accountName)
+                {
+                    // also puts back a name a linked login's join changed before this rule
+                    character.Name = accountName;
                 }
 
                 if (playerData.IsGameRestore && (character.UserIdLock != null && character.UserIdLock != session.UserId))
@@ -5504,6 +5519,14 @@ namespace RavenNest.BusinessLogic.Game
             var sessionCharacters = gameData.GetActiveSessionCharacters(session);
             if (sessionCharacters == null) return null;
             return sessionCharacters.FirstOrDefault(x => x.Id == characterId);
+        }
+
+        /// <summary>The account's name without an "@platform" suffix: what its characters are called.</summary>
+        private static string AccountBaseName(string userName)
+        {
+            if (string.IsNullOrEmpty(userName)) return userName;
+            var i = userName.IndexOf('@');
+            return (i < 0 ? userName : userName.Substring(0, i)).Trim();
         }
 
         private static string GetTaskArgumentBySkillIndex(int trainingSkillIndex)

@@ -24,6 +24,12 @@ namespace RavenNest.BusinessLogic
         Task PushUserNamesAsync(System.Guid userId);
 
         /// <summary>
+        /// Sends the account's name and login ids to the bot, so a login that moved here (a merge or a new connection)
+        /// is looked up as this account. Only for those rare changes.
+        /// </summary>
+        Task PushLoginsAsync(System.Guid userId);
+
+        /// <summary>
         /// Hands a Kick chat message (from Kick's webhook) to the bot, with the streamer's Kick token the bot answers with.
         /// </summary>
         Task SendKickChatAsync(string streamerUserId, string accessToken, string broadcasterId, string messageId,

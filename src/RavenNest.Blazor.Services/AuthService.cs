@@ -333,7 +333,11 @@ namespace RavenNest.Blazor.Services
                 var sid = Context.GetSessionId();
                 await sessionInfoProvider.StoreAsync(sid);
                 var uid = GetSession()?.UserId;
-                if (uid != null && uid != Guid.Empty) await ravenbotApi.UpdateUserSettingsAsync(uid.Value);
+                if (uid != null && uid != Guid.Empty)
+                {
+                    await ravenbotApi.UpdateUserSettingsAsync(uid.Value);
+                    await ravenbotApi.PushLoginsAsync(uid.Value);
+                }
             }
             return o;
         }
@@ -346,6 +350,8 @@ namespace RavenNest.Blazor.Services
             if (r == AccountUnlinkResult.Done)
             {
                 _ = sessionInfoProvider.StoreAsync(Context.GetSessionId());
+                // the settings file still named the login, so the bot kept sending its chat to this account
+                _ = ravenbotApi.UpdateUserSettingsAsync(session.UserId);
             }
             return r;
         }
@@ -410,7 +416,11 @@ namespace RavenNest.Blazor.Services
             {
                 accountLinks.ClearPendingMerge(m.UserId);
                 await sessionInfoProvider.StoreAsync(Context.GetSessionId());
+                // both files: the old account's still named the logins it gave up, and the bot kept sending its old
+                // "@kick" name with Kick chat, which renamed the character (2026-12-21)
                 try { await ravenbotApi.UpdateUserSettingsAsync(m.UserId); } catch { }
+                try { await ravenbotApi.UpdateUserSettingsAsync(m.OtherUserId); } catch { }
+                try { await ravenbotApi.PushLoginsAsync(m.UserId); } catch { }
             }
             return outcome;
         }

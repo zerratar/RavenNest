@@ -129,6 +129,33 @@ namespace RavenNest.BusinessLogic
             }
         }
 
+        public async Task PushLoginsAsync(Guid userId)
+        {
+            try
+            {
+                var settings = gameData.GetUserSettings(userId);
+                if (settings == null)
+                {
+                    return;
+                }
+
+                if (settings.TryGetValue("ravenfall_name", out var ravenfallName) && ravenfallName != null)
+                {
+                    await SendUserSettingAsync(userId, "ravenfall_name", ravenfallName.ToString());
+                }
+
+                foreach (var a in gameData.GetUserAccess(userId))
+                {
+                    if (a == null || string.IsNullOrEmpty(a.Platform) || string.IsNullOrEmpty(a.PlatformId)) continue;
+                    await SendUserSettingAsync(userId, a.Platform.ToLowerInvariant() + "_id", a.PlatformId);
+                }
+            }
+            catch (Exception exc)
+            {
+                logger.LogError(exc.ToString());
+            }
+        }
+
         public void UpdateUserSettings(Guid userId)
         {
             // lets just overwrite the actual json file.
