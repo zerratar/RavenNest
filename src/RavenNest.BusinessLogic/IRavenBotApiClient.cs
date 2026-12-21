@@ -30,6 +30,12 @@ namespace RavenNest.BusinessLogic
         Task PushLoginsAsync(System.Guid userId);
 
         /// <summary>
+        /// A server announcement for chat: the hosted bot says it once in every stream it is in (Twitch and Kick).
+        /// Streams on a local bot do not get it.
+        /// </summary>
+        Task SendAnnouncementAsync(string message);
+
+        /// <summary>
         /// Hands a Kick chat message (from Kick's webhook) to the bot, with the streamer's Kick token the bot answers with.
         /// </summary>
         Task SendKickChatAsync(string streamerUserId, string accessToken, string broadcasterId, string messageId,

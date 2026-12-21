@@ -198,6 +198,12 @@ namespace RavenNest.BusinessLogic
             await SendAsync(currentHostIndex, "usersettings", userId.ToString(), key, value ?? string.Empty);
         }
 
+        public async Task SendAnnouncementAsync(string message)
+        {
+            if (string.IsNullOrWhiteSpace(message)) return;
+            await SendAsync(currentHostIndex, "announcement", message.Trim());
+        }
+
         public async Task SendKickChatAsync(string streamerUserId, string accessToken, string broadcasterId, string messageId,
             string senderId, string senderName, string senderDisplayName, string color, string flags, string content)
         {

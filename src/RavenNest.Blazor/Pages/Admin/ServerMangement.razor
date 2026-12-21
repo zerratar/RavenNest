@@ -36,6 +36,10 @@
                 <span class="rf-label">Message</span>
                 <InputText class="rf-input" placeholder="Server message" @bind-Value="serverNotificationModel.Value" />
             </label>
+            <label class="rf-check">
+                <input type="checkbox" @bind="announceInChat" />
+                <span>Also say it in chat (streams on RavenfallOfficial, Twitch and Kick; not local bots)</span>
+            </label>
             <ValidationSummary />
             <div class="rf-actions">
                 @*
@@ -238,7 +242,7 @@
                     <h2 class="rf-modal__title">Send this to everyone?</h2>
                     <button type="button" class="rf-modal__close" aria-label="Close" @onclick="CancelAnnouncement">&times;</button>
                 </div>
-                <p>Every player currently in the game sees this, and it cannot be recalled:</p>
+                <p>Every player currently in the game sees this@(announceInChat ? ", RavenfallOfficial says it in every chat it is in," : ""), and it cannot be recalled:</p>
                 <p class="rf-cmd">@serverNotificationModel.Value</p>
                 <div class="rf-modal__foot">
                     <button type="button" class="rf-btn" @onclick="CancelAnnouncement">Cancel</button>
@@ -264,6 +268,7 @@
     private bool isAdmin;
 
     private bool confirmingAnnouncement;
+    private bool announceInChat;
     private string status = "";
     private bool statusIsError;
 
@@ -425,11 +430,14 @@
         // The message stays on screen long enough to read: a second a word, never less than five.
         var minDuration = 5000;
         var wordCount = msg.Split(' ').Length;
-        ServerService.SendServerAnnouncement(msg, Math.Max(minDuration, wordCount * 1000));
+        ServerService.SendServerAnnouncement(msg, Math.Max(minDuration, wordCount * 1000), announceInChat);
 
         serverNotificationModel.Value = null;
         statusIsError = false;
-        status = "The announcement went out to everyone in the game.";
+        status = announceInChat
+            ? "The announcement went out to everyone in the game and to chat."
+            : "The announcement went out to everyone in the game.";
+        announceInChat = false;
         InvokeAsync(StateHasChanged);
     }
 

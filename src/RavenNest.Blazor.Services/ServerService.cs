@@ -18,16 +18,19 @@ namespace RavenNest.Blazor.Services
     {
         private readonly GameData gameData;
         private readonly IServerManager serverManager;
+        private readonly RavenNest.BusinessLogic.IRavenBotApiClient ravenbotApi;
 
         public ServerService(
             GameData gameData,
             IServerManager serverManager,
+            RavenNest.BusinessLogic.IRavenBotApiClient ravenbotApi,
             IHttpContextAccessor accessor,
             SessionInfoProvider sessionInfoProvider)
             : base(accessor, sessionInfoProvider)
         {
             this.gameData = gameData;
             this.serverManager = serverManager;
+            this.ravenbotApi = ravenbotApi;
         }
 
         public GameData GameData => gameData;
@@ -278,9 +281,11 @@ namespace RavenNest.Blazor.Services
             return overview;
         }
 
-        public void SendServerAnnouncement(string message, int milliSeconds)
+        public void SendServerAnnouncement(string message, int milliSeconds, bool alsoInChat = false)
         {
             serverManager.BroadcastMessageAsync(message, milliSeconds);
+            // RavenfallOfficial says it in every stream it is in; local bots do not get it
+            if (alsoInChat) _ = ravenbotApi.SendAnnouncementAsync(message);
         }
 
         public void SendExpMultiplierEvent(int multiplier, string message, DateTime? startTime, DateTime endTime)
