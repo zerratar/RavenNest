@@ -171,6 +171,10 @@ namespace RavenNest.Blazor.Components
         // the Equipment tab
         private Skill? dressFor;
         private EquipmentSlot pickedSlot = EquipmentSlot.None;
+        // the slot pressed on the character: only that dims what does not fit it in the bag. Picking or putting on a piece
+        // did too, so the bag filtered itself after every piece (FormDrop on Discord, 2026-12-22)
+        private EquipmentSlot askedSlot = EquipmentSlot.None;
+        private bool SlotAsked => pickedSlot != EquipmentSlot.None && askedSlot == pickedSlot;
         private Guid? pickedId;
         private bool detailOpen;
         private bool allStats;
@@ -828,6 +832,7 @@ namespace RavenNest.Blazor.Components
 
         private void ClearPick()
         {
+            askedSlot = EquipmentSlot.None;
             pickedSlot = EquipmentSlot.None;
             pickedId = null;
             detailOpen = false;
@@ -846,13 +851,13 @@ namespace RavenNest.Blazor.Components
                 return;
             }
 
-            if (pickedSlot == slot.Slot && (picked == null || picked.Stack.Equipped))
+            if (SlotAsked && pickedSlot == slot.Slot && (picked == null || picked.Stack.Equipped))
             {
                 ClearPick();
                 return;
             }
 
-            pickedSlot = slot.Slot;
+            pickedSlot = askedSlot = slot.Slot;
             pickedId = Shown(slot.Slot)?.Stack.Id;
             ResetGemState();
         }
@@ -889,6 +894,7 @@ namespace RavenNest.Blazor.Components
 
             pickedId = e.Stack.Id;
             pickedSlot = wearView ? e.Slot : EquipmentSlot.None;
+            if (askedSlot != pickedSlot) askedSlot = EquipmentSlot.None;
         }
 
         /// <summary>The gems, enchantment and skin of the worn piece a comparison is against, in a few words; empty when it has none.</summary>
@@ -1088,6 +1094,7 @@ namespace RavenNest.Blazor.Components
             var name = e.Name;
             var was = worn.TryGetValue(slot, out var before) ? before.Name : null;
             notice = null;
+            askedSlot = EquipmentSlot.None;
             if (!Take(Server.Equip(player.Id, e.Stack), name + " was not put on. It may be in a trade or being enchanted, or the game changed it a moment ago.")) return;
 
             // the worn piece can be a new stack (one taken from a stack of several): follow it
@@ -1117,6 +1124,7 @@ namespace RavenNest.Blazor.Components
             var name = e.Name;
             var was = worn.TryGetValue(EquipmentSlot.Shield, out var before) ? before.Name : null;
             notice = null;
+            askedSlot = EquipmentSlot.None;
             if (!Take(Server.EquipOffHand(player.Id, e.Stack), name + " did not go into your off-hand. A two-handed weapon in the main hand leaves no room, and the game may have changed it a moment ago.")) return;
             pickedId = worn.TryGetValue(EquipmentSlot.Shield, out var now) ? now.Stack.Id : null;
             Say(name + " is in your off-hand" + (was != null && was != name ? ", in place of " + was : "") + ".");

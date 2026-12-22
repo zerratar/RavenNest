@@ -421,6 +421,7 @@ namespace RavenNest.Blazor.Components
             var name = e.Name;
             var wornBefore = SnapWorn();
             notice = null;
+            askedSlot = EquipmentSlot.None;
             if (!TakeOutfit(Server.SetOutfitSlot(player.Id, skill, slot, e.Stack.Id, true), name + " was not added to the outfit. Try again in a moment.")) return;
             var wentOn = ChangeCount(wornBefore, SnapWorn()) > 0;
             Say(name + " is pinned in the " + GearRules.SkillName(skill) + " outfit." + (wentOn ? " That outfit is on, so it is worn now too." : " Nothing you wear changed."));

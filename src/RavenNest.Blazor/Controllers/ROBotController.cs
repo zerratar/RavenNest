@@ -27,17 +27,20 @@ namespace RavenNest.Controllers
         private readonly GameData gameData;
         private readonly IServerManager serverManager;
         private readonly TwitchLoyaltyManager twitchLoyalty;
+        private readonly RavenNest.BusinessLogic.Kick.KickChat kickChat;
 
         public ROBotController(
             ILogger<ROBotController> logger,
             GameData gameData,
             IServerManager serverManager,
-            TwitchLoyaltyManager twitchLoyalty)
+            TwitchLoyaltyManager twitchLoyalty,
+            RavenNest.BusinessLogic.Kick.KickChat kickChat)
         {
             this.logger = logger;
             this.gameData = gameData;
             this.serverManager = serverManager;
             this.twitchLoyalty = twitchLoyalty;
+            this.kickChat = kickChat;
         }
 
         // the global bot runs on the server's own machine; anyone else could make up cheers for loyalty points
@@ -59,6 +62,22 @@ namespace RavenNest.Controllers
                 var data = await sr.ReadToEndAsync();
                 serverManager.UpdateBotStats(data);
             }
+        }
+
+        public class KickSessionRequest
+        {
+            public Guid UserId { get; set; }
+        }
+
+        // a game connected to the bot: its streamer's Kick login goes to the bot (over the bot's own connection, never in
+        // this answer), which only has it in memory and loses it at each restart
+        [HttpPost("kick-session")]
+        public ActionResult<bool> OnKickSession([FromBody] KickSessionRequest request)
+        {
+            if (!FromThisMachine()) return StatusCode(403);
+            if (request == null || !kickChat.HasChatPermission(request.UserId) || !gameData.HasActiveSession(request.UserId)) return false;
+            _ = kickChat.SessionStartedAsync(request.UserId);
+            return true;
         }
 
         [HttpPost("twitch-cheer")]

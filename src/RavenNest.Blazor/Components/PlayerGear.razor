@@ -28,7 +28,7 @@
 else
 {
     <div class="rf-gear rf-gear--@ActiveView @(CanAct ? "can-act" : "is-readonly")" @ref="root"
-         data-sel-slot="@(ActiveView == "equipment" && pickedSlot != EquipmentSlot.None ? GearRules.Get(pickedSlot)?.Key : null)">
+         data-sel-slot="@(ActiveView == "equipment" && SlotAsked ? GearRules.Get(pickedSlot)?.Key : null)">
 
         @if (View == null)
         {
@@ -561,8 +561,8 @@ else
                     *@
                     @if (WearableCount > 0)
                     {
-                        <p class="rf-gear-fits @(pickedSlot != EquipmentSlot.None ? "is-on" : "")">
-                            @if (pickedSlot != EquipmentSlot.None)
+                        <p class="rf-gear-fits @(SlotAsked ? "is-on" : "")">
+                            @if (SlotAsked)
                             {
                                 <span><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> Outlined: what goes in the <b>@GearRules.Get(pickedSlot)?.Label.ToLowerInvariant()</b> slot</span>
                                 <button type="button" class="rf-btn rf-btn--small" @onclick="ClearPick">Clear</button>

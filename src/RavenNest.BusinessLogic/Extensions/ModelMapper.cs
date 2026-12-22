@@ -404,8 +404,11 @@ namespace RavenNest.BusinessLogic.Extensions
             if (inGame && character.UserIdLock != null)
             {
                 var targetStreamUser = gameData.GetUser(character.UserIdLock.Value);
-                // if we got streamer tokens, only send the ones for the appropriate streamer
-                playItems = playItems.AsList(x => x.Tag == null || x.Tag == targetStreamUser.UserId);
+                // if we got streamer tokens, only send the ones for the appropriate streamer. Tokens only: a boat's look, a
+                // Legendary's kills and a map's island are tags too, and those pieces were missing from the game until its
+                // inventory was put right, so everyone with a painted boat was on the ferry after a restart (Eric_The_Blue, 2026-12-21)
+                playItems = playItems.AsList(x => x.Tag == null || x.Tag == targetStreamUser.UserId
+                    || gameData.GetItem(x.ItemId)?.Category != (int)DataModels.ItemCategory.StreamerToken);
             }
 
             var invItems = Map(playItems);
