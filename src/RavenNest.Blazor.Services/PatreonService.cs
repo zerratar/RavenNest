@@ -148,6 +148,8 @@ namespace RavenNest.Blazor.Services
             public bool Active { get; set; }
             public bool Hidden { get; set; }
             public bool FromSync { get; set; }
+            /// <summary>Not on an account: one that is named like the patron, for the admin to check. Never attached by itself.</summary>
+            public string Suggested { get; set; }
             /// <summary>Sorting only; never shown.</summary>
             internal long Lifetime { get; set; }
         }
@@ -157,6 +159,7 @@ namespace RavenNest.Blazor.Services
         public IReadOnlyList<SupporterRow> GetSupporterRows()
         {
             if (!IsAdmin) return Array.Empty<SupporterRow>();
+            var alike = AccountsByName();
             return gameData.GetPatreonSupporters()
                 .Select(r =>
                 {
@@ -172,11 +175,36 @@ namespace RavenNest.Blazor.Services
                         Active = r.Active,
                         Hidden = r.Hidden,
                         FromSync = !string.IsNullOrEmpty(r.MemberId),
+                        Suggested = user == null && alike.TryGetValue(NameKey(r.PatreonName), out var like) ? like : null,
                         Lifetime = r.LifetimeCents,
                     };
                 })
-                .OrderBy(r => r.Account != null).ThenByDescending(r => r.Tier).ThenByDescending(r => r.Lifetime)
+                .OrderBy(r => r.Account != null).ThenByDescending(r => r.Account == null && r.Active).ThenByDescending(r => r.Tier).ThenByDescending(r => r.Lifetime)
                 .ToList();
+        }
+
+        private static string NameKey(string name) =>
+            new string((name ?? "").Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+
+        /// <summary>
+        ///     Accounts by name for the suggestions: the name itself, or the name with a number behind it when only one
+        ///     account has that.
+        /// </summary>
+        private Dictionary<string, string> AccountsByName()
+        {
+            var exact = new Dictionary<string, string>();
+            var numbered = new Dictionary<string, string>();
+            foreach (var u in gameData.GetUsers())
+            {
+                var key = NameKey(u.UserName);
+                if (key.Length < 4) continue;
+                exact.TryAdd(key, u.UserName);
+                var bare = key.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+                if (bare.Length < 4 || bare.Length == key.Length) continue;
+                if (!numbered.TryAdd(bare, u.UserName)) numbered[bare] = null;
+            }
+            foreach (var n in numbered) if (n.Value != null) exact.TryAdd(n.Key, n.Value);
+            return exact;
         }
 
         /// <summary>Attach a row to the account with this Twitch name (empty takes it off). Returns what happened.</summary>
@@ -187,7 +215,7 @@ namespace RavenNest.Blazor.Services
                 return patreonManager.SetSupporterAccount(supporterId, null) ? "Taken off the account." : "No such row.";
             var user = gameData.GetUserByUsername(twitchName.Trim());
             if (user == null) return "No Ravenfall account named " + twitchName.Trim() + ".";
-            return patreonManager.SetSupporterAccount(supporterId, user.Id) ? "Attached to " + user.UserName + "." : "No such row.";
+            return patreonManager.SetSupporterAccount(supporterId, user.Id) ? "Attached to " + user.UserName + ". The tier follows within a minute, and later changes on Patreon come by themselves." : "No such row.";
         }
 
         public void SetSupporterHidden(Guid supporterId, bool hidden)

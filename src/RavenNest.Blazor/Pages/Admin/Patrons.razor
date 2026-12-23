@@ -5,7 +5,7 @@
 
 @*
     The thank-you boards' supporters (2026-12-03): the daily Patreon sync, and the patrons it could not put on a
-    Ravenfall account (no linked Patreon, no Twitch connected on Patreon). Attach one by its Twitch name and it shows on
+    Ravenfall account (no linked Patreon, no Twitch connected on Patreon, another email). Attach one by its Twitch name and it shows on
     the boards under that name; the Patreon name below is for this page only and never shown anywhere else. Amounts are
     never shown, here either: they only order the boards.
 *@
@@ -37,7 +37,11 @@ else
     </div>
 
     <div class="rf-panel">
-        <h2 class="rf-panel__title">Not on an account (@rows.Count(r => r.Account == null))</h2>
+        <h2 class="rf-panel__title">Not on an account (@rows.Count(r => r.Account == null), @rows.Count(r => r.Account == null && r.Active) of them patrons now)</h2>
+        <p class="rf-meta">
+            They pledged but never linked Patreon here, so they get no tier. Attach the account and they do, future upgrades
+            too. A name already filled in is an account named like the patron: check it is really them.
+        </p>
         <div class="rf-scroll-x">
             <table class="rf-table">
                 <thead>
@@ -132,7 +136,7 @@ else
     {
         rows = PatreonService.GetSupporterRows();
         last = PatreonService.LastSync();
-        foreach (var r in rows) if (!names.ContainsKey(r.Id)) names[r.Id] = "";
+        foreach (var r in rows) if (!names.ContainsKey(r.Id)) names[r.Id] = r.Suggested ?? "";
     }
 
     private async Task SyncNow()

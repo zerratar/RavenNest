@@ -18,7 +18,8 @@ namespace RavenNest.BusinessLogic.Game
     ///     Ravenfall on the website's credits page, the tavern's board and the Founders' Wall in Home. Only the Ravenfall
     ///     account's Twitch name is ever shown, never the Patreon name or any amount; patrons who opt out on the website
     ///     and rows with no Ravenfall account are left off. Patrons are matched to an account by their linked Patreon,
-    ///     else by the Twitch account they connected on Patreon, else by an admin by hand.
+    ///     else by the Twitch account they connected on Patreon, else by the email (2026-12-23: people pledge and never
+    ///     link), else by an admin by hand. The email is only compared, never stored or shown.
     ///     The same list gives patrons their tier in Ravenfall (2026-12-16): whoever moves up on Patreon moves up here
     ///     with the next sync, linked again or not. The webhook did that and had stopped working without a word.
     /// </summary>
@@ -64,19 +65,32 @@ namespace RavenNest.BusinessLogic.Game
                 if (activeCampaign == null) await EnsureCampaignDetailsAsync();
                 if (activeCampaign == null) return "no campaign";
 
-                var url = "https://www.patreon.com/api/oauth2/v2/campaigns/" + activeCampaign.Id + "/members" +
+                string MembersUrl(bool email) => "https://www.patreon.com/api/oauth2/v2/campaigns/" + activeCampaign.Id + "/members" +
                     "?include=currently_entitled_tiers,user" +
-                    "&fields" + WebUtility.UrlEncode("[member]") + "=full_name,lifetime_support_cents,patron_status,pledge_relationship_start" +
+                    "&fields" + WebUtility.UrlEncode("[member]") + "=full_name,lifetime_support_cents,patron_status,pledge_relationship_start" + (email ? ",email" : "") +
                     "&fields" + WebUtility.UrlEncode("[tier]") + "=title,amount_cents" +
                     "&fields" + WebUtility.UrlEncode("[user]") + "=social_connections" +
                     "&page" + WebUtility.UrlEncode("[count]") + "=500";
+                var withEmail = true;
+                var url = MembersUrl(withEmail);
                 var guard = 0;
                 while (!string.IsNullOrEmpty(url) && guard++ < 100)
                 {
                     using var request = new HttpRequestMessage(HttpMethod.Get, url);
                     request.Headers.TryAddWithoutValidation("Authorization", patreon.TokenType + " " + patreon.CreatorAccessToken);
                     using var response = await httpClient.SendAsync(request);
-                    if (!response.IsSuccessStatusCode) return "Patreon answered " + (int)response.StatusCode;
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        // the emails need a permission of their own: without it the rest of the list still has to come
+                        if (withEmail && pages.Count == 0 && (int)response.StatusCode is 400 or 401 or 403)
+                        {
+                            withEmail = false;
+                            url = MembersUrl(withEmail);
+                            logger.LogWarning("Patreon answered " + (int)response.StatusCode + " to the member list with emails, asking without them.");
+                            continue;
+                        }
+                        return "Patreon answered " + (int)response.StatusCode;
+                    }
                     var page = JObject.Parse(await response.Content.ReadAsStringAsync());
                     pages.Add(page);
                     url = (string)page.SelectToken("links.next");
@@ -94,8 +108,27 @@ namespace RavenNest.BusinessLogic.Game
             return best;
         }
 
+        /// <summary>
+        ///     The accounts by email, for patrons who never linked Patreon. An account's email comes from its Twitch or
+        ///     Kick login. One that several accounts share is left out: it does not say which of them pledged.
+        /// </summary>
+        private Dictionary<string, Guid> AccountsByEmail()
+        {
+            var found = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+            var shared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var u in gameData.GetUsers())
+            {
+                var email = u.Email?.Trim();
+                if (string.IsNullOrEmpty(email) || !email.Contains('@')) continue;
+                if (!found.TryAdd(email, u.Id)) shared.Add(email);
+            }
+            foreach (var email in shared) found.Remove(email);
+            return found;
+        }
+
         private string ApplySupporters(List<JObject> pages)
         {
+            Dictionary<string, Guid> byEmail = null;
             var now = DateTime.UtcNow;
             var tiers = new Dictionary<string, (int Level, string Title, long Cents)>();
             var twitch = new Dictionary<string, string>();
@@ -162,6 +195,16 @@ namespace RavenNest.BusinessLogic.Game
                     Guid? user = null;
                     if (row.PatreonUserId != null) user = gameData.GetPatreonUser(row.PatreonUserId.Value)?.UserId;
                     if (user == null && !string.IsNullOrEmpty(row.TwitchUserId)) user = gameData.GetUserByTwitchId(row.TwitchUserId)?.Id;
+                    // only for a row on no account yet: a weaker match never moves one
+                    if (user == null && row.UserId == null)
+                    {
+                        var email = ((string)m.SelectToken("attributes.email"))?.Trim();
+                        if (!string.IsNullOrEmpty(email) && (byEmail ??= AccountsByEmail()).TryGetValue(email, out var owner))
+                        {
+                            user = owner;
+                            logger.LogInformation("Patreon: found the account of a patron who never linked, by email: " + gameData.GetUser(owner)?.UserName + ".");
+                        }
+                    }
                     if (user != null) row.UserId = user;
                 }
                 if (row.UserId != null)
@@ -354,6 +397,8 @@ namespace RavenNest.BusinessLogic.Game
             row.UserId = userId;
             row.UserSetByAdmin = userId != null;
             thanks = null;
+            // gives the account its tier now, not at the next round
+            if (userId != null) PatreonSupporterWatcher.AskForSync();
             return true;
         }
 
