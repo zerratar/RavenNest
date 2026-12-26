@@ -37,6 +37,7 @@ namespace RavenNest.BusinessLogic.Data
         public virtual DbSet<CharacterQuestStats> CharacterQuestStats { get; set; }
         public virtual DbSet<StreamQuest> StreamQuest { get; set; }
         public virtual DbSet<StreamQuestContribution> StreamQuestContribution { get; set; }
+        public virtual DbSet<ClanActivity> ClanActivity { get; set; }
         public virtual DbSet<CharacterAchievement> CharacterAchievement { get; set; }
         public virtual DbSet<StreamerQuest> StreamerQuest { get; set; }
         public virtual DbSet<StreamerQuestEntry> StreamerQuestEntry { get; set; }
@@ -192,6 +193,7 @@ namespace RavenNest.BusinessLogic.Data
             modelBuilder.Entity<CharacterQuestStats>(entity => entity.Property(e => e.Id).ValueGeneratedNever());
             modelBuilder.Entity<StreamQuest>(entity => entity.Property(e => e.Id).ValueGeneratedNever());
             modelBuilder.Entity<StreamQuestContribution>(entity => entity.Property(e => e.Id).ValueGeneratedNever());
+            modelBuilder.Entity<ClanActivity>(entity => entity.Property(e => e.Id).ValueGeneratedNever());
             modelBuilder.Entity<CharacterAchievement>(entity => entity.Property(e => e.Id).ValueGeneratedNever());
             modelBuilder.Entity<StreamerQuest>(entity => entity.Property(e => e.Id).ValueGeneratedNever());
             modelBuilder.Entity<StreamerQuestEntry>(entity => entity.Property(e => e.Id).ValueGeneratedNever());

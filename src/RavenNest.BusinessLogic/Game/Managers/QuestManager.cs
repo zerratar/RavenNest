@@ -25,6 +25,7 @@ namespace RavenNest.BusinessLogic.Game
     {
         internal static QuestManager Listener;
         internal static StreamQuestManager StreamListener;
+        internal static ClanQuestManager ClanListener;
         internal static AchievementManager Achievements;
 
         /// <summary>The hidden achievement for the Ravebridge quest that takes Commaster's and RavenMMO's cowbells.</summary>
@@ -39,6 +40,7 @@ namespace RavenNest.BusinessLogic.Game
             StreamListener?.Progress(character, objective, skill, amount);
             StreamerListener?.Progress(character, objective, skill, amount);
             Stories?.Activity(character, objective, skill, amount);
+            ClanListener?.Progress(character, objective, amount);
             Achievements?.Activity(character, objective, skill, amount);
         }
 
@@ -89,6 +91,7 @@ namespace RavenNest.BusinessLogic.Game
             {
                 Listener?.Progress(character, objective, -1, 1);
                 Achievements?.Activity(character, objective, -1, 1);
+                ClanListener?.Progress(character, objective, 1);
             }
 
             // a raid war brings another stream's players: each stream counts its own
@@ -120,6 +123,7 @@ namespace RavenNest.BusinessLogic.Game
         public static void TowerCleared(Character character, int floor)
         {
             Listener?.Progress(character, QuestManager.TowerClear, -1, 1);
+            ClanListener?.Progress(character, QuestManager.TowerClear, 1);
             Achievements?.Set(character, "climber", floor);
         }
 
@@ -1511,7 +1515,7 @@ namespace RavenNest.BusinessLogic.Game
 
         private static string DayOf(DateTime utc) => utc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-        private static string WeekOf(DateTime utc) =>
+        internal static string WeekOf(DateTime utc) =>
             ISOWeek.GetYear(utc).ToString(CultureInfo.InvariantCulture) + "-W" + ISOWeek.GetWeekOfYear(utc).ToString("00", CultureInfo.InvariantCulture);
 
         /// <summary>The same for a character and a day in every server run (string hashes change between runs).</summary>

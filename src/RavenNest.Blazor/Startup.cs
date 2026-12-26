@@ -483,6 +483,7 @@ namespace RavenNest.Blazor
             // made now, so quest progress is counted from the start (the task processors report to it)
             app.ApplicationServices.GetService<QuestManager>();
             app.ApplicationServices.GetService<StreamQuestManager>();
+            app.ApplicationServices.GetService<ClanQuestManager>();
             app.ApplicationServices.GetService<AchievementManager>();
             // the tower counts gathering for its parts' objectives from the first round on (QuestTracker.Tower)
             app.ApplicationServices.GetService<RavenNest.BusinessLogic.Game.TowerManager>();
@@ -531,6 +532,8 @@ namespace RavenNest.Blazor
         private void OnApplicaftionStopping(IApplicationBuilder app)
         {
             SimpleDropHandler.StopSaving();
+            // writes its last counts into the game data, so before that saves for the last time
+            Dispose<ClanQuestManager>(app);
             Dispose<GameData>(app);
             Dispose<ITcpSocketApi>(app);
             Dispose<IGameProcessorManager>(app);
@@ -664,6 +667,7 @@ namespace RavenNest.Blazor
             services.AddSingleton<SubstitutionManager>();
             services.AddSingleton<QuestManager>();
             services.AddSingleton<StreamQuestManager>();
+            services.AddSingleton<ClanQuestManager>();
             services.AddSingleton<AchievementManager>();
             services.AddSingleton<StreamerQuestManager>();
             services.AddSingleton<VillageStoryManager>();

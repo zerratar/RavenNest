@@ -80,6 +80,7 @@ namespace RavenNest.BusinessLogic.Data
         private readonly EntitySet<CharacterQuestStats> characterQuestStats;
         private readonly EntitySet<StreamQuest> streamQuests;
         private readonly EntitySet<StreamQuestContribution> streamQuestContributions;
+        private readonly EntitySet<ClanActivity> clanActivity;
         private readonly EntitySet<StreamerQuest> streamerQuests;
         private readonly EntitySet<StreamerQuestEntry> streamerQuestEntries;
         private readonly EntitySet<StreamerQuestBudget> streamerQuestBudgets;
@@ -217,6 +218,7 @@ namespace RavenNest.BusinessLogic.Data
                 typeof(CharacterQuestStats),
                 typeof(StreamQuest),
                 typeof(StreamQuestContribution),
+                typeof(ClanActivity),
                 typeof(CharacterAchievement),
                 typeof(StreamerQuest),
                 typeof(StreamerQuestEntry),
@@ -374,6 +376,8 @@ namespace RavenNest.BusinessLogic.Data
                     streamQuests.RegisterLookupGroup(nameof(User), x => x.StreamerUserId);
                     streamQuestContributions = new EntitySet<StreamQuestContribution>(ctx.StreamQuestContribution.ToList());
                     streamQuestContributions.RegisterLookupGroup(nameof(StreamQuest), x => x.StreamQuestId);
+                    clanActivity = new EntitySet<ClanActivity>(ctx.ClanActivity.ToList());
+                    clanActivity.RegisterLookupGroup(nameof(Clan), x => x.ClanId);
                     characterAchievements = new EntitySet<CharacterAchievement>(ctx.CharacterAchievement.ToList());
                     characterAchievements.RegisterLookupGroup(nameof(Character), x => x.CharacterId);
                     streamerQuests = new EntitySet<StreamerQuest>(ctx.StreamerQuest.ToList());
@@ -593,6 +597,7 @@ namespace RavenNest.BusinessLogic.Data
                         characterQuestStats,
                         streamQuests,
                         streamQuestContributions,
+                        clanActivity,
                         characterAchievements,
                         streamerQuests,
                         streamerQuestEntries,
@@ -4394,6 +4399,12 @@ namespace RavenNest.BusinessLogic.Data
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AddEntityResult Add(StreamQuestContribution item) => Update(() => streamQuestContributions.Add(item));
+
+        /// <summary>What a clan's players did, a row per player and week (ClanQuestManager).</summary>
+        public IReadOnlyList<ClanActivity> GetClanActivity(Guid clanId) => clanActivity[nameof(Clan), clanId];
+        public IReadOnlyList<ClanActivity> GetClanActivity() => clanActivity.Entities;
+        public AddEntityResult Add(ClanActivity item) => Update(() => clanActivity.Add(item));
+        public RemoveEntityResult Remove(ClanActivity item) => Update(() => clanActivity.Remove(item));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IReadOnlyList<CharacterAchievement> GetCharacterAchievements(Guid characterId) => characterAchievements[nameof(Character), characterId];
