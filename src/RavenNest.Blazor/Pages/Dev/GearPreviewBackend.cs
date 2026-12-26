@@ -404,7 +404,7 @@ namespace RavenNest.Blazor.Pages.Dev
         private readonly CharacterOutfits outfits = new CharacterOutfits();
         private readonly BattlePet[] pets =
         {
-            new BattlePet { Id = Guid.NewGuid(), Name = "Bramble", Level = 14 },
+            new BattlePet { Id = Guid.NewGuid(), Name = "Bramble", Level = 14, Species = "companion-frostwing", Active = true },
             new BattlePet { Id = Guid.NewGuid(), Name = "Moss", Level = 6 },
         };
         private Guid petOut;
@@ -461,11 +461,13 @@ namespace RavenNest.Blazor.Pages.Dev
             if (!owner && !administrator) return Outfit(OutfitStatus.Error, skill);
             if (skill == Skill.None) return Outfit(OutfitStatus.UnknownSkill, skill);
             var stack = bag.FirstOrDefault(x => x.Id == inventoryItemId);
-            if (stack == null || SlotOf(stack) != slot || !OutfitRules.IsOutfitSlot((RavenNest.Models.EquipmentSlot)(int)slot) || !CanWear(stack)) return Outfit(OutfitStatus.BadItem, skill);
+            var offHand = stack != null && slot == EquipmentSlot.Shield && !stack.Equipped && SlotOf(stack) == EquipmentSlot.MeleeWeapon
+                && RavenNest.Models.InventoryItemFlags.CanBeOffHand(items.GetItem(stack.ItemId).Type);
+            if (stack == null || (SlotOf(stack) != slot && !offHand) || !OutfitRules.IsOutfitSlot((RavenNest.Models.EquipmentSlot)(int)slot) || !CanWear(stack)) return Outfit(OutfitStatus.BadItem, skill);
             var changed = false;
             if (outfits.Worn == skill && !stack.Equipped)
             {
-                changed = Wear(stack);
+                changed = offHand ? EquipOffHand(characterId, stack).Done > 0 : Wear(stack);
                 stack = bag.FirstOrDefault(x => x.Equipped && SlotOf(x) == slot) ?? stack;
             }
             outfits.GetOrAdd(skill).Set((RavenNest.Models.EquipmentSlot)(int)slot, stack.Id, stack.ItemId, pinned);
@@ -613,6 +615,7 @@ namespace RavenNest.Blazor.Pages.Dev
             if (!same && outfits.Worn != Skill.None) OutfitRules.Remember(outfits.GetOrAdd(outfits.Worn), pieces, petOut);
             var plan = OutfitRules.Wear(outfit, pieces, pinnedOnly: same);
             Apply(outfit, pieces, plan);
+            foreach (var index in plan.OffHand) EquipOffHand(characterId, bag.FirstOrDefault(x => x.Id == pieces[index].Id));
             if (outfit.Pet != Guid.Empty) petOut = outfit.Pet;
             outfits.Worn = skill;
             return WithGone(Outfit(OutfitStatus.Ok, skill, true), plan);

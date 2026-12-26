@@ -310,7 +310,10 @@ namespace RavenNest.BusinessLogic.Game
                 var inventory = inventories.Get(character.Id);
                 var pieces = Pieces(character, inventory);
                 var index = pieces.FindIndex(x => x.Id == inventoryItemId);
-                if (index < 0 || pieces[index].Slot != slot || !OutfitRules.IsOutfitSlot(slot) || !pieces[index].Wearable)
+                // a one-handed weapon in the shield's slot is the off-hand's (dual wielding)
+                var offHand = index >= 0 && pieces[index].Slot != slot && OutfitRules.GoesIn(pieces[index], slot);
+                if (index < 0 || (pieces[index].Slot != slot && !offHand) || !OutfitRules.IsOutfitSlot(slot) || !pieces[index].Wearable
+                    || (offHand && !MayHoldInOffHand(character, inventory, state.Find(skill), pieces, index)))
                 {
                     result.Status = OutfitStatus.BadItem;
                     result.Outfits = state.ToString();
@@ -319,16 +322,38 @@ namespace RavenNest.BusinessLogic.Game
 
                 EnsureWorn(character, state);
                 var outfit = state.GetOrAdd(skill);
+                // the outfit's off-hand weapon becomes its main one: it cannot be in both hands
+                if (slot == RavenNest.Models.EquipmentSlot.MeleeWeapon && outfit.Get(RavenNest.Models.EquipmentSlot.Shield)?.Item == pieces[index].Id
+                    && AmountOf(inventory, pieces[index].Id) < 2) outfit.Clear(RavenNest.Models.EquipmentSlot.Shield);
                 outfit.Set(slot, pieces[index].Id, pieces[index].ItemId, pinned);
                 if (state.Worn == skill && !pieces[index].Worn)
                 {
                     var plan = new OutfitPlan();
-                    plan.Equip.Add(index);
+                    if (offHand) plan.OffHand.Add(index); else plan.Equip.Add(index);
                     Equip(inventory, pieces, plan, result, outfit);
                     TellOldGame(character, pieces, plan);
                 }
                 return Done(character, state, result, tellGame: true);
             }
+        }
+
+        // an off-hand weapon goes into an outfit with Twin Blades learned, a main hand that leaves room for it, and when
+        // it is not the outfit's only main weapon
+        private bool MayHoldInOffHand(Character character, PlayerInventory inventory, Outfit outfit, List<OutfitPiece> pieces, int index)
+        {
+            if (!SkillTreeManager.BuildOf(gameData, character.Id).DualWield) return false;
+            var entry = outfit?.Get(RavenNest.Models.EquipmentSlot.MeleeWeapon);
+            // (an outfit without a main weapon leaves the one that is held)
+            var main = entry != null ? pieces.FindIndex(x => x.Id == entry.Item) : pieces.FindIndex(x => x.Worn && x.Slot == RavenNest.Models.EquipmentSlot.MeleeWeapon);
+            if (main < 0) return true;
+            if (InventoryItemFlags.IsTwoHanded(pieces[main].Type)) return false;
+            return main != index || AmountOf(inventory, pieces[index].Id) > 1;
+        }
+
+        private static long AmountOf(PlayerInventory inventory, Guid stack)
+        {
+            var item = inventory.Get(stack);
+            return item.IsNull() ? 0 : item.Amount;
         }
 
         /// <summary>Takes a slot out of a skill's outfit: nothing is kept for it, and what is worn there stays when the outfit goes on.</summary>

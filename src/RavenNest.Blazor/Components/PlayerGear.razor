@@ -475,7 +475,7 @@ else
                                     title="@(NoOutfitYetIsOn ? "Saves your best gear for " + GearRules.SkillName(OutfitSkill) + " as its outfit and puts it on: it is the outfit of what you train." : "Saves your best gear for " + GearRules.SkillName(OutfitSkill) + " as its outfit. Nothing you wear changes.")"
                                     @onclick="() => PressBig(FillOutfitBest)">
                                 <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-                                Make a @GearRules.SkillName(OutfitSkill) outfit from my best gear@(NoOutfitYetIsOn ? " and wear it" : "")
+                                Make @("AEIOU".Contains(GearRules.SkillName(OutfitSkill)[0]) ? "an" : "a") @GearRules.SkillName(OutfitSkill) outfit from my best gear@(NoOutfitYetIsOn ? " and wear it" : "")
                             </button>
                         }
                         else if (CanAct)
@@ -1420,17 +1420,23 @@ else
         var changes = SkillTab && Differs(slot.Slot);
         var drift = !SkillTab && CanAct && Drifted(slot.Slot);
         var proposed = ProposalView && !stays && IsOutfitSlot(slot.Slot);
+        // a battle pet that is out is the pet everybody sees: the Pet slot's own (a look) stays hidden meanwhile
+        var petOut = slot.Slot == EquipmentSlot.Pet && !SkillTab ? PetOut : null;
         <button type="button"
                 class="rf-gear-slot @(e == null ? "is-empty" : e.RarityClass) @(picked ? "is-picked" : "") @(stays ? "is-as-worn" : "") @(gone ? "is-gone" : "") @(proposed ? "is-proposed" : "") @(changes || drift ? "is-changed" : "")"
                 data-slot="@slot.Key" data-gear-drop="@slot.Key"
                 data-gear-drag="@(e != null && CanAct && e.Stack.Equipped && !SkillTab ? e.Stack.Id.ToString() : null)" data-gear-from="worn"
                 data-tip="@(e != null ? e.Stack.Id.ToString() : null)"
                 aria-pressed="@picked"
-                aria-label="@((e == null ? slot.Label + ": empty" : slot.Label + ": " + e.Name) + (changes ? ", changes when the outfit goes on" : drift ? ", not what the outfit keeps" : proposed ? ", proposed" : ""))"
-                title="@(e == null ? slot.Label + ": empty" : null)"
+                aria-label="@((petOut != null ? "Battle pet out: " + petOut.Name + (e != null ? " (" + e.Name + " stays hidden)" : "") : e == null ? slot.Label + ": empty" : slot.Label + ": " + e.Name) + (changes ? ", changes when the outfit goes on" : drift ? ", not what the outfit keeps" : proposed ? ", proposed" : ""))"
+                title="@(petOut != null ? petOut.Name + ", your battle pet, is out" + (e != null ? ". " + e.Name + " is back when it rests." : ".") : e == null ? slot.Label + ": empty" : null)"
                 @onclick="() => ClickSlot(slot)">
             <span class="rf-gear-slot__pic">
-                @if (e != null)
+                @if (petOut != null)
+                {
+                    @PetLook.Pic(PetLook.Picture(RavenNest.Combat.BattlePets.GetSpecies(petOut.Species), petOut.Stage))
+                }
+                else if (e != null)
                 {
                     @if (LookDiffers(e))
                     {
@@ -1470,8 +1476,12 @@ else
             }
             <span class="rf-gear-slot__text">
                 <span class="rf-gear-slot__label">@slot.Short</span>
-                <span class="rf-gear-slot__name">@(gone ? "Gone from the bag" : e == null ? "Empty" : e.Name)</span>
-                @if (stays && e != null)
+                <span class="rf-gear-slot__name">@(petOut != null ? petOut.Name : gone ? "Gone from the bag" : e == null ? "Empty" : e.Name)</span>
+                @if (petOut != null)
+                {
+                    <span class="rf-gear-slot__note">Battle pet out</span>
+                }
+                else if (stays && e != null)
                 {
                     <span class="rf-gear-slot__note">Stays as worn</span>
                 }
@@ -1491,7 +1501,7 @@ else
         var slotKey = e.Slot == EquipmentSlot.None ? null : GearRules.Get(e.Slot)?.Key;
         <button type="button"
                 class="rf-gear-tile @e.RarityClass @(isPicked ? "is-picked" : "") @(isChosen ? "is-chosen" : "") @(e.Stack.Equipped ? "is-worn" : "") @(several && !e.CanMove ? "is-locked" : "") @(wearView && !e.CanWear ? "is-barred" : "")"
-                data-slot="@slotKey"
+                data-slot="@slotKey" data-slot2="@(wearView && FitsOffHand(e) ? "shield" : null)"
                 data-gear-drag="@(wearView && CanAct && e.CanWear ? e.Stack.Id.ToString() : null)" data-gear-from="bag"
                 data-tip="@(wearView ? e.Stack.Id.ToString() : null)"
                 aria-pressed="@(isPicked || isChosen)"
@@ -1571,7 +1581,7 @@ else
                 }
                 else if (e.Stack.Equipped)
                 {
-                    <span>Worn: @slot?.Label@(!SkillTab && IsPinned(e.Slot) ? ", pinned in your " + GearRules.SkillName(WornOutfitSkill) + " outfit" : "")</span>
+                    <span>Worn: @slot?.Label@(e.Slot == EquipmentSlot.Pet && PetOut != null ? ", hidden while " + PetOut.Name + " (your battle pet) is out" : "")@(!SkillTab && IsPinned(e.Slot) ? ", pinned in your " + GearRules.SkillName(WornOutfitSkill) + " outfit" : "")</span>
                 }
                 else if (!e.CanWear)
                 {
@@ -1631,9 +1641,18 @@ else
                     }
                     else if (outfitSlot && (!inSlot || StaysAsWorn(e.Slot) || ProposalView || NoOutfitYet) && e.CanWear)
                     {
-                        <button type="button" class="rf-btn rf-btn--small rf-btn--primary" @onclick="() => AddToOutfit(e)">
-                            <i class="fa-solid fa-thumbtack" aria-hidden="true"></i> Add to @outfitName outfit
+                        var offFirst = ForOffHand(e);
+                        @if (offFirst)
+                        {
+                            <button type="button" class="rf-btn rf-btn--small rf-btn--primary" title="Hold it in the other hand in this outfit, in the shield's place (Twin Blades)" @onclick="() => PutInOffHand(e)">Add as off-hand</button>
+                        }
+                        <button type="button" class="rf-btn rf-btn--small @(offFirst ? "" : "rf-btn--primary")" @onclick="() => AddToOutfit(e)">
+                            <i class="fa-solid fa-thumbtack" aria-hidden="true"></i> @(offFirst ? "Main hand" : "Add to " + outfitName + " outfit")
                         </button>
+                        @if (!offFirst && CanOffHand(e))
+                        {
+                            <button type="button" class="rf-btn rf-btn--small" title="Hold it in the other hand in this outfit, in the shield's place (Twin Blades)" @onclick="() => PutInOffHand(e)">Add as off-hand</button>
+                        }
                     }
                 }
                 else if (CanAct && e.Stack.Equipped)
@@ -1659,10 +1678,15 @@ else
                 }
                 else if (CanAct && e.CanWear && !e.Stack.Equipped)
                 {
-                    <button type="button" class="rf-btn rf-btn--small rf-btn--primary" @onclick="() => Equip(e)">Equip</button>
-                    @if (CanOffHand(e))
+                    var offFirst = ForOffHand(e);
+                    @if (offFirst)
                     {
-                        <button type="button" class="rf-btn rf-btn--small" title="Hold it in your other hand, in the shield's place (Twin Blades)" @onclick="() => EquipOffHand(e)">Off-hand</button>
+                        <button type="button" class="rf-btn rf-btn--small rf-btn--primary" title="Hold it in your other hand, in the shield's place (Twin Blades)" @onclick="() => PutInOffHand(e)">Equip in off-hand</button>
+                    }
+                    <button type="button" class="rf-btn rf-btn--small @(offFirst ? "" : "rf-btn--primary")" @onclick="() => Equip(e)">@(offFirst ? "Main hand" : "Equip")</button>
+                    @if (!offFirst && CanOffHand(e))
+                    {
+                        <button type="button" class="rf-btn rf-btn--small" title="Hold it in your other hand, in the shield's place (Twin Blades)" @onclick="() => PutInOffHand(e)">Off-hand</button>
                     }
                 }
                 <button type="button" class="rf-btn rf-btn--small" @onclick="() => detailOpen = true">Details</button>
@@ -1670,7 +1694,7 @@ else
         }
         else if (slot != null)
         {
-            var fitting = entries.Count(x => !x.Stack.Equipped && x.Slot == pickedSlot);
+            var fitting = entries.Count(x => !x.Stack.Equipped && (x.Slot == pickedSlot || pickedSlot == EquipmentSlot.Shield && FitsOffHand(x)));
             <span class="rf-gear-pick__pic is-empty">
                 @if (slot.Picture != null)
                 {
@@ -2111,6 +2135,10 @@ else
                             <button type="button" class="rf-btn rf-btn--primary rf-gear-acts__main" @onclick="() => AddToOutfit(e)">
                                 <i class="fa-solid fa-thumbtack" aria-hidden="true"></i> Add to @GearRules.SkillName(OutfitSkill) outfit
                             </button>
+                            @if (CanOffHand(e))
+                            {
+                                <button type="button" class="rf-btn" title="Hold it in the other hand in this outfit, in the shield's place (Twin Blades)" @onclick="() => PutInOffHand(e)">Add as off-hand</button>
+                            }
                         }
                     }
                     else if (e.Stack.Equipped)
@@ -2122,7 +2150,7 @@ else
                         <button type="button" class="rf-btn rf-btn--primary rf-gear-acts__main" @onclick="() => Equip(e)">Equip</button>
                         @if (CanOffHand(e))
                         {
-                            <button type="button" class="rf-btn" title="Hold it in your other hand, in the shield's place (Twin Blades)" @onclick="() => EquipOffHand(e)">Equip in off-hand</button>
+                            <button type="button" class="rf-btn" title="Hold it in your other hand, in the shield's place (Twin Blades)" @onclick="() => PutInOffHand(e)">Equip in off-hand</button>
                         }
                     }
 

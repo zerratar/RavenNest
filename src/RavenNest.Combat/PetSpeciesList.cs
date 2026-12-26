@@ -13,17 +13,19 @@ namespace RavenNest.Combat
     /// </summary>
     public static partial class BattlePets
     {
-        private static List<PetSpecies> species;
-        private static Dictionary<string, PetSpecies> speciesById;
+        // built once, whoever asks first: two threads at the same moment got a list each, and a species of one was not
+        // the same as that of the other (eggs and the roster compare them)
+        private static readonly Lazy<List<PetSpecies>> species = new Lazy<List<PetSpecies>>(BuildSpecies);
+        private static readonly Lazy<Dictionary<string, PetSpecies>> speciesById =
+            new Lazy<Dictionary<string, PetSpecies>>(() => species.Value.ToDictionary(s => s.Id, StringComparer.OrdinalIgnoreCase));
 
         /// <summary>Every species: the tameable creatures first, then the companions.</summary>
-        public static IReadOnlyList<PetSpecies> Species => species ?? (species = BuildSpecies());
+        public static IReadOnlyList<PetSpecies> Species => species.Value;
 
         public static PetSpecies GetSpecies(string id)
         {
             if (string.IsNullOrEmpty(id)) return null;
-            if (speciesById == null) speciesById = Species.ToDictionary(s => s.Id, StringComparer.OrdinalIgnoreCase);
-            return speciesById.TryGetValue(id.Trim(), out var s) ? s : Archetypes.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.OrdinalIgnoreCase));
+            return speciesById.Value.TryGetValue(id.Trim(), out var s) ? s : Archetypes.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.OrdinalIgnoreCase));
         }
 
         public static IEnumerable<PetSpecies> Tameable => Species.Where(s => s.Source == PetSource.Tamed);

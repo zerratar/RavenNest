@@ -628,8 +628,8 @@ namespace RavenNest.Combat
                 Active = Active(10, SkillTargeting.LowestAlly, SkillUse.AllyHurt, E(SkillEffectKind.Heal, 1.8), E(SkillEffectKind.HealOverTime, 0.6, 6)) });
             // enemies hit attack 15% slower, bosses 8% (BossAmount)
             Add(new PetSkill { Id = "winters-breath", Name = "Winter's Breath", Role = PetRole.Damage, LearnLevel = 1,
-                Description = "Breathes a cone of winter on the enemies in front of it: they are hit hard and attack 15% slower for 5 s (bosses 8%).",
-                Active = Area(14, SkillTargeting.Cone, SkillUse.InFight, 4, 4, E(SkillEffectKind.Damage, 1.8, 0, Element.Ice), new SkillEffect(SkillEffectKind.AttackSpeed, -0.15, 5) { BossAmount = -0.08 }) });
+                Description = "Breathes a cone of winter on the enemies in front of it: they are hit hard, take frostbite damage for 6 s and attack 15% slower for 5 s (bosses 8%).",
+                Active = Area(12, SkillTargeting.Cone, SkillUse.InFight, 4, 4, E(SkillEffectKind.Damage, 2.0, 0, Element.Ice), E(SkillEffectKind.DamageOverTime, 1.2, 6, Element.Ice), new SkillEffect(SkillEffectKind.AttackSpeed, -0.15, 5) { BossAmount = -0.08 }) });
 
             // learned at the evolutions (the owner, 2026-12-02: evolving gave a slot and nothing to put in it), one per
             // role at each, and a few species' own

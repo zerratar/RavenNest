@@ -843,6 +843,13 @@ namespace RavenNest.Blazor.Components
         {
             var picked = PickedEntry;
 
+            // a one-handed weapon is picked and the shield's slot is pressed: into the off-hand (dual wielding)
+            if (slot.Slot == EquipmentSlot.Shield && picked != null && picked.Slot != slot.Slot && FitsOffHand(picked))
+            {
+                if (OffHandBlocked(picked) is string why) Say(why, true); else PutInOffHand(picked);
+                return;
+            }
+
             // a piece is picked and this is where it goes: put it on
             if (CanAct && picked != null && !picked.Stack.Equipped && picked.Slot == slot.Slot && picked.CanWear && Shown(slot.Slot) != picked)
             {
@@ -892,6 +899,8 @@ namespace RavenNest.Blazor.Components
                 return;
             }
 
+            // the off-hand's slot was pressed and then a one-handed weapon: it is meant for that hand
+            if (wearView) forOffHand = askedSlot == EquipmentSlot.Shield && e.Slot != EquipmentSlot.Shield && CanOffHand(e) ? e.Stack.Id : null;
             pickedId = e.Stack.Id;
             pickedSlot = wearView ? e.Slot : EquipmentSlot.None;
             if (askedSlot != pickedSlot) askedSlot = EquipmentSlot.None;
@@ -921,6 +930,7 @@ namespace RavenNest.Blazor.Components
         {
             if (several || !CanAct || !wearView) return;
             if (!byId.TryGetValue(e.Stack.Id, out var now) || now.Stack.Equipped || !now.CanWear) return;
+            if (ForOffHand(now)) { PutInOffHand(now); return; }
             if (SkillTab && IsOutfitSlot(now.Slot)) AddToOutfit(now); else Equip(now);
         }
 
@@ -930,9 +940,9 @@ namespace RavenNest.Blazor.Components
         {
             if (!CanAct || !Guid.TryParse(stackId, out var id) || !byId.TryGetValue(id, out var e)) return;
             // a one-handed weapon dropped on the shield's slot goes into the off-hand (dual wielding)
-            if (slotKey == GearRules.Get(EquipmentSlot.Shield)?.Key && CanOffHand(e))
+            if (slotKey == GearRules.Get(EquipmentSlot.Shield)?.Key && FitsOffHand(e))
             {
-                EquipOffHand(e);
+                if (OffHandBlocked(e) is string why) Say(why, true); else PutInOffHand(e);
                 StateHasChanged();
                 return;
             }
@@ -1115,9 +1125,39 @@ namespace RavenNest.Blazor.Components
         // Twin Blades learned: a one-handed sword or axe can go into the off-hand (dual wielding)
         private bool dualWield;
 
-        private bool CanOffHand(Entry e) =>
-            CanAct && dualWield && !SkillTab && e != null && !e.Stack.Equipped && e.CanWear &&
+        /// <summary>A one-handed weapon of the bag that this character may hold in the off-hand.</summary>
+        private bool FitsOffHand(Entry e) =>
+            CanAct && dualWield && e != null && !e.Stack.Equipped && e.CanWear &&
             RavenNest.Models.InventoryItemFlags.CanBeOffHand(e.Item.Type);
+
+        /// <summary>
+        ///     Why it cannot go there now, or null: the main hand (the outfit's, in a skill's tab) holds a two-handed
+        ///     weapon, or this very weapon is the outfit's main one.
+        /// </summary>
+        private string OffHandBlocked(Entry e)
+        {
+            if (SkillTab && !OutfitView) return "Make the outfit first, then add an off-hand weapon to it.";
+            var main = Shown(EquipmentSlot.MeleeWeapon);
+            if (main == null) return null;
+            if (RavenNest.Models.InventoryItemFlags.IsTwoHanded(main.Item.Type))
+                return main.Name + " takes both hands, so there is no room for " + e.Name + " in the off-hand.";
+            if (main.Stack.Id == e.Stack.Id && e.Stack.Amount < 2) return e.Name + " is this outfit's main weapon already.";
+            return null;
+        }
+
+        private bool CanOffHand(Entry e) => FitsOffHand(e) && OffHandBlocked(e) == null;
+
+        // the weapon picked after the off-hand's slot was pressed: its first button is the off-hand's
+        private Guid? forOffHand;
+
+        private bool ForOffHand(Entry e) => e != null && forOffHand == e.Stack.Id && CanOffHand(e);
+
+        /// <summary>Into the off-hand of the outfit looked at, or onto the body ("Now").</summary>
+        private void PutInOffHand(Entry e)
+        {
+            forOffHand = null;
+            if (SkillTab) AddToOutfit(e, EquipmentSlot.Shield); else EquipOffHand(e);
+        }
 
         private void EquipOffHand(Entry e)
         {

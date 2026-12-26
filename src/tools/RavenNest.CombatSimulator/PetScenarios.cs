@@ -73,6 +73,32 @@ namespace RavenNest.CombatSimulator
 
         private const int Owner = 0, Pet = 1;
 
+        /// <summary>
+        ///     The real species of a role side by side: the damage each adds to its owner's, on one enemy, at rarity as it
+        ///     is. Skill order is the species' own list, filled into the slots as the game does by itself.
+        ///     Usage: pets species [runs]
+        /// </summary>
+        public static void RunSpecies(GearPicker allGear, int fights)
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            var gear = allGear.Standard();
+            var rows = BattlePets.Species.Where(s => s.Role == PetRole.Damage).AsParallel().Select(s =>
+            {
+                var random = new SeededCombatRandom(s.Id.Aggregate(17, (h, c) => h * 31 + c));
+                var cells = Levels.Select(level =>
+                {
+                    var stage = level >= BattlePets.EvolveLevels[1] ? 2 : level >= BattlePets.EvolveLevels[0] ? 1 : 0;
+                    var alone = Average(Enumerable.Range(0, fights).Select(_ => Fight(gear, level, null, stage, 0.75, 0.5, random)).ToList());
+                    var with = Average(Enumerable.Range(0, fights).Select(_ => Fight(gear, level, s, stage, 0.75, 0.5, random)).ToList());
+                    return (with.OwnerDamage + with.PetDamage) / Math.Max(1, alone.OwnerDamage) - 1;
+                }).ToArray();
+                return (Species: s, Cells: cells);
+            }).OrderByDescending(r => r.Cells.Last()).ToList();
+            Console.WriteLine($"{"",-26} {"rarity",-10} " + string.Join(" ", Levels.Select(l => $"{l,6}")) + "  skills");
+            foreach (var r in rows)
+                Console.WriteLine($"{r.Species.NameAt(0),-26} {r.Species.Rarity,-10} " + string.Join(" ", r.Cells.Select(c => $"{c,6:+0%;-0%;0%}")) + "  " + string.Join(", ", r.Species.Skills));
+        }
+
         private static Result Fight(GearPicker gear, int level, PetSpecies species, int stage, double armourShare, double offenceShare, ICombatRandom random)
         {
             var kit = gear.Melee(level);

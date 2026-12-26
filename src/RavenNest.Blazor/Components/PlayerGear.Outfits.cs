@@ -94,7 +94,9 @@ namespace RavenNest.Blazor.Components
             Entry found = null;
             foreach (var e in entries)
             {
-                if (e.Stack.ItemId != entry.ItemId || (int)e.Slot != (int)entry.Slot) continue;
+                if (e.Stack.ItemId != entry.ItemId) continue;
+                // (a one-handed weapon in the bag can be the off-hand's)
+                if ((int)e.Slot != (int)entry.Slot && !((int)entry.Slot == (int)EquipmentSlot.Shield && !e.Stack.Equipped && RavenNest.Models.InventoryItemFlags.CanBeOffHand(e.Item.Type))) continue;
                 if (found == null || (e.Stack.Equipped && !found.Stack.Equipped)) found = e;
             }
             return found;
@@ -296,6 +298,9 @@ namespace RavenNest.Blazor.Components
             return Plural(outfit.Slots.Count, "piece") + (pinned > 0 ? ", " + pinned + " pinned" : "");
         }
 
+        /// <summary>The battle pet that is out, if any (an egg is only being warmed).</summary>
+        private BattlePet PetOut => Stable.FirstOrDefault(p => p.Active && !RavenNest.Combat.PetEggs.IsUnhatched(p.Level) && RavenNest.Combat.BattlePets.GetSpecies(p.Species) != null);
+
         private IReadOnlyList<BattlePet> Stable => player?.BattlePets ?? Array.Empty<BattlePet>();
 
         /// <summary>The character's pieces as the outfit rules see them (for the best picks and the marks).</summary>
@@ -413,11 +418,12 @@ namespace RavenNest.Blazor.Components
         }
 
         /// <summary>A piece from the bag into the outfit that is looked at (or the one that is on), pinned: it is the player's own pick.</summary>
-        private void AddToOutfit(Entry e)
+        private void AddToOutfit(Entry e) => AddToOutfit(e, e?.Slot ?? EquipmentSlot.None);
+
+        private void AddToOutfit(Entry e, EquipmentSlot slot)
         {
             var skill = OutfitSkill;
             if (e == null || skill == Skill.None) return;
-            var slot = e.Slot;
             var name = e.Name;
             var wornBefore = SnapWorn();
             notice = null;
@@ -447,7 +453,8 @@ namespace RavenNest.Blazor.Components
             var kept = KeptIn(WornOutfit, slot);
             if (kept == null) return;
             if (kept.Stack.Equipped) return;
-            Equip(kept);
+            // a weapon kept for the off-hand goes back into that hand, not the main one
+            if (slot == EquipmentSlot.Shield && kept.Slot != slot) EquipOffHand(kept); else Equip(kept);
             if (notice == null) Say(kept.Name + " is back on, as your " + GearRules.SkillName(WornOutfitSkill) + " outfit has it.");
         }
 

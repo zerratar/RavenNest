@@ -43,6 +43,7 @@ namespace RavenNest.CombatSimulator
                         args.Length > 3 && double.TryParse(args[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var go) ? go : 1.0);
                     return 0;
                 case "pets":
+                    if (args.Length > 1 && args[1] == "species") { PetScenarios.RunSpecies(gear, args.Length > 2 && int.TryParse(args[2], out var ps) ? ps : 60); return 0; }
                     PetScenarios.Run(gear,
                         args.Length > 1 && int.TryParse(args[1], out var pf) ? pf : 200,
                         args.Length > 2 && double.TryParse(args[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pa) ? pa : 0.75,

@@ -523,6 +523,8 @@
 .rf-gear-slot.is-as-worn .rf-gear-slot__pic,
 .rf-gear-slot.is-as-worn .rf-gear-slot__name { opacity: 0.55; }
 
+.rf-gear-slot__pic .rf-petpic { --pic: 100%; }
+
 .rf-gear-slot__note {
     color: var(--rf-ink-faint);
     font-size: var(--rf-size-small);
@@ -3074,7 +3076,8 @@ body.rf-gear-dragging * {
    under the mouse (data-hover-piece), its slot lights up and the other slots step back.
 
    CSS cannot compare an attribute of one element with an attribute of another, so each of the thirteen slots has
-   its line in the four lists below.
+   its line in the four lists below. A one-handed weapon a dual wielder can hold in the off-hand has the shield's
+   slot as its second one (data-slot2).
    ========================================================================== */
 
 /* what does not go in the picked (or pointed at) slot steps back; not while something is being dragged */
@@ -3096,8 +3099,8 @@ body.rf-gear-dragging * {
 .rf-gear[data-hover-slot="ranged"] .rf-gear-bag .rf-gear-tile:not([data-slot="ranged"]),
 .rf-gear[data-sel-slot="magic"]:not([data-drag-from]) .rf-gear-bag .rf-gear-tile:not([data-slot="magic"]),
 .rf-gear[data-hover-slot="magic"] .rf-gear-bag .rf-gear-tile:not([data-slot="magic"]),
-.rf-gear[data-sel-slot="shield"]:not([data-drag-from]) .rf-gear-bag .rf-gear-tile:not([data-slot="shield"]),
-.rf-gear[data-hover-slot="shield"] .rf-gear-bag .rf-gear-tile:not([data-slot="shield"]),
+.rf-gear[data-sel-slot="shield"]:not([data-drag-from]) .rf-gear-bag .rf-gear-tile:not([data-slot="shield"]):not([data-slot2="shield"]),
+.rf-gear[data-hover-slot="shield"] .rf-gear-bag .rf-gear-tile:not([data-slot="shield"]):not([data-slot2="shield"]),
 .rf-gear[data-sel-slot="ring"]:not([data-drag-from]) .rf-gear-bag .rf-gear-tile:not([data-slot="ring"]),
 .rf-gear[data-hover-slot="ring"] .rf-gear-bag .rf-gear-tile:not([data-slot="ring"]),
 .rf-gear[data-sel-slot="pet"]:not([data-drag-from]) .rf-gear-bag .rf-gear-tile:not([data-slot="pet"]),
@@ -3129,6 +3132,8 @@ body.rf-gear-dragging * {
 .rf-gear[data-hover-slot="magic"] .rf-gear-bag .rf-gear-tile[data-slot="magic"],
 .rf-gear[data-sel-slot="shield"]:not([data-drag-from]) .rf-gear-bag .rf-gear-tile[data-slot="shield"],
 .rf-gear[data-hover-slot="shield"] .rf-gear-bag .rf-gear-tile[data-slot="shield"],
+.rf-gear[data-sel-slot="shield"]:not([data-drag-from]) .rf-gear-bag .rf-gear-tile[data-slot2="shield"],
+.rf-gear[data-hover-slot="shield"] .rf-gear-bag .rf-gear-tile[data-slot2="shield"],
 .rf-gear[data-sel-slot="ring"]:not([data-drag-from]) .rf-gear-bag .rf-gear-tile[data-slot="ring"],
 .rf-gear[data-hover-slot="ring"] .rf-gear-bag .rf-gear-tile[data-slot="ring"],
 .rf-gear[data-sel-slot="pet"]:not([data-drag-from]) .rf-gear-bag .rf-gear-tile[data-slot="pet"],
