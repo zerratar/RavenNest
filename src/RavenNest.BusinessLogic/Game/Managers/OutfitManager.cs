@@ -428,7 +428,7 @@ namespace RavenNest.BusinessLogic.Game
                 if (petId != Guid.Empty)
                 {
                     var pet = gameData.GetPet(petId);
-                    if (pet == null || pet.CharacterId != characterId || string.IsNullOrEmpty(pet.Species) || RavenNest.Combat.PetEggs.IsUnhatched(pet.Level))
+                    if (pet == null || pet.CharacterId != characterId || string.IsNullOrEmpty(pet.Species) || pet.AtHome || RavenNest.Combat.PetEggs.IsUnhatched(pet.Level))
                     {
                         result.Status = OutfitStatus.BadPet;
                         result.Outfits = state.ToString();
@@ -782,7 +782,7 @@ namespace RavenNest.BusinessLogic.Game
             if (BattlePetManager.ActiveOf(gameData, character.Id) == outfit.Pet) return;
             var status = BattlePetManager.SendOut(gameData, inventories, character.Id, outfit.Pet);
             if (status == PetResultStatus.Ok) result.Pets = BattlePetManager.StableOf(gameData, character.Id);
-            else outfit.Pet = Guid.Empty;
+            else if (status != PetResultStatus.AtHome) outfit.Pet = Guid.Empty; // (one in the pet home goes out again once it is back)
         }
 
         // an outfit is on from the first moment; before the game said which, it is the one of the task the server has

@@ -291,6 +291,27 @@ namespace RavenNest.BusinessLogic.Game
         /// </summary>
         public TowerClearResult BossWon(SessionToken token, int floor, TowerClearReport report)
         {
+            if (report == null || report.Id == Guid.Empty) return BossWonOnce(token, floor, report);
+            foreach (var old in answered.Where(x => DateTime.UtcNow - x.Value.At > AnswersKept).Select(x => x.Key).ToList()) answered.TryRemove(old, out _);
+            // the game tries again when it gets no answer (a restart here, a lost connection): the same win gets the same answer
+            var key = (token.SessionId, report.Id);
+            var answer = answered.GetOrAdd(key, _ => (DateTime.UtcNow, new Lazy<TowerClearResult>(() => BossWonOnce(token, floor, report)))).Answer;
+            try
+            {
+                return answer.Value;
+            }
+            catch
+            {
+                answered.TryRemove(key, out _);
+                throw;
+            }
+        }
+
+        private static readonly TimeSpan AnswersKept = TimeSpan.FromMinutes(15);
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<(Guid Session, Guid Report), (DateTime At, Lazy<TowerClearResult> Answer)> answered = new();
+
+        private TowerClearResult BossWonOnce(SessionToken token, int floor, TowerClearReport report)
+        {
             var session = gameData.GetSession(token.SessionId);
             if (session == null) return new TowerClearResult { Message = "No game session." };
             // the same boss twice within 30 s is a report sent twice, whichever it is; a first clear also waits 30 s after

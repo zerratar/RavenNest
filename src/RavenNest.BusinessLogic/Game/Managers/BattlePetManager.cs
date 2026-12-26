@@ -79,7 +79,16 @@ namespace RavenNest.BusinessLogic.Game
         /// <summary>The stable of any character, for the website.</summary>
         public BattlePet[] Stable(Guid characterId) => StableOf(gameData, characterId);
 
-        public static BattlePet[] StableOf(GameData gameData, Guid characterId) => gameData.GetPets(characterId).Where(IsBattlePet).OrderByDescending(p => p.Active).ThenByDescending(p => p.Level).Select(Map).ToArray();
+        public static BattlePet[] StableOf(GameData gameData, Guid characterId) => gameData.GetPets(characterId).Where(p => IsBattlePet(p) && !p.AtHome).OrderByDescending(p => p.Active).ThenByDescending(p => p.Level).Select(Map).ToArray();
+
+        /// <summary>The pets a character keeps in the pet home (docs/pet-home-design.md in the game repo), the strongest first.</summary>
+        public BattlePet[] HomeOf(Guid characterId) => gameData.GetPets(characterId).Where(p => IsBattlePet(p) && p.AtHome).OrderByDescending(p => p.Level).ThenBy(p => p.Name).Select(Map).ToArray();
+
+        /// <summary>The first game version with the pet home (!pets home); the website tells about it from then on.</summary>
+        public static readonly Version HomeAfterVersion = new Version(0, 9, 8, 6);
+
+        /// <summary>Whether players have a game with the pet home.</summary>
+        public bool HomeOpen => gameData.GetClientVersion() > HomeAfterVersion;
 
         /// <summary>The battle pet a character has out; an empty id for none.</summary>
         public static Guid ActiveOf(GameData gameData, Guid characterId)
@@ -104,6 +113,7 @@ namespace RavenNest.BusinessLogic.Game
                 if (chosen == null || chosen.CharacterId != characterId || !IsBattlePet(chosen)) return PetResultStatus.NoSuchPet;
                 if (chosen.ItemId != null && !inventories.Get(characterId).GetAllItems().Any(x => x.ItemId == chosen.ItemId.Value && x.Amount > 0)) return PetResultStatus.ItemMissing;
                 if (PetEggs.IsUnhatched(chosen.Level)) return PetResultStatus.NotHatched;
+                if (chosen.AtHome) return PetResultStatus.AtHome;
                 foreach (var p in gameData.GetPets(characterId))
                 {
                     if (IsBattlePet(p)) p.Active = p == chosen;
@@ -145,7 +155,8 @@ namespace RavenNest.BusinessLogic.Game
             if (species == null) return PetResult.Fail(PetResultStatus.NoSuchSpecies);
             lock (mutex)
             {
-                if (Count(characterId) > 0) return PetResult.Fail(PetResultStatus.StableFull, "starter");
+                // those in the pet home count too: a first pet is one for good
+                if (gameData.GetPets(characterId).Any(IsBattlePet)) return PetResult.Fail(PetResultStatus.StableFull, "starter");
                 var pet = Create(character, species, PetSource.Egg, null);
                 return Ok(character, pet);
             }
@@ -187,6 +198,12 @@ namespace RavenNest.BusinessLogic.Game
                     if (chosen == null) return PetResult.Fail(PetResultStatus.NoSuchPet);
                     if (chosen.ItemId != null && !Has(character, chosen.ItemId.Value)) return new PetResult { Status = PetResultStatus.ItemMissing, Pet = Map(chosen) };
                     if (PetEggs.IsUnhatched(chosen.Level)) return new PetResult { Status = PetResultStatus.NotHatched, Pet = Map(chosen) };
+                    if (chosen.AtHome)
+                    {
+                        // straight from the pet home, when the stable has a place for it
+                        if (Count(characterId) >= StableSize(character)) return new PetResult { Status = PetResultStatus.StableFull, Pet = Map(chosen), Missing = StableSize(character).ToString() };
+                        chosen.AtHome = false;
+                    }
                 }
 
                 foreach (var p in gameData.GetPets(characterId))
@@ -359,6 +376,35 @@ namespace RavenNest.BusinessLogic.Game
                     hatched ??= egg;
                 }
                 return Ok(character, hatched);
+            }
+        }
+
+        /// <summary>
+        ///     A pet from the stable to the pet home, or back (docs/pet-home-design.md in the game repo). At home it takes no
+        ///     place in the stable, does not go out and earns nothing; its level, stage, skills and name are kept.
+        /// </summary>
+        public PetResult Home(SessionToken token, Guid characterId, Guid petId, bool home)
+        {
+            var character = GetCharacter(token, characterId);
+            if (character == null) return PetResult.Fail(PetResultStatus.Error);
+            lock (mutex)
+            {
+                var pet = Find(characterId, petId);
+                if (pet == null) return PetResult.Fail(PetResultStatus.NoSuchPet);
+                if (PetEggs.IsUnhatched(pet.Level)) return new PetResult { Status = PetResultStatus.NotHatched, Pet = Map(pet) };
+                if (pet.AtHome == home) return Ok(character, pet);
+                if (home)
+                {
+                    if (gameData.GetPets(characterId).Count(p => IsBattlePet(p) && p.AtHome) >= BattlePets.HomePlaces)
+                        return PetResult.Fail(PetResultStatus.HomeFull, BattlePets.HomePlaces.ToString());
+                    pet.Active = false;
+                }
+                else if (Count(characterId) >= StableSize(character))
+                {
+                    return new PetResult { Status = PetResultStatus.StableFull, Pet = Map(pet), Missing = StableSize(character).ToString() };
+                }
+                pet.AtHome = home;
+                return Ok(character, pet);
             }
         }
 
@@ -585,7 +631,8 @@ namespace RavenNest.BusinessLogic.Game
 
         private static bool IsBattlePet(Pet p) => p != null && !string.IsNullOrEmpty(p.Species);
 
-        private int Count(Guid characterId) => gameData.GetPets(characterId).Count(IsBattlePet);
+        // the pets in the stable, eggs too; those in the pet home take no place
+        private int Count(Guid characterId) => gameData.GetPets(characterId).Count(p => IsBattlePet(p) && !p.AtHome);
 
         private Pet Find(Guid characterId, Guid petId)
         {
@@ -599,7 +646,7 @@ namespace RavenNest.BusinessLogic.Game
         private int TamingLevel(Character character) => Math.Max(1, gameData.GetCharacterSkills(character.SkillsId)?.TamingLevel ?? 1);
 
         private PetResult Ok(Character character, Pet pet) =>
-            new PetResult { Status = PetResultStatus.Ok, Pet = pet != null ? Map(pet) : null, Pets = Stable(character.Id), StableSize = StableSize(character) };
+            new PetResult { Status = PetResultStatus.Ok, Pet = pet != null ? Map(pet) : null, Pets = Stable(character.Id), StableSize = StableSize(character), Home = HomeOf(character.Id), HomeSize = BattlePets.HomePlaces };
 
         public static BattlePet Map(Pet p) => new BattlePet
         {
@@ -616,6 +663,7 @@ namespace RavenNest.BusinessLogic.Game
             Source = p.Source,
             ItemId = p.ItemId,
             Active = p.Active,
+            AtHome = p.AtHome,
             PlayTime = p.PlayTime,
         };
 

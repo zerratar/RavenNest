@@ -24,7 +24,7 @@
         <a class="rf-stable__guide" href="/pets">Every kind of pet <i class="fa-solid fa-arrow-right"></i></a>
     </div>
 
-    @if (pets.Count == 0)
+    @if (pets.Count == 0 && home.Count == 0)
     {
         <div class="rf-panel rf-stable__start">
             <div class="rf-stable__start-text">
@@ -71,6 +71,11 @@
                         <span class="rf-cmd rf-cmd--lg">!pets use @firstResting.Name.ToLowerInvariant()</span>
                         <p class="rf-stable__noneout-more"><span class="rf-cmd">!pets away</span> puts it back to rest.</p>
                     }
+                    else if (pets.Count == 0)
+                    {
+                        <p>All your pets are at home. Bring one back in chat to have it fight beside you.</p>
+                        <span class="rf-cmd rf-cmd--lg">!pets use @home[0].Name.ToLowerInvariant()</span>
+                    }
                     else
                     {
                         <p>Your eggs are still warming. They hatch while you play, and the first pet to hatch goes straight out.</p>
@@ -104,6 +109,37 @@
         </div>
     }
 
+    @if (HomeOpen || home.Count > 0)
+    {
+        <div class="rf-panel rf-stable__home">
+            <div class="rf-stable__chat-head">
+                <h3 class="rf-panel__title"><i class="fa-solid fa-house-chimney"></i> Pet home</h3>
+                <span>@home.Count of @BattlePets.HomePlaces places. Pets here keep their level and skills, and take no place in the stable.</span>
+            </div>
+            @if (home.Count == 0)
+            {
+                <p class="rf-stable__home-empty">Nobody lives here yet. <span class="rf-cmd">!pets home (name)</span> sends a pet home, so you never have to let one go for room.</p>
+            }
+            else
+            {
+                <div class="rf-homegrid">
+                    @foreach (var pet in home)
+                    {
+                        var species = BattlePets.GetSpecies(pet.Species);
+                        <article class="rf-homepet @PetLook.ElementClass(species.Element)">
+                            @PetLook.Pic(PetLook.Picture(species, pet.Stage), "rf-petpic--tint", species.NameAt(pet.Stage))
+                            <div class="rf-homepet__body">
+                                <strong>@pet.Name</strong>
+                                <span>@(string.Equals(pet.Name, species.NameAt(pet.Stage), StringComparison.OrdinalIgnoreCase) ? "" : species.NameAt(pet.Stage) + ", ")level @pet.Level</span>
+                                <span class="rf-cmd">!pets fetch @pet.Name.ToLowerInvariant()</span>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </div>
+    }
+
     <div class="rf-panel rf-stable__chat">
         <div class="rf-stable__chat-head">
             <h3 class="rf-panel__title">In chat</h3>
@@ -119,6 +155,11 @@
             @Command("!pets slot (number) (skill)", "change a slot")
             @Command("!pets evolve", "evolve it")
             @Command("!pets about (kind)", "about a kind of pet")
+            @if (HomeOpen)
+            {
+                @Command("!pets home (name)", "send one to the pet home")
+                @Command("!pets fetch (name)", "bring it back")
+            }
             @Command("!pets release (name)", "let one go for good")
             @Command("!pets starter fox", "or bear, or fawn: a first pet")
             @Command("!tame (creature)", "tame one while you fight")
@@ -185,6 +226,12 @@
     /// <summary>The character's battle pets and eggs, as BattlePetManager.Stable gives them.</summary>
     [Parameter] public RavenNest.Models.BattlePet[] Stable { get; set; }
 
+    /// <summary>The pets in the pet home, as BattlePetManager.HomeOf gives them.</summary>
+    [Parameter] public RavenNest.Models.BattlePet[] Home { get; set; }
+
+    /// <summary>Players have a game with the pet home (its commands are told from then on).</summary>
+    [Parameter] public bool HomeOpen { get; set; }
+
     /// <summary>The character's Taming level: the cap of every pet's level.</summary>
     [Parameter] public int TamingLevel { get; set; } = 1;
 
@@ -198,6 +245,7 @@
     [Parameter] public int ExtraSkillSlots { get; set; }
 
     private List<RavenNest.Models.BattlePet> pets = new List<RavenNest.Models.BattlePet>();
+    private List<RavenNest.Models.BattlePet> home = new List<RavenNest.Models.BattlePet>();
     private RavenNest.Models.BattlePet active;
     private RavenNest.Models.BattlePet firstResting;
     private List<PetSpecies> tameable = new List<PetSpecies>();
@@ -210,6 +258,7 @@
     {
         taming = Math.Max(1, TamingLevel);
         pets = (Stable ?? Array.Empty<RavenNest.Models.BattlePet>()).Where(p => p != null && BattlePets.GetSpecies(p.Species) != null).ToList();
+        home = (Home ?? Array.Empty<RavenNest.Models.BattlePet>()).Where(p => p != null && BattlePets.GetSpecies(p.Species) != null).ToList();
         active = pets.FirstOrDefault(p => p.Active && !PetEggs.IsUnhatched(p.Level));
         firstResting = pets.FirstOrDefault(p => !PetEggs.IsUnhatched(p.Level));
         tameable = BattlePets.Tameable.OrderBy(s => s.TameLevel).ToList();

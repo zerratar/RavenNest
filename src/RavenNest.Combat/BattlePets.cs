@@ -330,6 +330,9 @@ namespace RavenNest.Combat
         /// <summary>The Taming levels that open a stable place each: three to begin with (a tame and a woken pet item or two), 8 in all, one out at a time.</summary>
         public static readonly int[] StableLevels = { 1, 1, 1, 30, 75, 150, 300, 500 };
 
+        /// <summary>The pet home's places: pets kept for good without a place in the stable (docs/pet-home-design.md in the game repo).</summary>
+        public const int HomePlaces = 20;
+
         /// <summary>The longest pet name.</summary>
         public const int MaxNameLength = 24;
 

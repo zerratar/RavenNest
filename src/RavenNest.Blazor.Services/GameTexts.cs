@@ -226,7 +226,7 @@ namespace RavenNest.Blazor.Services
             ["UI_CHAIN_KENNEL_2"] = "'Good. Now keep it at your side and let it learn. A pet that walks with you grows with you.'",
             ["UI_CHAIN_KENNEL_3"] = "'Treats. A tamer without treats is just a stranger in a field. Bring shrimp. Raw. They can tell.'",
             ["UI_CHAIN_KENNEL_4"] = "'What is the first rule of taming?' 1) Show no fear 2) Bring snacks 3) Let it think it tamed you",
-            ["UI_CHAIN_KENNEL_5"] = "'Now you have it. One friend is a pet. Three more is a pack. Go and tame them.' (A full stable? !pets release frees a place.)",
+            ["UI_CHAIN_KENNEL_5"] = "'Now you have it. One friend is a pet. Three more is a pack. Go and tame them.' (A full stable? !pets home sends one home and frees a place.)",
             ["UI_CHAIN_KENNEL_6"] = "'A pack has to run. Take them out and show them the world. The parts with teeth.'",
             ["UI_CHAIN_KENNEL_7"] = "'Last lesson: patience. Keep taming, keep walking. Come back when you both know more.'",
             ["UI_CHAIN_KENNEL_END"] = "The kennel master hands you a warm egg wrapped in a scarf. 'Found it in the hay. It growls. Should suit you.' The Wolf Pup Egg is yours: !pets hatch.",

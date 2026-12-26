@@ -379,6 +379,19 @@ namespace RavenNest.Blazor.Services.Knowledge
                 "A clan's " + Rookery.Name + " skill adds places as well.",
                 "/pets", "pets", "stable", "taming");
 
+            // the pet home (docs/pet-home-design.md in the game repo), once players have a game with it
+            var home = gameData != null && gameData.GetClientVersion() > RavenNest.BusinessLogic.Game.BattlePetManager.HomeAfterVersion;
+            if (home)
+            {
+                yield return Make("What is the pet home?",
+                    "A place for pets you want to keep but not have in your stable. It holds " + BattlePets.HomePlaces + " pets, and they take no place in the stable there. " +
+                    "They keep their level, stage, skills and name, but do not go out or earn anything until they are back.\n\n" +
+                    "- `!pets home` lists who lives there\n" +
+                    "- `!pets home (name)` sends a pet home\n" +
+                    "- `!pets fetch (name)` brings one back to the stable, and `!pets use (name)` brings it back and sends it out",
+                    "/pets", "pets", "pet home", "stable", "storage", "release");
+            }
+
             yield return Make("What are the battle pet commands?",
                 "- `!pets` shows your pet, `!pets stable` all your pets\n" +
                 "- `!pets use (name)` sends one out, `!pets away` rests it\n" +
@@ -386,6 +399,7 @@ namespace RavenNest.Blazor.Services.Knowledge
                 "- `!pets skills` shows its skills and slots, `!pets slot (number) (skill)` changes a slot\n" +
                 "- `!pets evolve` evolves it\n" +
                 "- `!pets starter fox` picks a starter, `!tame bunny` tames a creature, `!pets wake (pet item)` wakes a pet item, `!pets hatch (egg)` hatches an egg\n" +
+                (home ? "- `!pets home (name)` sends one to the pet home, `!pets fetch (name)` brings it back\n" : "") +
                 "- `!pets release (name)` lets one go for good\n" +
                 "- `!pets about (kind)` tells you about a kind of pet\n\n" +
                 "`!pet` (no s) still picks your cosmetic pet, which shows when no battle pet is out.",

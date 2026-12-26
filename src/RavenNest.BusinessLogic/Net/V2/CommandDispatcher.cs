@@ -152,6 +152,7 @@ namespace RavenNest.BusinessLogic.Net.V2
             Add(Commands.PetRename, (c, a) => { CommandArgs.Unpack(a, out Guid ch, out Guid pet, out string name); return pets.Rename(c.SessionToken, ch, pet, name); });
             Add(Commands.PetSlot, (c, a) => { CommandArgs.Unpack(a, out Guid ch, out Guid pet, out int slot, out string skill); return pets.Slot(c.SessionToken, ch, pet, slot, skill); });
             Add(Commands.PetEvolve, (c, a) => { CommandArgs.Unpack(a, out Guid ch, out Guid pet); c.Watch(ch); return pets.Evolve(c.SessionToken, ch, pet); });
+            Add(Commands.PetHome, (c, a) => { CommandArgs.Unpack(a, out Guid ch, out Guid pet, out bool home); c.Watch(ch); return pets.Home(c.SessionToken, ch, pet, home); });
             Add(Commands.PetRelease, (c, a) => { CommandArgs.Unpack(a, out Guid ch, out Guid pet); c.Watch(ch); return pets.Release(c.SessionToken, ch, pet); });
             Add(Commands.PetExperience, (c, a) => { CommandArgs.Unpack(a, out Guid ch, out Guid pet, out double exp); return pets.AddExperience(c.SessionToken, ch, pet, exp); });
             // eggs: one from the inventory into the stable, and the minutes they warm while their owner plays

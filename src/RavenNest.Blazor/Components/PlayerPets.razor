@@ -8,13 +8,14 @@
     element, skills and next evolution, the resting pets and eggs, and the creatures there are to tame).
     Read only; chat changes pets (!pets, !tame).
 *@
-<PetStable Stable="stable" TamingLevel="taming" Places="places" RookeryLevel="rookery" ExtraSkillSlots="extraSlots" />
+<PetStable Stable="stable" Home="home" HomeOpen="Pets.HomeOpen" TamingLevel="taming" Places="places" RookeryLevel="rookery" ExtraSkillSlots="extraSlots" />
 
 @code {
     [Parameter]
     public RavenNest.BusinessLogic.Extended.WebsitePlayer Player { get; set; }
 
     private RavenNest.Models.BattlePet[] stable = Array.Empty<RavenNest.Models.BattlePet>();
+    private RavenNest.Models.BattlePet[] home = Array.Empty<RavenNest.Models.BattlePet>();
     private int taming = 1;
     private int places;
     private int rookery;
@@ -23,6 +24,7 @@
     protected override void OnParametersSet()
     {
         stable = Pets.Stable(Player.Id);
+        home = Pets.HomeOf(Player.Id);
         var character = GameData.GetCharacter(Player.Id);
         var skills = character != null ? GameData.GetCharacterSkills(character.SkillsId) : null;
         taming = Math.Max(1, skills?.TamingLevel ?? 1);

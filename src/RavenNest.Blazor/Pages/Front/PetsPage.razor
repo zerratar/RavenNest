@@ -1,6 +1,7 @@
 @page "/pets"
 @using RavenNest.Combat
 @inject RavenNest.BusinessLogic.Data.GameData GameData
+@inject RavenNest.BusinessLogic.Game.BattlePetManager PetManager
 
 @*
     Battle pets (the game's docs/battle-pets-design.md): how they work, and every kind there is: the starters, the
@@ -139,6 +140,10 @@
                     (one more at Taming @string.Join(", ", BattlePets.StableLevels.Where(l => l > 1))). One is out at a time.
                     An egg takes a place too, and hatches after some minutes of play.
                 </p>
+                @if (homeOpen)
+                {
+                    <p>No room left? <span class="rf-cmd">!pets home (name)</span> sends a pet to the pet home, which holds @BattlePets.HomePlaces more. They keep everything they learned, and <span class="rf-cmd">!pets fetch (name)</span> brings one back.</p>
+                }
                 <p>Knocked out, a pet gets up again after @BattlePets.KnockoutSeconds seconds.</p>
             </div>
             <div class="rf-petfact rf-petfact--wide">
@@ -198,6 +203,11 @@
                     @Command("!pets skills", "its skills and slots")
                     @Command("!pets slot (number) (skill)", "change a slot")
                     @Command("!pets evolve", "evolve it")
+                    @if (homeOpen)
+                    {
+                        @Command("!pets home (name)", "send one to the pet home")
+                        @Command("!pets fetch (name)", "bring it back")
+                    }
                     @Command("!pets release (name)", "let one go for good")
                     @Command("!pets about (kind)", "about a kind of pet")
                 </div>
@@ -292,6 +302,7 @@
 
 @code {
     private string search = "";
+    private bool homeOpen; // players have a game with the pet home
     private PetRole? role;
     private Element? element;
     private string group;
@@ -310,6 +321,7 @@
 
     protected override void OnInitialized()
     {
+        homeOpen = PetManager.HomeOpen;
         example = BattlePets.GetSpecies("wolf-pup") ?? PetEggs.Species.First();
         for (var level = 2; level <= 999; ++level)
         {

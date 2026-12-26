@@ -102,6 +102,8 @@ namespace RavenNest.Models
     /// </summary>
     public class TowerClearReport
     {
+        /// <summary>The same for every try at reporting this one win, so it is paid once; empty from games before the pet home's version.</summary>
+        public System.Guid Id { get; set; }
         /// <summary>Everyone in the attempt.</summary>
         public System.Guid[] Characters { get; set; }
         /// <summary>The characters whose blows landed as the guardian fell: the one that took its last health first, then any other that struck in the same moment.</summary>

@@ -719,6 +719,46 @@
     font-size: var(--rf-size-small);
 }
 
+/* ---- The pet home: many pets, small ------------------------------------------ */
+.rf-homegrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: var(--rf-space-3);
+}
+
+.rf-homepet {
+    display: flex;
+    align-items: center;
+    gap: var(--rf-space-3);
+    padding: var(--rf-space-3);
+    background: var(--rf-surface-1);
+    border: 1px solid var(--rf-line);
+    border-radius: var(--rf-radius);
+}
+
+.rf-homepet > .rf-petpic { --pic: 4rem; flex: none; }
+
+.rf-homepet__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--rf-space-1);
+    color: var(--rf-ink-muted);
+    font-size: var(--rf-size-small);
+}
+
+.rf-homepet__body strong {
+    color: var(--rf-ink);
+    font-size: var(--rf-size-body);
+    font-weight: 800;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.rf-stable__home-empty { margin: 0; color: var(--rf-ink-muted); }
+
 .rf-petempty {
     display: flex;
     align-items: center;

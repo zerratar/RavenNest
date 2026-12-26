@@ -34,5 +34,7 @@ namespace RavenNest.DataModels
         [PersistentData] private int source;
         /// <summary>A woken pet item's item id: the pet comes out only while its owner has one.</summary>
         [PersistentData] private Guid? itemId;
+        /// <summary>Living in the pet home: kept, but not in the stable, so it takes no place there and cannot go out.</summary>
+        [PersistentData] private bool atHome;
     }
 }

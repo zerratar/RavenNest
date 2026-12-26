@@ -35,5 +35,7 @@ namespace RavenNest.Models
         /// <summary>A woken pet item's item id.</summary>
         public Guid? ItemId { get; set; }
         public bool Active { get; set; }
+        /// <summary>In the pet home, not in the stable.</summary>
+        public bool AtHome { get; set; }
     }
 }
