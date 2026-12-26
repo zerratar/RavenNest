@@ -1102,8 +1102,8 @@ namespace RavenNest.Combat
             var jelly = new TowerEnemy { Id = "lantern-jelly", Name = "Lantern Jelly", Model = "sea-jelly", Family = EnemyFamily.Beast, Style = AttackStyle.Magic, AttackInterval = 1.3 };
             var siren = new TowerEnemy { Id = "tideless-siren", Name = "Tideless Siren", Model = "sea-siren", Family = EnemyFamily.Humanoid, Style = AttackStyle.Magic, LevelOffset = 2, AttackInterval = 1.3 };
             var barnacleBrute = new TowerEnemy { Id = "barnacle-brute", Name = "Barnacle Brute", Model = "sea-brute", Family = EnemyFamily.Humanoid, LevelOffset = 3, AttackInterval = 1.4 };
-            var seaBunny = new TowerEnemy { Id = "sea-bunny", Name = "Sea Bunny", Model = "home-bunny", Family = EnemyFamily.Beast, LevelOffset = -2, AttackInterval = 1.1 };
-            var saltCow = new TowerEnemy { Id = "salt-cow", Name = "Salt Cow", Model = "home-cow", Family = EnemyFamily.Beast, LevelOffset = -1, AttackInterval = 1.5 };
+            var seaBunny = new TowerEnemy { Id = "sea-bunny", Name = "Sea Bunny", Model = "sea-bunny", Family = EnemyFamily.Beast, LevelOffset = -2, AttackInterval = 1.1 };
+            var saltCow = new TowerEnemy { Id = "salt-cow", Name = "Salt Cow", Model = "sea-cow", Family = EnemyFamily.Beast, LevelOffset = -1, AttackInterval = 1.5 };
 
             list.AddRange(new[]
             {
@@ -1128,11 +1128,11 @@ namespace RavenNest.Combat
                     Gather("planks", "ship timber", 640, "bess", "The Dry Anchor is the back half of a ship, and the front half keeps trying to follow it. Bess Barnacle needs timber to prop up the bar before somebody spills something.", "Woodcutting")),
                 Part(76, "The Low Tide Meadow", "Seagrass grows between the wrecks, and where there is grass there is a cow. Nobody knows how. Nobody has dared to ask.",
                     new[] { saltCow, drowned }, Defeat(saltCow, 330), Defeat(drowned, 260),
-                    new TowerBoss { Name = "The Sea Cow", Model = "home-cow", Scale = 3.5f, Family = EnemyFamily.Beast, Edge = 0.7, PowerScale = 0.8, Element = Element.Lightning, ElementShare = 0.6, SpitEvery = 4, Line = "Moo. Blub. Moo." },
+                    new TowerBoss { Name = "The Sea Cow", Model = "sea-cow", Scale = 3.5f, Family = EnemyFamily.Beast, Edge = 0.7, PowerScale = 0.8, Element = Element.Lightning, ElementShare = 0.6, SpitEvery = 4, Line = "Moo. Blub. Moo." },
                     Find("teaspoons", "Silver Teaspoon", "Silver Teaspoons", 4, "bess", "Bess Barnacle's good teaspoons went down with the ship, and then so did the sea. Four of them are lying out there in the seagrass, probably being licked.")),
                 Part(77, "The Bubbling Deep", "The deepest hollow in the kelp still has air bubbles coming up through the sand. Something underneath is holding its breath.",
                     new[] { jelly, seaBunny }, Defeat(jelly, 315), Defeat(seaBunny, 260),
-                    new TowerBoss { Name = "Bubbles, the Bunny Who Held His Breath", Model = "home-bunny", Scale = 4.9f, Family = EnemyFamily.Beast, Edge = 0.8, SlamEvery = 4, Line = "Mmmf. MMMF. Mmmmf mmf MMMF!" },
+                    new TowerBoss { Name = "Bubbles, the Bunny Who Held His Breath", Model = "sea-bunny", Scale = 4.9f, Family = EnemyFamily.Beast, Edge = 0.8, SlamEvery = 4, Line = "Mmmf. MMMF. Mmmmf mmf MMMF!" },
                     Gather("catch", "fish for Old Haddock", 700, "haddock", "Old Haddock's stall has been empty since the tide went out. Put some fish on it, any fish, before he starts painting rocks again.", "Fishing")),
                 Part(78, "The Smugglers' Vault", "The back of the cave, where they kept the good loot. The statues from the bows of the ships have moved in, and they are tired of being pointed at things.",
                     new[] { siren, barnacleBrute }, Defeat(siren, 285), Defeat(barnacleBrute, 230),
