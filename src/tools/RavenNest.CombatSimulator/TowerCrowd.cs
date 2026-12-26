@@ -229,6 +229,9 @@ namespace RavenNest.CombatSimulator
                     var target = RandomStanding(health, random, tank);
                     if (target < 0) target = tank;
                     if (target >= 0) health[target] -= AreaBlow(CombatMath.Attack(striker, def.Style, players[target], random).Total * def.SpitShare, players[target], def.SpitShare);
+                    // the arms: others stand on their lines too
+                    for (var i = 0; def.Arms > 0 && i < n; ++i)
+                        if (i != target && health[i] > 0 && random.Next() < TowerBoss.ArmsCatch) health[i] -= AreaBlow(CombatMath.Attack(striker, def.Style, players[i], random).Total * def.SpitShare, players[i], def.SpitShare);
                 }
                 else
                 {

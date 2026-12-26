@@ -5890,6 +5890,12 @@ namespace RavenNest.BusinessLogic.Data
         public Item LiraelsSilverBand;
         public Item TobiasStarLocket;
         public Item PocketStar;
+
+        // the tower's eighth town, Saltlantern (band 8, the Sunken Fleet)
+        public Item MarensLampRing;
+        public Item HaddocksSilverScale;
+        public Item LetterFromTheSea;
+
         public Item FishingBoat;
         public Item Sloop;
         public Item Brigantine;

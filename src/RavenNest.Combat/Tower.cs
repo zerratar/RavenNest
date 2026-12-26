@@ -1124,7 +1124,7 @@ namespace RavenNest.Combat
                     Find("fishsigns", "Fresh Fish Sign", "Fresh Fish Signs", 4, "haddock", "Old Haddock had four signs in the port that said FRESH FISH DAILY. He would like them taken down and brought to him. No, he does not want to talk about it.")),
                 Part(75, "The Flagship", "Four decks of the proudest ship that ever sank. The dining hall is laid for two hundred, and the soup has been cold for a century.",
                     new[] { siren, deckhand }, Defeat(siren, 285), Defeat(deckhand, 250),
-                    new TowerBoss { Name = "Quartermaster Grudge", Model = "ravebridge-skeleton", Scale = 2.6f, Family = EnemyFamily.Undead, Edge = 0.7, AddsAt = new[] { 0.66, 0.33 }, Line = "One biscuit is missing from the stores. ONE. I have waited a hundred years for someone to blame." },
+                    new TowerBoss { Name = "Quartermaster Grudge", Model = "ravebridge-skeleton", Scale = 2.6f, Family = EnemyFamily.Undead, Edge = 0.7, PowerScale = 0.93, AddsAt = new[] { 0.66, 0.33 }, Line = "One biscuit is missing from the stores. ONE. I have waited a hundred years for someone to blame." },
                     Gather("planks", "ship timber", 640, "bess", "The Dry Anchor is the back half of a ship, and the front half keeps trying to follow it. Bess Barnacle needs timber to prop up the bar before somebody spills something.", "Woodcutting")),
                 Part(76, "The Low Tide Meadow", "Seagrass grows between the wrecks, and where there is grass there is a cow. Nobody knows how. Nobody has dared to ask.",
                     new[] { saltCow, drowned }, Defeat(saltCow, 330), Defeat(drowned, 260),
@@ -1140,11 +1140,11 @@ namespace RavenNest.Combat
                     Find("charts", "Water-stained Chart", "Water-stained Charts", 5, "maren", "The smugglers knew every way through the maelstrom, and they drew them all down. Keeper Maren wants the five charts they hid, before somebody uses them to wrap fish. If there were any fish.")),
                 Part(79, "The Drowned Fort", "The fort at the top of the port fired on everything that came near for thirty years. It has run out of ships. It has not run out of cannonballs.",
                     new[] { barnacleBrute, snapclaw }, Defeat(barnacleBrute, 310), Defeat(snapclaw, 245),
-                    new TowerBoss { Name = "Commodore Eelbeard", Model = "sea-commodore", Scale = 2.4f, Family = EnemyFamily.Humanoid, Edge = 0.75, AttackInterval = 2.4, SlamEvery = 4, Line = "Do not touch the beard. It is not a beard. It is several eels, and we have an understanding." },
+                    new TowerBoss { Name = "Commodore Eelbeard", Model = "sea-commodore", Scale = 2.4f, Family = EnemyFamily.Humanoid, Edge = 0.7, PowerScale = 0.96, AttackInterval = 2.4, SlamEvery = 4, Line = "Do not touch the beard. It is not a beard. It is several eels, and we have an understanding." },
                     Gather("iron", "iron ore", 700, "maren", "The lighthouse stair has rusted through on every step but one. Keeper Maren jumps. She is a hundred and four, and she would like the other steps back.", "Mining")),
                 Part(80, "The Maelstrom", "The last whirlpool stopped in the middle of its turn when the sea let go. Its eye is as quiet as a church, and the captain who sailed into it is still there.",
                     new[] { drowned, siren }, Defeat(drowned, 370), Defeat(siren, 300),
-                    new TowerBoss { Name = "Captain Fathom, Who Never Came Up", Group = FloorBossGroup, Model = "sea-captain", Scale = 2.8f, Family = EnemyFamily.Undead, Edge = 0.7, HealthPool = 1.25, PowerScale = 0.75, AttackInterval = 3, Element = Element.Lightning, ElementShare = 0.7, SlamEvery = 5, SpitEvery = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 4, EnrageSeconds = 420, Line = "A captain goes down with his ship. Then the sea left, and nobody has told me what a captain does after that." }),
+                    new TowerBoss { Name = "Captain Fathom, Who Never Came Up", Group = FloorBossGroup, Model = "sea-captain", Scale = 2.8f, Family = EnemyFamily.Undead, Edge = 0.7, HealthPool = 1.25, PowerScale = 0.75, AttackInterval = 3, Element = Element.Lightning, ElementShare = 0.7, SlamEvery = 5, SpitEvery = 3, SpitShare = 0.65, Arms = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 4, EnrageSeconds = 420, Line = "A captain goes down with his ship. Then the sea left, and nobody has told me what a captain does after that." }),
             });
             AddGateItems(list);
             return list;
@@ -1984,6 +1984,15 @@ namespace RavenNest.Combat
         /// </summary>
         public int SpitEvery = 0;
         public double SpitShare = 1.2;
+
+        /// <summary>
+        ///     Above 0 it does not spit: this many arms of something bigger rise round the ring instead and come down across
+        ///     it, each on a line shown on the ground first. The first goes for the one a spit would go for, the others for
+        ///     anyone; whoever stands on a line takes <see cref="SpitShare"/>, once.
+        /// </summary>
+        public int Arms = 0;
+        /// <summary>The share of the others standing that the arms catch besides the one they go for (measured by the simulator only).</summary>
+        public const double ArmsCatch = 0.15;
 
         /// <summary>
         ///     At these shares of its health it calls help: <see cref="AddsCount"/> of the floor's first monster join the

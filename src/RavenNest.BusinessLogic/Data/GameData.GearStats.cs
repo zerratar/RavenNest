@@ -53,6 +53,9 @@ namespace RavenNest.BusinessLogic.Data
             // Glimmerroot's chain rewards: for the Starfall Court (ice, weak to lightning); 6% of power on floor 7
             ["Liraels Silver Band"] = "LIGHTNING_DAMAGE:3%;ICE_RESISTANCE:8%;MELEE_POWER_BONUS:6%;RANGED_POWER_BONUS:6%;MAGIC_POWER_BONUS:6%",
             ["Tobias Star Locket"] = "ICE_RESISTANCE:12%;MELEE_POWER_BONUS:6%;RANGED_POWER_BONUS:6%;MAGIC_POWER_BONUS:6%",
+            // Saltlantern's chain rewards: for the Sunken Fleet (lightning, weak to poison); 7% of power on floor 8
+            ["Marens Lamp Ring"] = "POISON_DAMAGE:3%;LIGHTNING_RESISTANCE:8%;MELEE_POWER_BONUS:7%;RANGED_POWER_BONUS:7%;MAGIC_POWER_BONUS:7%",
+            ["Haddocks Silver Scale"] = "LIGHTNING_RESISTANCE:12%;MELEE_POWER_BONUS:7%;RANGED_POWER_BONUS:7%;MAGIC_POWER_BONUS:7%",
             ["Frostbeard Amulet"] = "ICE_RESISTANCE:12%;MELEE_POWER_BONUS:1%;RANGED_POWER_BONUS:1%;MAGIC_POWER_BONUS:1%",
             ["Archmages Pendant"] = "CRIT_DAMAGE:15%",
             ["Knights Emblem"] = "MAX_HEALTH:150",

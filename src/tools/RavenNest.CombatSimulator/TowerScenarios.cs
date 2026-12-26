@@ -517,6 +517,8 @@ namespace RavenNest.CombatSimulator
                     var target = RandomStanding(health, random, tank);
                     if (target < 0) target = tank;
                     if (target >= 0) Hit(health, target, AreaBlow(CombatMath.Attack(striker, def.Style, player, random).Total * def.SpitShare, player, def.SpitShare), true, time, lastEscape, random);
+                    for (var i = 0; def.Arms > 0 && i < players; ++i)
+                        if (i != target && health[i] > 0 && random.Next() < TowerBoss.ArmsCatch) Hit(health, i, AreaBlow(CombatMath.Attack(striker, def.Style, player, random).Total * def.SpitShare, player, def.SpitShare), true, time, lastEscape, random);
                 }
                 else
                 {

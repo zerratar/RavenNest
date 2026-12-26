@@ -557,6 +557,50 @@ namespace RavenNest.BusinessLogic.Game
                 },
             },
 
+            // Saltlantern (the tower's eighth town, 2026-12-26): Keeper Maren has lit the lighthouse every night for a hundred
+            // years, in case the sea comes back. A light nobody sees is still a light.
+            new Chain
+            {
+                Key = "lastlight", Town = "saltlantern", RewardSkill = Skill.Gathering, RewardItem = "Marens Lamp Ring",
+                Steps = new[]
+                {
+                    Gather(Skill.Gathering, 90),
+                    TowerKill("bone-deckhand", 60),
+                    Deliver("Hemp", 30),
+                    TowerClear(1),
+                    Talk("maren"),
+                },
+            },
+
+            // Old Haddock sells painted stones. He has not had a fresh fish since the tide went out, and he will not talk
+            // about it. He will, a little.
+            new Chain
+            {
+                Key = "freshfish", Town = "saltlantern", RewardSkill = Skill.Fishing, RewardItem = "Haddocks Silver Scale",
+                Steps = new[]
+                {
+                    Gather(Skill.Fishing, 90),
+                    Answer(3, 1),
+                    TowerKill("snapclaw-crab", 45),
+                    Deliver("Raw Salmon", 25),
+                    Talk("haddock"),
+                },
+            },
+
+            // Little Pearl writes to the sea, and something up there has started to write back, in very big letters.
+            new Chain
+            {
+                Key = "bottlepost", Town = "saltlantern", RewardSkill = Skill.Sailing, RewardItem = "Letter from the Sea",
+                Steps = new[]
+                {
+                    Deliver("Paper", 30),
+                    TowerKill("lantern-jelly", 40),
+                    Answer(3, 2),
+                    TowerClear(1),
+                    Talk("pearl"),
+                },
+            },
+
             // The barkeep found a speckled egg in the pantry, warm as fresh bread. It is not a hen's. (2026-11-09)
             new Chain
             {

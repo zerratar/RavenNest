@@ -361,6 +361,13 @@ namespace RavenNest.BusinessLogic.Data
                         .SetStats(armor: 62, weaponAim: 92, weaponPower: 92, rangedAim: 92, rangedPower: 92, magicAim: 92, magicPower: 92).SetKeepsakeLevel(7),
                     PocketStar = GetOrCreateItem(i, "Pocket Star", "A fallen star the size of a marble, from Wren. It hums at night and is warm on cold mornings. It will not come when called, but it will come when you are sad.", ItemCategory.QuestItem, ItemType.None),
 
+                    // Saltlantern, the tower's eighth town (the Sunken Fleet): the ring and the amulet one step on (104)
+                    MarensLampRing = GetOrCreateItem(i, "Marens Lamp Ring", "The brass ring off the handle of Keeper Maren's lamp. It has been warm for a hundred years. Something very large, a long way up, knows it by its shine.", ItemCategory.Ring, ItemType.Ring)
+                        .SetStats(armor: 66, weaponAim: 104, weaponPower: 104, rangedAim: 104, rangedPower: 104, magicAim: 104, magicPower: 104).SetKeepsakeLevel(8),
+                    HaddocksSilverScale = GetOrCreateItem(i, "Haddocks Silver Scale", "A scale from the last fresh fish Old Haddock ever sold, the day before the tide went out. He kept it because it was going to be lucky. It took its time.", ItemCategory.Amulet, ItemType.Amulet)
+                        .SetStats(armor: 70, weaponAim: 104, weaponPower: 104, rangedAim: 104, rangedPower: 104, magicAim: 104, magicPower: 104).SetKeepsakeLevel(8),
+                    LetterFromTheSea = GetOrCreateItem(i, "Letter from the Sea", "A damp letter in a bottle, in handwriting as long as your arm. It says your name in it. Little Pearl did not write that.", ItemCategory.QuestItem, ItemType.None),
+
                     // the community's own in the tower towns (2026-12-03): one keepsake from each tribute chain
                     MadgarousLantern = GetOrCreateItem(i, "Madgarous Lantern", "A lantern from Old Madgarou's own hook. It has been lit for as long as anyone remembers, and it has never run out of oil. Nobody has ever seen him fill it.", ItemCategory.QuestItem, ItemType.None),
                     LenszelsLens = GetOrCreateItem(i, "Lenszels Lens", "A polished glass lens from Lenszel, who always notices the newcomer standing at the edge. Carry it in the tower and you notice the hidden things sooner too.", ItemCategory.QuestItem, ItemType.None),
