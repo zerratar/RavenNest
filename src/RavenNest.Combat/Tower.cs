@@ -158,6 +158,18 @@ namespace RavenNest.Combat
                     new TowerNpc { Key = "hollyhock", Name = "Mother Hollyhock", Role = "Keeper of the Lantern Root inn" },
                 },
             },
+            new TowerTownDefinition
+            {
+                Key = "saltlantern", Name = "Saltlantern", Band = 8, Layout = "Tower_Saltlantern",
+                Description = "A village round a lighthouse on the floor of a sea that went away. The houses are upturned boats, the lamp is lit every night, and nobody talks about the fish.",
+                People = new[]
+                {
+                    new TowerNpc { Key = "maren", Name = "Keeper Maren", Role = "Keeper of the lighthouse, who has lit the lamp every night in case the sea comes back", Chain = "lastlight" },
+                    new TowerNpc { Key = "haddock", Name = "Old Haddock", Role = "A fishmonger who has not had fresh fish since the tide went out, and will not talk about it", Chain = "freshfish" },
+                    new TowerNpc { Key = "pearl", Name = "Little Pearl", Role = "A girl who writes to the sea, and the sea has started to answer", Chain = "bottlepost" },
+                    new TowerNpc { Key = "bess", Name = "Bess Barnacle", Role = "Keeper of the Dry Anchor inn" },
+                },
+            },
         };
         public static IReadOnlyList<TowerFloorDefinition> Floors => floors;
 
@@ -638,6 +650,20 @@ namespace RavenNest.Combat
                 Sigil = "Star Sigil", Sigils = "Star Sigils", SigilAsker = "lirael",
                 SigilStory = "Warden Lirael cannot open the court's silver gate without its star seals, and the court threw them at the sky. The gates' rifts bring them back down as star sigils.",
             },
+            new TowerBand
+            {
+                Number = 8, FirstFloor = 71, LastFloor = 80,
+                Name = "The Sunken Fleet",
+                Biome = "sea",
+                Description = "Above the court lies the floor of a sea. The tide went out one night and forgot to come back, and now the whole sea hangs overhead like a ceiling. The crews never left their ships, and every blow they strike snaps like an eel.",
+                // lightning again, fifty parts after floor 3's: eels, jellyfish and Saint Elmo's fire. Weak to poison, so
+                // floor 6's gear pays again (barnacles hate it), and a little to ice.
+                Element = Element.Lightning, ElementShare = 0.35,
+                Resistance = new ElementValues { Lightning = 0.5, Poison = -0.25, Ice = -0.1 },
+                Town = "Saltlantern",
+                Sigil = "Tide Sigil", Sigils = "Tide Sigils", SigilAsker = "maren",
+                SigilStory = "Keeper Maren's charts show the way through the maelstrom, but the tide took its marks with it when it left. The gates' rifts wash them back in as tide sigils.",
+            },
         };
 
         private static readonly List<TowerFloorDefinition> floors = BuildFloors();
@@ -1064,6 +1090,62 @@ namespace RavenNest.Combat
                     new[] { silverleaf, oracle }, Defeat(silverleaf, 370), Defeat(oracle, 300),
                     new TowerBoss { Name = "Queen Ilyvaine, the Last Star", Group = FloorBossGroup, Model = "elf-queen", Scale = 2.8f, Family = EnemyFamily.Humanoid, Edge = 0.7, Style = AttackStyle.Magic, Element = Element.Ice, ElementShare = 0.7, HealthPool = 1.25, PowerScale = 0.8, AttackInterval = 3, SpitEvery = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 4, EnrageSeconds = 420, Line = "I wished on every star in the sky, and every one of them fell. I will not fall alone." }),
             });
+
+            // the eighth band, the Sunken Fleet (2026-12-26): the floor of a sea that hangs overhead. Lightning (0.35, eels
+            // and jellyfish), weak to poison. Eight looks of its own (sea-sailor, sea-siren, sea-brute, sea-crab, sea-jelly,
+            // sea-figurehead, sea-commodore, sea-captain: the game makes their templates), the skeletons from Ravebridge,
+            // and the bunny and the cow that follow the climb up. Six layouts for ten parts, two of them rooms. Amounts and
+            // guardian edges from the simulator ("tower", "tower tune"); not measured with bots.
+            var drowned = new TowerEnemy { Id = "drowned-sailor", Name = "Drowned Sailor", Model = "sea-sailor", Family = EnemyFamily.Undead, AttackInterval = 1.1 };
+            var deckhand = new TowerEnemy { Id = "bone-deckhand", Name = "Bone Deckhand", Model = "ravebridge-skeleton", Family = EnemyFamily.Undead, LevelOffset = -1, AttackInterval = 1.0 };
+            var snapclaw = new TowerEnemy { Id = "snapclaw-crab", Name = "Snapclaw Crab", Model = "sea-crab", Family = EnemyFamily.Beast, LevelOffset = 1, AttackInterval = 1.2 };
+            var jelly = new TowerEnemy { Id = "lantern-jelly", Name = "Lantern Jelly", Model = "sea-jelly", Family = EnemyFamily.Beast, Style = AttackStyle.Magic, AttackInterval = 1.3 };
+            var siren = new TowerEnemy { Id = "tideless-siren", Name = "Tideless Siren", Model = "sea-siren", Family = EnemyFamily.Humanoid, Style = AttackStyle.Magic, LevelOffset = 2, AttackInterval = 1.3 };
+            var barnacleBrute = new TowerEnemy { Id = "barnacle-brute", Name = "Barnacle Brute", Model = "sea-brute", Family = EnemyFamily.Humanoid, LevelOffset = 3, AttackInterval = 1.4 };
+            var seaBunny = new TowerEnemy { Id = "sea-bunny", Name = "Sea Bunny", Model = "home-bunny", Family = EnemyFamily.Beast, LevelOffset = -2, AttackInterval = 1.1 };
+            var saltCow = new TowerEnemy { Id = "salt-cow", Name = "Salt Cow", Model = "home-cow", Family = EnemyFamily.Beast, LevelOffset = -1, AttackInterval = 1.5 };
+
+            list.AddRange(new[]
+            {
+                Part(71, "The Ship Graveyard", "A hundred ships lie on their sides in the sand, right where the water let go of them. Nobody told the crews they could get off.",
+                    new[] { drowned, deckhand }, Defeat(drowned, 310), Defeat(deckhand, 250),
+                    new TowerBoss { Name = "First Mate Soggs", Model = "sea-sailor", Scale = 2.3f, Family = EnemyFamily.Undead, Edge = 0.8, Line = "All hands on deck! ...Where did everybody put the deck?" }),
+                Part(72, "The Kelp Forest", "The kelp still sways as if there were a current. The jellies still drift. Everyone down here is pretending very hard.",
+                    new[] { snapclaw, jelly }, Defeat(snapclaw, 315), Defeat(jelly, 250),
+                    new TowerBoss { Name = "Old Pinchy", Model = "sea-crab", Scale = 3.2f, Family = EnemyFamily.Beast, Edge = 0.8, SlamEvery = 4, Line = "I have walked sideways since before you were born, and I have NEVER bumped into anyone. Move." },
+                    Find("bottles", "Sealed Bottle", "Sealed Bottles", 4, "pearl", "Little Pearl posts her letters by bottle, and with no sea to carry them they roll into the kelp and stay there. She would like four of them back so she can send them again.")),
+                Part(73, "The Skull Cave", "Smugglers hid here because no ship could reach it. Now anybody can walk in, and they are furious about it.",
+                    new[] { siren, deckhand }, Defeat(siren, 275), Defeat(deckhand, 245),
+                    new TowerBoss { Name = "Melusara, the Siren Who Knows One Song", Model = "sea-siren", Scale = 2.3f, Family = EnemyFamily.Humanoid, Edge = 0.75, HealthPool = 0.95, PowerScale = 0.9, Style = AttackStyle.Magic, SpitEvery = 4, AddsAt = new[] { 0.66, 0.33 }, Line = "You have heard it before? Everybody has heard it before. You will hear it AGAIN." },
+                    Gather("oil", "lamp oil herbs", 640, "maren", "Keeper Maren's lamp has burned every night for a hundred years, and whale oil is out of the question: she knows the whale. She presses her oil from herbs and seeds now, and it takes a lot of them.", "Gathering", "Farming")),
+                Part(74, "The Sunken Port", "The harbor town went down with its flags up. It stands dry again, a little crooked, and the harbor office is open for fines.",
+                    new[] { barnacleBrute, drowned }, Defeat(barnacleBrute, 300), Defeat(drowned, 245),
+                    new TowerBoss { Name = "Harbormaster Brine", Model = "sea-brute", Scale = 2.2f, Family = EnemyFamily.Humanoid, Edge = 0.75, AttackInterval = 2.5, SlamEvery = 4, Line = "You cannot park that here. You cannot park YOU here." },
+                    Find("fishsigns", "Fresh Fish Sign", "Fresh Fish Signs", 4, "haddock", "Old Haddock had four signs in the port that said FRESH FISH DAILY. He would like them taken down and brought to him. No, he does not want to talk about it.")),
+                Part(75, "The Flagship", "Four decks of the proudest ship that ever sank. The dining hall is laid for two hundred, and the soup has been cold for a century.",
+                    new[] { siren, deckhand }, Defeat(siren, 285), Defeat(deckhand, 250),
+                    new TowerBoss { Name = "Quartermaster Grudge", Model = "ravebridge-skeleton", Scale = 2.6f, Family = EnemyFamily.Undead, Edge = 0.7, AddsAt = new[] { 0.66, 0.33 }, Line = "One biscuit is missing from the stores. ONE. I have waited a hundred years for someone to blame." },
+                    Gather("planks", "ship timber", 640, "bess", "The Dry Anchor is the back half of a ship, and the front half keeps trying to follow it. Bess Barnacle needs timber to prop up the bar before somebody spills something.", "Woodcutting")),
+                Part(76, "The Low Tide Meadow", "Seagrass grows between the wrecks, and where there is grass there is a cow. Nobody knows how. Nobody has dared to ask.",
+                    new[] { saltCow, drowned }, Defeat(saltCow, 330), Defeat(drowned, 260),
+                    new TowerBoss { Name = "The Sea Cow", Model = "home-cow", Scale = 3.5f, Family = EnemyFamily.Beast, Edge = 0.7, PowerScale = 0.8, Element = Element.Lightning, ElementShare = 0.6, SpitEvery = 4, Line = "Moo. Blub. Moo." },
+                    Find("teaspoons", "Silver Teaspoon", "Silver Teaspoons", 4, "bess", "Bess Barnacle's good teaspoons went down with the ship, and then so did the sea. Four of them are lying out there in the seagrass, probably being licked.")),
+                Part(77, "The Bubbling Deep", "The deepest hollow in the kelp still has air bubbles coming up through the sand. Something underneath is holding its breath.",
+                    new[] { jelly, seaBunny }, Defeat(jelly, 315), Defeat(seaBunny, 260),
+                    new TowerBoss { Name = "Bubbles, the Bunny Who Held His Breath", Model = "home-bunny", Scale = 4.9f, Family = EnemyFamily.Beast, Edge = 0.8, SlamEvery = 4, Line = "Mmmf. MMMF. Mmmmf mmf MMMF!" },
+                    Gather("catch", "fish for Old Haddock", 700, "haddock", "Old Haddock's stall has been empty since the tide went out. Put some fish on it, any fish, before he starts painting rocks again.", "Fishing")),
+                Part(78, "The Smugglers' Vault", "The back of the cave, where they kept the good loot. The statues from the bows of the ships have moved in, and they are tired of being pointed at things.",
+                    new[] { siren, barnacleBrute }, Defeat(siren, 285), Defeat(barnacleBrute, 230),
+                    new TowerBoss { Name = "The Figurehead, Who Got Tired of Pointing", Model = "sea-figurehead", Scale = 2.5f, Family = EnemyFamily.Construct, Edge = 0.8, AttackInterval = 2.5, SlamEvery = 4, Line = "Forty years. Forty years I pointed the way, in the rain, and nobody once asked where I wanted to go." },
+                    Find("charts", "Water-stained Chart", "Water-stained Charts", 5, "maren", "The smugglers knew every way through the maelstrom, and they drew them all down. Keeper Maren wants the five charts they hid, before somebody uses them to wrap fish. If there were any fish.")),
+                Part(79, "The Drowned Fort", "The fort at the top of the port fired on everything that came near for thirty years. It has run out of ships. It has not run out of cannonballs.",
+                    new[] { barnacleBrute, snapclaw }, Defeat(barnacleBrute, 310), Defeat(snapclaw, 245),
+                    new TowerBoss { Name = "Commodore Eelbeard", Model = "sea-commodore", Scale = 2.4f, Family = EnemyFamily.Humanoid, Edge = 0.75, AttackInterval = 2.4, SlamEvery = 4, Line = "Do not touch the beard. It is not a beard. It is several eels, and we have an understanding." },
+                    Gather("iron", "iron ore", 700, "maren", "The lighthouse stair has rusted through on every step but one. Keeper Maren jumps. She is a hundred and four, and she would like the other steps back.", "Mining")),
+                Part(80, "The Maelstrom", "The last whirlpool stopped in the middle of its turn when the sea let go. Its eye is as quiet as a church, and the captain who sailed into it is still there.",
+                    new[] { drowned, siren }, Defeat(drowned, 370), Defeat(siren, 300),
+                    new TowerBoss { Name = "Captain Fathom, Who Never Came Up", Group = FloorBossGroup, Model = "sea-captain", Scale = 2.8f, Family = EnemyFamily.Undead, Edge = 0.7, HealthPool = 1.25, PowerScale = 0.75, AttackInterval = 3, Element = Element.Lightning, ElementShare = 0.7, SlamEvery = 5, SpitEvery = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 4, EnrageSeconds = 420, Line = "A captain goes down with his ship. Then the sea left, and nobody has told me what a captain does after that." }),
+            });
             AddGateItems(list);
             return list;
         }
@@ -1131,6 +1213,18 @@ namespace RavenNest.Combat
         public const string Observatory = "Tower_Observatory";
         public const string StarThrone = "Tower_StarThrone";
 
+        /// <summary>
+        ///     The eighth band's layouts (the Sunken Fleet): the ship graveyard, the kelp forest and the drowned port's
+        ///     street up to its fort are open places, the smugglers' cave and the flagship's decks are places of rooms, and
+        ///     the eye of the maelstrom is the floor boss's.
+        /// </summary>
+        public const string ShipGraveyard = "Tower_ShipGraveyard";
+        public const string KelpForest = "Tower_KelpForest";
+        public const string SmugglersCave = "Tower_SmugglersCave";
+        public const string SunkenPort = "Tower_SunkenPort";
+        public const string Flagship = "Tower_Flagship";
+        public const string Maelstrom = "Tower_Maelstrom";
+
         // ---- A floor's areas: the places round its town (docs/tower-worlds-proposal.md section 13) ------------------
         // A floor is a town with areas around it. An area is one layout (the courtyard, the marsh, the crypt) and the
         // parts fought there; the floor map in the game and on the website is drawn from this. Any number of layouts
@@ -1172,6 +1266,12 @@ namespace RavenNest.Combat
                 case BoughBridges: return "The Bough Bridges";
                 case Observatory: return "The Observatory";
                 case StarThrone: return "The Starfall Throne";
+                case ShipGraveyard: return "The Ship Graveyard";
+                case KelpForest: return "The Kelp Forest";
+                case SmugglersCave: return "The Skull Cave";
+                case SunkenPort: return "The Sunken Port";
+                case Flagship: return "The Flagship";
+                case Maelstrom: return "The Maelstrom";
             }
             if (string.IsNullOrEmpty(layout)) return "";
             return layout.StartsWith("Tower_") ? layout.Substring(6) : layout;
@@ -1254,6 +1354,12 @@ namespace RavenNest.Combat
                 case 64: case 69: return BoughBridges;
                 case 65: return Observatory;
                 case 70: return StarThrone;
+                case 71: case 76: return ShipGraveyard;
+                case 72: case 77: return KelpForest;
+                case 73: case 78: return SmugglersCave;
+                case 74: case 79: return SunkenPort;
+                case 75: return Flagship;
+                case 80: return Maelstrom;
                 default: return Overgrown;
             }
         }

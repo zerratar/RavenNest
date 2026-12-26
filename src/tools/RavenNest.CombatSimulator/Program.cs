@@ -109,6 +109,8 @@ namespace RavenNest.CombatSimulator
                         if (parts[0].Length > 0) TowerScenarios.TrySeconds = double.Parse(parts[0], inv);
                         if (parts.Length > 1 && parts[1].Length > 0) TowerScenarios.TryHealth = double.Parse(parts[1], inv);
                     }
+                    var onlyFloor = args.FirstOrDefault(x => x.StartsWith("FLOOR="));
+                    if (onlyFloor != null) TowerScenarios.OnlyFloor = int.Parse(onlyFloor.Substring(6));
                     // "tower why 23,25 300": what makes a part's guardian hard; "tower tune 300": each mini boss's own edge
                     if (args.Length > 1 && args[1] == "why")
                     {

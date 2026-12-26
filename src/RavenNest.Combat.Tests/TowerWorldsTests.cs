@@ -317,6 +317,9 @@ namespace RavenNest.Combat.Tests
             // floor 7: ten a part, eight at its end
             Assert.InRange(Tower.Level(61), 780, 790);
             Assert.InRange(Tower.Level(70), 855, 870);
+            // floor 8: seven a part
+            Assert.InRange(Tower.Level(71), 865, 875);
+            Assert.InRange(Tower.Level(80), 925, 935);
             Assert.InRange(Tower.Level(91), 975, 990);
             Assert.Equal(999, Tower.Level(100));
             Assert.Equal(999, Tower.Level(250));
@@ -331,7 +334,7 @@ namespace RavenNest.Combat.Tests
             // every floor's parts are in its band
             foreach (var part in Tower.Floors)
             {
-                var (lo, hi) = part.Floor == 1 ? (1, 100) : part.Floor == 2 ? (100, 250) : part.Floor == 3 ? (250, 400) : part.Floor == 4 ? (400, 550) : part.Floor == 5 ? (550, 675) : part.Floor == 6 ? (675, 785) : (780, 870);
+                var (lo, hi) = part.Floor == 1 ? (1, 100) : part.Floor == 2 ? (100, 250) : part.Floor == 3 ? (250, 400) : part.Floor == 4 ? (400, 550) : part.Floor == 5 ? (550, 675) : part.Floor == 6 ? (675, 785) : part.Floor == 7 ? (780, 870) : (865, 935);
                 Assert.InRange(part.Level, lo, hi);
             }
         }
@@ -874,6 +877,55 @@ namespace RavenNest.Combat.Tests
             }
         }
 
+        /// <summary>
+        ///     Floor 8, the Sunken Fleet (2026-12-26): the floor of a sea that hangs overhead. Six layouts for its ten parts,
+        ///     two of them rooms, none on two parts in a row; lightning again, and weak to poison, so floor 6's gear pays
+        ///     again.
+        /// </summary>
+        [Fact]
+        public void FloorEightIsTheSunkenFleet()
+        {
+            Assert.True(Tower.FloorCount >= 8);
+            var band = Tower.FloorInfo(8);
+            Assert.Equal("The Sunken Fleet", band.Name);
+            Assert.Equal(71, band.FirstFloor);
+            Assert.Equal(80, band.LastFloor);
+            Assert.Equal(Element.Lightning, band.Element);
+            Assert.Equal(Element.Poison, band.WeakTo);
+            Assert.Equal("Tide Sigil", band.Sigil);
+
+            var town = Tower.TownFor(71);
+            Assert.Equal("saltlantern", town.Key);
+            Assert.Equal("Tower_Saltlantern", town.Layout);
+            Assert.Equal(new[] { "maren", "haddock", "pearl", "bess" }, town.People.Select(p => p.Key));
+            Assert.Equal(3, town.People.Count(p => p.Chain != null));
+            Assert.Contains(town.People, p => p.Key == band.SigilAsker);
+            Assert.Equal("glimmerroot", Tower.TownFor(70).Key);
+
+            var areas = Tower.AreasOf(8);
+            Assert.Equal(new[] { Tower.ShipGraveyard, Tower.KelpForest, Tower.SmugglersCave, Tower.SunkenPort, Tower.Flagship, Tower.Maelstrom }, areas.Select(a => a.Layout));
+            Assert.All(areas, a => Assert.InRange(a.Steps.Length, 1, 2));
+            for (var step = 72; step <= 80; ++step) Assert.NotEqual(Tower.Get(step - 1).Layout, Tower.Get(step).Layout);
+            Assert.Equal(new[] { 80 }, Tower.AreaOf(80).Steps);
+            Assert.Equal("The Maelstrom", Tower.AreaOf(80).Name);
+            Assert.True(Gates.HasRooms(Tower.SmugglersCave) && Gates.HasRooms(Tower.Flagship));
+            Assert.False(Gates.HasRooms(Tower.ShipGraveyard) || Gates.HasRooms(Tower.KelpForest) || Gates.HasRooms(Tower.SunkenPort) || Gates.HasRooms(Tower.Maelstrom));
+
+            AssertOwnKinds(8, 865, 935);
+            Assert.True(Tower.Get(80).IsFloorBoss);
+            Assert.Equal(Tower.FloorBossGroup, Tower.BossGroup(Tower.Get(80)));
+            // the captain's helpers are his crew
+            Assert.Equal("drowned-sailor", Tower.Get(80).Enemies[0].Id);
+
+            for (var seed = 0; seed < 40; ++seed)
+            {
+                var gate = Gates.Open(76, 920, new Random(seed), null, false);
+                Assert.Equal(8, gate.Floor);
+                Assert.DoesNotContain(gate.Layout, new[] { Tower.Maelstrom });
+                Assert.False(Tower.IsFloorBoss(gate.BossStep));
+            }
+        }
+
         // a floor's monsters are its own kinds (a kill of one never counts for a floor below), every kind an objective
         // names is one of the part's, every guardian has its line, and every model has a name
         private static void AssertOwnKinds(int floor, int lowest, int highest)
@@ -1202,6 +1254,7 @@ namespace RavenNest.Combat.Tests
         [InlineData(5, Element.Fire, Element.Ice)]
         [InlineData(6, Element.Poison, Element.Fire)]
         [InlineData(7, Element.Ice, Element.Lightning)]
+        [InlineData(8, Element.Lightning, Element.Poison)]
         public void AFloorSaysWhatItDealsAndWhatItIsWeakTo(int floor, Element deals, Element weakTo)
         {
             var band = Tower.BandOf((floor - 1) * 10 + 1);

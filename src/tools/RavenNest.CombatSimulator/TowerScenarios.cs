@@ -178,6 +178,9 @@ namespace RavenNest.CombatSimulator
             }
         }
 
+        /// <summary>Only this floor ("FLOOR=8" on the command line), 0 for all: tuning a new floor in seconds.</summary>
+        public static int OnlyFloor;
+
         /// <summary>
         ///     "tower tune 300": for every mini boss, the edge (TowerBoss.Edge) that brings five fresh players to its
         ///     part's aim (<see cref="Target"/>), found by halving, and what five and two fresh players win with it.
@@ -185,7 +188,7 @@ namespace RavenNest.CombatSimulator
         public static void Tune(GearPicker gear, int fights)
         {
             Console.WriteLine($"{"Part",-6} {"Guardian",-30} {"aim",4} {"edge now",8} {"five now",8} {"edge",5} {"five",5} {"two",5}");
-            foreach (var floor in Tower.Floors)
+            foreach (var floor in Tower.Floors.Where(f => OnlyFloor == 0 || f.Floor == OnlyFloor))
             {
                 if (floor.IsFloorBoss) continue;
                 var b = floor.Boss;
@@ -259,7 +262,7 @@ namespace RavenNest.CombatSimulator
                     Array.Clear(sums, 0, sums.Length);
                     Array.Clear(raws, 0, raws.Length);
                 }
-                foreach (var floor in Tower.Floors)
+                foreach (var floor in Tower.Floors.Where(f => OnlyFloor == 0 || f.Floor == OnlyFloor))
                 {
                     if (floor.Floor != floorOf) Totals();
                     floorOf = floor.Floor;
@@ -348,7 +351,7 @@ namespace RavenNest.CombatSimulator
                 Console.WriteLine($"{"Floor",5} {"Lvl",5} {"Boss HP",9} | " + string.Join(" | ", Groups.Select(g => $"{g + " players",13}")));
                 Console.WriteLine(new string('-', 24 + Groups.Length * 16));
                 var random = new SeededCombatRandom(7);
-                foreach (var floor in Tower.Floors)
+                foreach (var floor in Tower.Floors.Where(f => OnlyFloor == 0 || f.Floor == OnlyFloor))
                 {
                     var boss = Tower.Boss(floor);
                     var sheet = boss.Sheet();
