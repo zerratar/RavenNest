@@ -476,6 +476,9 @@ namespace RavenNest.BusinessLogic.Game
                 expMultiplierLimit = 50000000;
             }
 
+            var birthday = gameData.GetUserProperty(user.Id, UserProperties.BirthdayCakeDay);
+            var hasBirthday = BirthdayCalendar.TryDay(birthday, out _, out _);
+
             var data = new SessionSettings
             {
                 IsAdministrator = user.IsAdmin ?? false,
@@ -495,6 +498,10 @@ namespace RavenNest.BusinessLogic.Game
                 XP_EasyLevelIncrementDivider = GameMath.Exp.EasyLevelIncrementDivider,
                 XP_GlobalMultiplierFactor = GameMath.Exp.GlobalMultiplierFactor,
                 XP_IncrementMins = GameMath.Exp.IncrementMins,
+
+                BirthdayCakeDay = hasBirthday ? birthday : null,
+                BirthdayCakeFirstYear = hasBirthday ? BirthdayCalendar.FirstYear(birthday, user.Created) : 0,
+                BirthdayCakeName = hasBirthday ? (string.IsNullOrEmpty(user.DisplayName) ? user.UserName : user.DisplayName) : null,
             };
             return data;
         }

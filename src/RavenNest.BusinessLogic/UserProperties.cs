@@ -9,6 +9,9 @@
         public const string ChatMessageTransformation = "ChatMessageTransformation";
         public const string ChatBotLanguage = "ChatBotLanguage";
 
+        /// <summary>A streamer's birthday, "MM-dd" (TownService.SetBirthday). Personal: only for their own game and their own page.</summary>
+        public const string BirthdayCakeDay = "BirthdayCake_Day";
+
         public const string RavenfallTvShowName = "RavenfallTv_ShowName";
         public const string RavenfallTvShowDescription = "RavenfallTv_ShowDescription";
         public const string RavenfallTvShowLanguage = "RavenfallTv_ShowLanguage";

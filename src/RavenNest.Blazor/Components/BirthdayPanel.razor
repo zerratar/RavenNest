@@ -1,0 +1,81 @@
+@using System.Globalization
+@inject RavenNest.Blazor.Services.TownService TownService
+
+@*
+    The streamer's own birthday, a day and a month, for something that turns up in their game that day (the game's
+    docs/easter-eggs.md: it is a surprise, so nothing here says what). Personal: it is shown on this page only.
+*@
+<div class="rf-panel">
+    <h2 class="rf-panel__title">Your birthday</h2>
+    <p>
+        On that day something turns up in your game. Everyone who watches your stream can see it, so leave this empty
+        if you would rather keep the day to yourself.
+    </p>
+    <div class="rf-toolbar">
+        <select name="birthday-month" class="rf-input" style="width:auto" aria-label="Month" value="@month" @onchange="MonthChanged">
+            <option value="0">Month</option>
+            @for (var m = 1; m <= 12; ++m)
+            {
+                <option value="@m">@CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(m)</option>
+            }
+        </select>
+        <select name="birthday-day" class="rf-input" style="width:auto" aria-label="Day" value="@day" @onchange="DayChanged">
+            <option value="0">Day</option>
+            @for (var d = 1; d <= (month == 0 ? 31 : DateTime.DaysInMonth(2024, month)); ++d)
+            {
+                <option value="@d">@d</option>
+            }
+        </select>
+        <button type="button" class="rf-btn rf-btn--primary" disabled="@(month == 0 || day == 0 || month == saved.Month && day == saved.Day)" @onclick="Save">Save</button>
+        @if (saved.Month != 0)
+        {
+            <button type="button" class="rf-btn" @onclick="Remove">Remove</button>
+        }
+        @if (message != null)
+        {
+            <span class="@(failed ? "rf-form__error" : "rf-form__ok")">@message</span>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid UserId { get; set; }
+
+    private (int Month, int Day) saved;
+    private int month, day;
+    private string message;
+    private bool failed;
+
+    protected override void OnInitialized()
+    {
+        saved = TownService.GetBirthday(UserId);
+        (month, day) = saved;
+    }
+
+    private void MonthChanged(ChangeEventArgs e)
+    {
+        int.TryParse(e.Value?.ToString(), out month);
+        if (month != 0) day = Math.Min(day, DateTime.DaysInMonth(2024, month));
+        message = null;
+    }
+
+    private void DayChanged(ChangeEventArgs e)
+    {
+        int.TryParse(e.Value?.ToString(), out day);
+        message = null;
+    }
+
+    private void Save()
+    {
+        failed = !TownService.SetBirthday(UserId, month, day);
+        message = failed ? "That day could not be saved." : "Saved.";
+        if (!failed) saved = (month, day);
+    }
+
+    private void Remove()
+    {
+        failed = !TownService.SetBirthday(UserId, 0, 0);
+        message = failed ? "That day could not be removed." : "Removed.";
+        if (!failed) saved = (month, day) = (0, 0);
+    }
+}

@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RavenNest.Combat\RavenNest.Combat.csproj" />
+    <ProjectReference Include="..\RavenNest.Models\RavenNest.Models.csproj" />
   </ItemGroup>
 
 </Project>

@@ -13,6 +13,7 @@ namespace RavenNest.Blazor.Services
         private readonly GameData gameData;
         private readonly RavenNest.BusinessLogic.Game.VillageManager villageManager;
         private readonly RavenNest.BusinessLogic.Game.VillageDecorManager decorManager;
+        private readonly RavenNest.BusinessLogic.Game.SessionManager sessionManager;
         private const float MaxExpBonusPerSlot = 200f;
 
         /// <summary>
@@ -22,11 +23,33 @@ namespace RavenNest.Blazor.Services
         /// </summary>
         private const int VillageProcessorPlayerCount = 750;
 
-        public TownService(GameData gameData, RavenNest.BusinessLogic.Game.VillageManager villageManager, RavenNest.BusinessLogic.Game.VillageDecorManager decorManager)
+        public TownService(GameData gameData, RavenNest.BusinessLogic.Game.VillageManager villageManager, RavenNest.BusinessLogic.Game.VillageDecorManager decorManager, RavenNest.BusinessLogic.Game.SessionManager sessionManager)
         {
             this.gameData = gameData;
             this.villageManager = villageManager;
             this.decorManager = decorManager;
+            this.sessionManager = sessionManager;
+        }
+
+        /// <summary>The streamer's own birthday, or 0 and 0 when they have not set one. Only for their own page.</summary>
+        public (int Month, int Day) GetBirthday(Guid userId)
+            => RavenNest.Models.BirthdayCalendar.TryDay(gameData.GetUserProperty(userId, UserProperties.BirthdayCakeDay), out var month, out var day) ? (month, day) : (0, 0);
+
+        /// <summary>
+        /// Keeps the streamer's birthday (a day and a month, never a year), or forgets it with 0 and 0, and tells their
+        /// running game. False when there is no such day.
+        /// </summary>
+        public bool SetBirthday(Guid userId, int month, int day)
+        {
+            var user = gameData.GetUser(userId);
+            if (user == null) return false;
+            var text = month == 0 && day == 0 ? "" : month.ToString("00") + "-" + day.ToString("00");
+            if (text.Length > 0 && !RavenNest.Models.BirthdayCalendar.TryDay(text, out _, out _)) return false;
+            if (text == (gameData.GetUserProperty(userId, UserProperties.BirthdayCakeDay) ?? "")) return true;
+            gameData.SetUserProperty(userId, UserProperties.BirthdayCakeDay, text);
+            var session = gameData.GetSessionByUserId(userId, updateSession: false);
+            if (session != null) sessionManager.SendSessionSettings(session, user);
+            return true;
         }
 
         /// <summary>
