@@ -1,4 +1,5 @@
 using System.Linq;
+using RavenNest.BusinessLogic.Data;
 using Skill = RavenNest.Models.Skill;
 
 namespace RavenNest.BusinessLogic.Game
@@ -865,6 +866,11 @@ namespace RavenNest.BusinessLogic.Game
                 },
             },
         };
+
+        /// <summary>Whether a chain gives this item: those are given soulbound, one per character that finished it.</summary>
+        public static bool IsReward(string itemName) =>
+            !string.IsNullOrEmpty(itemName) && All.Any(c => GameData.IsItemName(c.RewardItem ?? "", itemName)
+                || (c.RewardItems != null && c.RewardItems.Any(r => GameData.IsItemName(r, itemName))));
 
         public static Chain Get(string key) => All.FirstOrDefault(c => c.Key == key);
 

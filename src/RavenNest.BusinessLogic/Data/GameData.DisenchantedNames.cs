@@ -56,5 +56,42 @@ namespace RavenNest.BusinessLogic.Data
                 logger.LogError("Putting disenchanted items' names back failed: " + exc);
             }
         }
+
+        /// <summary>
+        ///     Items disenchanted from 0.9.7 to 0.9.8 stayed soulbound, which only enchanting had made them (XTERMY on
+        ///     Discord, 2026-12-27). Freed here: gear with nothing enchanted on it that is neither soulbound by itself nor
+        ///     a quest chain's reward (EnchantmentManager.StaysSoulbound). Does nothing once done.
+        /// </summary>
+        private void EnsureDisenchantedFreed()
+        {
+            bool Freed(Guid itemId, string enchantment)
+            {
+                var item = GetItem(itemId);
+                if (item == null || !EnchantmentManager.CanBeEnchanted(item) || EnchantmentManager.StaysSoulbound(item)) return false;
+                return string.IsNullOrEmpty(RavenNest.Combat.Substitution.WithoutAttribute(enchantment, out _));
+            }
+
+            try
+            {
+                var freed = 0;
+                foreach (var i in inventoryItems.Entities)
+                {
+                    if (!i.Soulbound || !Freed(i.ItemId, i.Enchantment)) continue;
+                    i.Soulbound = false;
+                    ++freed;
+                }
+                foreach (var i in userBankItems.Entities)
+                {
+                    if (!i.Soulbound || !Freed(i.ItemId, i.Enchantment)) continue;
+                    i.Soulbound = false;
+                    ++freed;
+                }
+                if (freed > 0) logger.LogWarning("Disenchanted items freed: " + freed + " stack(s) were still soulbound from their enchantment.");
+            }
+            catch (Exception exc)
+            {
+                logger.LogError("Freeing disenchanted items failed: " + exc);
+            }
+        }
     }
 }

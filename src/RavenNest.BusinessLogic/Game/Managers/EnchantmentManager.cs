@@ -60,7 +60,7 @@ namespace RavenNest.BusinessLogic.Game
                     // enchanted name ("Rune Platebody of Power +12") goes with it (0.9.7 kept it, so a disenchanted item
                     // still looked enchanted, Discord 2026-11-30)
                     var name = NameAfterDisenchant(gameData.GetItem(item.ItemId)?.Name, invItem.Name, substitution);
-                    var disenchantedItem = inventory.AddItem(item.ItemId, amount: 1, equipped: item.Equipped, tag: invItem.Tag, soulbound: invItem.Soulbound,
+                    var disenchantedItem = inventory.AddItem(item.ItemId, amount: 1, equipped: item.Equipped, tag: invItem.Tag, soulbound: StaysSoulbound(gameData.GetItem(item.ItemId)),
                         enchantment: substitution, name: name, transmogrificationId: invItem.TransmogrificationId, flags: invItem.Flags, sockets: invItem.Sockets).FirstOrDefault();
                     return new ItemEnchantmentResult
                     {
@@ -77,6 +77,13 @@ namespace RavenNest.BusinessLogic.Game
                 inventory.Unlock(item.Id);
             }
         }
+
+        /// <summary>
+        ///     Whether an item is still soulbound once its enchantment is off. Enchanting is what bound most of them, so
+        ///     they are free again (0.9.7 kept them bound, XTERMY on Discord, 2026-12-27); what is soulbound by itself
+        ///     stays it: Legendaries and the like, and what a quest chain gave.
+        /// </summary>
+        public static bool StaysSoulbound(DataModels.Item item) => item == null || item.Soulbound || QuestChains.IsReward(item.Name);
 
         /// <summary>
         ///     An item's name once its enchantment is off: an enchanted name ("Rune Platebody of Power +12", made by
