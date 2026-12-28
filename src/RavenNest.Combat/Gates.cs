@@ -131,7 +131,7 @@ namespace RavenNest.Combat
         public const double VaultGuardian = 0.6;
 
         /// <summary>The layouts that have rooms (a <c>TowerRoute</c> in the game): a gate walks them.</summary>
-        public static readonly string[] RoomLayouts = { Tower.Crypt, Tower.FrostVault, Tower.GreatHall, Tower.Dungeons, Tower.Ossuary, Tower.Ramparts, Tower.Bailey, Tower.Mines, Tower.Foundry, Tower.RuneVault, Tower.Dojo, Tower.Pagoda, Tower.StarLibrary, Tower.Observatory, Tower.SmugglersCave, Tower.Flagship };
+        public static readonly string[] RoomLayouts = { Tower.Crypt, Tower.FrostVault, Tower.GreatHall, Tower.Dungeons, Tower.Ossuary, Tower.Ramparts, Tower.Bailey, Tower.Mines, Tower.Foundry, Tower.RuneVault, Tower.Dojo, Tower.Pagoda, Tower.StarLibrary, Tower.Observatory, Tower.SmugglersCave, Tower.Flagship, Tower.Baths, Tower.Senate };
 
         public static bool HasRooms(string layout) => Array.IndexOf(RoomLayouts, layout) >= 0;
 

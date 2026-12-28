@@ -320,6 +320,9 @@ namespace RavenNest.Combat.Tests
             // floor 8: seven a part
             Assert.InRange(Tower.Level(71), 865, 875);
             Assert.InRange(Tower.Level(80), 925, 935);
+            // floor 9: five a part
+            Assert.InRange(Tower.Level(81), 932, 942);
+            Assert.InRange(Tower.Level(90), 972, 985);
             Assert.InRange(Tower.Level(91), 975, 990);
             Assert.Equal(999, Tower.Level(100));
             Assert.Equal(999, Tower.Level(250));
@@ -334,7 +337,7 @@ namespace RavenNest.Combat.Tests
             // every floor's parts are in its band
             foreach (var part in Tower.Floors)
             {
-                var (lo, hi) = part.Floor == 1 ? (1, 100) : part.Floor == 2 ? (100, 250) : part.Floor == 3 ? (250, 400) : part.Floor == 4 ? (400, 550) : part.Floor == 5 ? (550, 675) : part.Floor == 6 ? (675, 785) : part.Floor == 7 ? (780, 870) : (865, 935);
+                var (lo, hi) = part.Floor == 1 ? (1, 100) : part.Floor == 2 ? (100, 250) : part.Floor == 3 ? (250, 400) : part.Floor == 4 ? (400, 550) : part.Floor == 5 ? (550, 675) : part.Floor == 6 ? (675, 785) : part.Floor == 7 ? (780, 870) : part.Floor == 8 ? (865, 935) : (930, 985);
                 Assert.InRange(part.Level, lo, hi);
             }
         }
@@ -926,6 +929,56 @@ namespace RavenNest.Combat.Tests
             }
         }
 
+        /// <summary>
+        ///     Floor 9, the Everlasting Noon (2026-12-28): an empire on the clouds whose emperor stopped the sun. Six layouts
+        ///     for its ten parts, two of them rooms, none on two parts in a row; fire again, and weak to ice, so floor 7's
+        ///     gear pays again.
+        /// </summary>
+        [Fact]
+        public void FloorNineIsTheEverlastingNoon()
+        {
+            Assert.True(Tower.FloorCount >= 9);
+            var band = Tower.FloorInfo(9);
+            Assert.Equal("The Everlasting Noon", band.Name);
+            Assert.Equal(81, band.FirstFloor);
+            Assert.Equal(90, band.LastFloor);
+            Assert.Equal(Element.Fire, band.Element);
+            Assert.Equal(Element.Ice, band.WeakTo);
+            Assert.Equal("Sun Sigil", band.Sigil);
+
+            var town = Tower.TownFor(81);
+            Assert.Equal("longnoon", town.Key);
+            Assert.Equal("Tower_Longnoon", town.Layout);
+            Assert.Equal(new[] { "titus", "nona", "lucilla", "vesper" }, town.People.Select(p => p.Key));
+            Assert.Equal(3, town.People.Count(p => p.Chain != null));
+            Assert.Contains(town.People, p => p.Key == band.SigilAsker);
+            Assert.Equal("saltlantern", Tower.TownFor(80).Key);
+
+            var areas = Tower.AreasOf(9);
+            Assert.Equal(new[] { Tower.SunSteps, Tower.Vineyards, Tower.Baths, Tower.Forum, Tower.Senate, Tower.Colosseum }, areas.Select(a => a.Layout));
+            Assert.All(areas, a => Assert.InRange(a.Steps.Length, 1, 2));
+            for (var step = 82; step <= 90; ++step) Assert.NotEqual(Tower.Get(step - 1).Layout, Tower.Get(step).Layout);
+            Assert.Equal(new[] { 90 }, Tower.AreaOf(90).Steps);
+            Assert.Equal("The Colosseum", Tower.AreaOf(90).Name);
+            Assert.True(Gates.HasRooms(Tower.Baths) && Gates.HasRooms(Tower.Senate));
+            Assert.False(Gates.HasRooms(Tower.SunSteps) || Gates.HasRooms(Tower.Vineyards) || Gates.HasRooms(Tower.Forum) || Gates.HasRooms(Tower.Colosseum));
+
+            AssertOwnKinds(9, 930, 985);
+            Assert.True(Tower.Get(90).IsFloorBoss);
+            Assert.Equal(Tower.FloorBossGroup, Tower.BossGroup(Tower.Get(90)));
+            // the emperor's helpers are his guard, and he is the only one who can pull the sun
+            Assert.Equal("sun-legionary", Tower.Get(90).Enemies[0].Id);
+            Assert.Equal(new[] { 90 }, Tower.Floors.Where(p => p.Boss.Shades > 0).Select(p => p.Number));
+
+            for (var seed = 0; seed < 40; ++seed)
+            {
+                var gate = Gates.Open(86, 965, new Random(seed), null, false);
+                Assert.Equal(9, gate.Floor);
+                Assert.DoesNotContain(gate.Layout, new[] { Tower.Colosseum });
+                Assert.False(Tower.IsFloorBoss(gate.BossStep));
+            }
+        }
+
         // a floor's monsters are its own kinds (a kill of one never counts for a floor below), every kind an objective
         // names is one of the part's, every guardian has its line, and every model has a name
         private static void AssertOwnKinds(int floor, int lowest, int highest)
@@ -1255,6 +1308,7 @@ namespace RavenNest.Combat.Tests
         [InlineData(6, Element.Poison, Element.Fire)]
         [InlineData(7, Element.Ice, Element.Lightning)]
         [InlineData(8, Element.Lightning, Element.Poison)]
+        [InlineData(9, Element.Fire, Element.Ice)]
         public void AFloorSaysWhatItDealsAndWhatItIsWeakTo(int floor, Element deals, Element weakTo)
         {
             var band = Tower.BandOf((floor - 1) * 10 + 1);

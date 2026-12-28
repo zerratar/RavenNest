@@ -368,6 +368,13 @@ namespace RavenNest.BusinessLogic.Data
                         .SetStats(armor: 70, weaponAim: 104, weaponPower: 104, rangedAim: 104, rangedPower: 104, magicAim: 104, magicPower: 104).SetKeepsakeLevel(8),
                     LetterFromTheSea = GetOrCreateItem(i, "Letter from the Sea", "A damp letter in a bottle, in handwriting as long as your arm. It says your name in it. Little Pearl did not write that.", ItemCategory.QuestItem, ItemType.None),
 
+                    // Longnoon, the tower's ninth town (the Everlasting Noon): the ring and the amulet one step on (116)
+                    TitusShadowRing = GetOrCreateItem(i, "Titus Shadow Ring", "A sundial small enough to wear, by Titus Gnomon. For a thousand years it said noon, like all the others. Look closely. It has moved.", ItemCategory.Ring, ItemType.Ring)
+                        .SetStats(armor: 74, weaponAim: 116, weaponPower: 116, rangedAim: 116, rangedPower: 116, magicAim: 116, magicPower: 116).SetKeepsakeLevel(9),
+                    NonasNightLocket = GetOrCreateItem(i, "Nonas Night Locket", "A locket with a little real night in it, from the cellar of the Drawn Curtain. Nona Umbra says to open it only in an emergency, or for a nap.", ItemCategory.Amulet, ItemType.Amulet)
+                        .SetStats(armor: 78, weaponAim: 116, weaponPower: 116, rangedAim: 116, rangedPower: 116, magicAim: 116, magicPower: 116).SetKeepsakeLevel(9),
+                    TheFirstLamp = GetOrCreateItem(i, "The First Lamp", "The first lamp Lucilla ever sold. She has written SOLD on the bottom, and the date, and then the date again because she could not believe it.", ItemCategory.QuestItem, ItemType.None),
+
                     // the community's own in the tower towns (2026-12-03): one keepsake from each tribute chain
                     MadgarousLantern = GetOrCreateItem(i, "Madgarous Lantern", "A lantern from Old Madgarou's own hook. It has been lit for as long as anyone remembers, and it has never run out of oil. Nobody has ever seen him fill it.", ItemCategory.QuestItem, ItemType.None),
                     LenszelsLens = GetOrCreateItem(i, "Lenszels Lens", "A polished glass lens from Lenszel, who always notices the newcomer standing at the edge. Carry it in the tower and you notice the hidden things sooner too.", ItemCategory.QuestItem, ItemType.None),

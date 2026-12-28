@@ -170,6 +170,18 @@ namespace RavenNest.Combat
                     new TowerNpc { Key = "bess", Name = "Bess Barnacle", Role = "Keeper of the Dry Anchor inn" },
                 },
             },
+            new TowerTownDefinition
+            {
+                Key = "longnoon", Name = "Longnoon", Band = 9, Layout = "Tower_Longnoon",
+                Description = "A town of awnings and hammocks under a sun that has not moved in a thousand years. Nobody has slept since. Everybody is fine. Everybody says so, a little too quickly.",
+                People = new[]
+                {
+                    new TowerNpc { Key = "titus", Name = "Titus Gnomon", Role = "Maker of sundials, all of them correct, all of them the same", Chain = "longshadow" },
+                    new TowerNpc { Key = "nona", Name = "Nona Umbra", Role = "Keeper of the Drawn Curtain inn, which rents out darkness by the hour", Chain = "darkestroom" },
+                    new TowerNpc { Key = "lucilla", Name = "Lucilla", Role = "A lamp seller who has never had a customer", Chain = "firstlamp" },
+                    new TowerNpc { Key = "vesper", Name = "Vesper", Role = "The night watchman, off duty for a thousand years" },
+                },
+            },
         };
         public static IReadOnlyList<TowerFloorDefinition> Floors => floors;
 
@@ -664,6 +676,20 @@ namespace RavenNest.Combat
                 Sigil = "Tide Sigil", Sigils = "Tide Sigils", SigilAsker = "maren",
                 SigilStory = "Keeper Maren's charts show the way through the maelstrom, but the tide took its marks with it when it left. The gates' rifts wash them back in as tide sigils.",
             },
+            new TowerBand
+            {
+                Number = 9, FirstFloor = 81, LastFloor = 90,
+                Name = "The Everlasting Noon",
+                Biome = "noon",
+                Description = "Above the sea there are only clouds, and on the clouds stands an empire of white marble. Its emperor stopped the sun a thousand years ago so his party would never end. The wine is warm, nobody has slept since, and everyone is very polite and very close to losing it.",
+                // fire again, forty parts after floor 5's: a noon that has been burning for a thousand years. Weak to ice,
+                // so floor 7's gear pays again, and a little to poison.
+                Element = Element.Fire, ElementShare = 0.4,
+                Resistance = new ElementValues { Fire = 0.5, Ice = -0.25, Poison = -0.1 },
+                Town = "Longnoon",
+                Sigil = "Sun Sigil", Sigils = "Sun Sigils", SigilAsker = "titus",
+                SigilStory = "The emperor's gate only opens at the right hour, and there has been no hour but noon for a thousand years. Titus Gnomon can fool it with a dial of sun sigils, and the gates' rifts let them fall.",
+            },
         };
 
         private static readonly List<TowerFloorDefinition> floors = BuildFloors();
@@ -1146,6 +1172,63 @@ namespace RavenNest.Combat
                     new[] { drowned, siren }, Defeat(drowned, 370), Defeat(siren, 300),
                     new TowerBoss { Name = "Captain Fathom, Who Never Came Up", Group = FloorBossGroup, Model = "sea-captain", Scale = 2.8f, Family = EnemyFamily.Undead, Edge = 0.7, HealthPool = 1.25, PowerScale = 0.75, AttackInterval = 3, Element = Element.Lightning, ElementShare = 0.7, SlamEvery = 5, SpitEvery = 3, SpitShare = 0.65, Arms = 3, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 4, EnrageSeconds = 420, Line = "A captain goes down with his ship. Then the sea left, and nobody has told me what a captain does after that." }),
             });
+
+            // the ninth band, the Everlasting Noon (2026-12-28): an empire of marble on the clouds where the emperor stopped
+            // the sun. Fire (0.4), weak to ice. Looks of its own (noon-legionary, noon-centurion, noon-senator, noon-statue,
+            // noon-gorgon, noon-grape, noon-calf, noon-bunny, and the guardians'; the game makes their templates) and
+            // Atria's gladiators. Six layouts for ten parts, two of them rooms. Amounts and guardian edges from the
+            // simulator ("tower", "tower tune"); not measured with bots.
+            var legionary = new TowerEnemy { Id = "sun-legionary", Name = "Sun Legionary", Model = "noon-legionary", Family = EnemyFamily.Humanoid, AttackInterval = 1.1 };
+            var centurion = new TowerEnemy { Id = "overtime-centurion", Name = "Overtime Centurion", Model = "noon-centurion", Family = EnemyFamily.Humanoid, LevelOffset = 3, AttackInterval = 1.3 };
+            var senator = new TowerEnemy { Id = "sleepless-senator", Name = "Sleepless Senator", Model = "noon-senator", Family = EnemyFamily.Humanoid, Style = AttackStyle.Magic, LevelOffset = 1, AttackInterval = 1.4 };
+            var statue = new TowerEnemy { Id = "restless-statue", Name = "Restless Statue", Model = "noon-statue", Family = EnemyFamily.Construct, LevelOffset = 2, AttackInterval = 1.4 };
+            var gorgon = new TowerEnemy { Id = "bathhouse-gorgon", Name = "Bathhouse Gorgon", Model = "noon-gorgon", Family = EnemyFamily.Humanoid, Style = AttackStyle.Magic, LevelOffset = 2, AttackInterval = 1.3 };
+            var sunburnt = new TowerEnemy { Id = "sunburnt-gladiator", Name = "Sunburnt Gladiator", Model = "atria-gladiator", Family = EnemyFamily.Humanoid, LevelOffset = 1, AttackInterval = 1.1 };
+            var sourGrape = new TowerEnemy { Id = "sour-grapes", Name = "Sour Grapes", Model = "noon-grape", Family = EnemyFamily.Beast, LevelOffset = -1, AttackInterval = 1.0 };
+            var goldenCalf = new TowerEnemy { Id = "golden-calf", Name = "Golden Calf", Model = "noon-calf", Family = EnemyFamily.Beast, LevelOffset = -1, AttackInterval = 1.5 };
+            var sandalBunny = new TowerEnemy { Id = "sandaled-bunny", Name = "Sandaled Bunny", Model = "noon-bunny", Family = EnemyFamily.Beast, LevelOffset = -2, AttackInterval = 1.0 };
+
+            list.AddRange(new[]
+            {
+                Part(81, "The Sun Steps", "A thousand white steps climb out of the clouds, and there is a guard on every landing. Their shift ends at sundown.",
+                    new[] { legionary, sandalBunny }, Defeat(legionary, 310), Defeat(sandalBunny, 250),
+                    new TowerBoss { Name = "Centurion Maximus Minor", Model = "noon-centurion", Scale = 2.2f, Family = EnemyFamily.Humanoid, Edge = 0.7, PowerScale = 0.94, SlamEvery = 4, Line = "I was promised a lunch break. A thousand years ago. It has been lunchtime EVER SINCE." }),
+                Part(82, "The Golden Fields", "The wheat has been ripe for a thousand years. Nobody will cut it before evening. That is when you cut wheat.",
+                    new[] { goldenCalf, legionary }, Defeat(goldenCalf, 315), Defeat(legionary, 250),
+                    new TowerBoss { Name = "The Golden Calf, All Grown Up", Model = "noon-calf", Scale = 3.5f, Family = EnemyFamily.Beast, Edge = 0.7, PowerScale = 0.97, SlamEvery = 4, Line = "Moo. You may kneel. Moo." },
+                    Find("sickles", "Rusty Sickle", "Rusty Sickles", 4, "vesper", "The reapers put their sickles down at noon to wait for the cool of the evening. Vesper would like four of them picked up before somebody sits on one.")),
+                Part(83, "The Baths", "Hot rooms, hotter rooms, and one cold pool that everybody is fighting over. The ladies with the snakes got there first.",
+                    new[] { gorgon, sunburnt }, Defeat(gorgon, 275), Defeat(sunburnt, 245),
+                    new TowerBoss { Name = "Stheno, Who Just Wants a Quiet Bath", Model = "noon-gorgon", Scale = 2.3f, Family = EnemyFamily.Humanoid, Edge = 0.7, HealthPool = 0.95, PowerScale = 0.81, Style = AttackStyle.Magic, SpitEvery = 4, AddsAt = new[] { 0.66, 0.33 }, Line = "One hour. One. Without anybody running in, screaming, and turning to stone." },
+                    Gather("herbs", "sleeping herbs", 640, "nona", "Nona Umbra stuffs her pillows with herbs that are supposed to make you drowsy. After a thousand years it takes a very large pillow.", "Gathering", "Farming")),
+                Part(84, "The Forum", "Everything is for sale, everything is taxed, and the tax is due at the end of the day. The interest is remarkable.",
+                    new[] { centurion, senator }, Defeat(centurion, 300), Defeat(senator, 245),
+                    new TowerBoss { Name = "Avaritius, Collector of Taxes", Model = "noon-taxman", Scale = 2.2f, Family = EnemyFamily.Humanoid, Edge = 0.7, PowerScale = 0.89, AttackInterval = 2.5, AddsAt = new[] { 0.66, 0.33 }, Line = "Entry tax. Standing tax. Looking at me tax. And a thousand years of sunlight, per window." },
+                    Find("dials", "Honest Sundial", "Honest Sundials", 4, "titus", "Titus Gnomon sold four sundials to the forum, and the collector took every one as tax. They all say noon. Titus wants them back anyway. He is attached to them.")),
+                Part(85, "The Senate", "The session was to end at sundown. It is still in session. There are eleven speakers left on the list, and the first one is not done.",
+                    new[] { senator, centurion }, Defeat(senator, 285), Defeat(centurion, 250),
+                    new TowerBoss { Name = "Senator Verbosus, Still Speaking", Model = "noon-senator", Scale = 2.4f, Family = EnemyFamily.Humanoid, Edge = 0.72, PowerScale = 0.85, Style = AttackStyle.Magic, SpitEvery = 4, Line = "...and furthermore, to come to my FIRST point, which I shall divide into forty parts..." },
+                    Gather("benches", "wood for benches", 640, "vesper", "Half the senate has stood up for a thousand years because the benches gave out. Vesper thinks they would stop shouting if they could sit down.", "Woodcutting")),
+                Part(86, "The Aqueduct", "The water runs along the top of the arches, and so does the emperor's post. The post is faster.",
+                    new[] { sandalBunny, legionary }, Defeat(sandalBunny, 330), Defeat(legionary, 260),
+                    new TowerBoss { Name = "Hopulus the Swift", Model = "noon-bunny", Scale = 4.6f, Family = EnemyFamily.Beast, Edge = 0.7, PowerScale = 0.86, AttackInterval = 2.2, SlamEvery = 5, Line = "Message for you! It says OW." },
+                    Find("letters", "Undelivered Letter", "Undelivered Letters", 4, "lucilla", "Lucilla posted four letters to the emperor asking when it might get dark. Hopulus delivers everything within the day. There is only the one day, so he is in no hurry.")),
+                Part(87, "The Vineyards", "Grapes that hang in the sun for a thousand years get strong. Then they get opinions.",
+                    new[] { sourGrape, goldenCalf }, Defeat(sourGrape, 330), Defeat(goldenCalf, 260),
+                    new TowerBoss { Name = "The Vintner, Nine Cups In", Model = "noon-vintner", Scale = 2.4f, Family = EnemyFamily.Humanoid, Edge = 0.7, PowerScale = 0.93, SlamEvery = 4, Line = "Happy hour! It is ALWAYS happy hour. Help. Please. Cheers!" },
+                    Gather("supper", "food for a supper", 700, "nona", "Nobody in Longnoon has had supper since the sun stopped. Lunch, yes. Nona Umbra means to cook one real supper, for everybody, and to call it that.", "Farming", "Fishing")),
+                Part(88, "The Sculpture Hall", "Every statue in the hall was made from life. Some of them were made rather quickly, by a lady with snakes. They would like a word.",
+                    new[] { statue, gorgon }, Defeat(statue, 285), Defeat(gorgon, 230),
+                    new TowerBoss { Name = "The Statue That Moved", Model = "noon-statue", Scale = 2.5f, Family = EnemyFamily.Construct, Edge = 0.7, PowerScale = 0.91, AttackInterval = 2.6, SlamEvery = 3, Line = "You blinked." },
+                    Find("noses", "Marble Nose", "Marble Noses", 5, "lucilla", "The statues have lost their noses, as statues do. Lucilla has promised to glue five of them back on if they stop standing outside her window.")),
+                Part(89, "The Triumphal Way", "Every hero of the empire gets one walk down this road, with flowers. The champion has been walking it for a thousand years, and the flowers have not wilted either.",
+                    new[] { sunburnt, centurion }, Defeat(sunburnt, 310), Defeat(centurion, 245),
+                    new TowerBoss { Name = "Aurelia, Champion of a Thousand Years", Model = "noon-champion", Scale = 2.3f, Family = EnemyFamily.Humanoid, Edge = 0.7, PowerScale = 0.83, AttackInterval = 2.3, SlamEvery = 4, Line = "Undefeated. Eleven thousand fights. Do you know how badly I want to lose one and go HOME?" },
+                    Gather("brass", "ore for a great dial", 700, "titus", "Titus Gnomon is building a dial so large that the emperor will have to look at it. It needs more brass than he has ever seen in one place.", "Mining")),
+                Part(90, "The Colosseum", "The stands are full, and nobody in them has moved for a very long time. The sun hangs over the sand on golden chains, and the emperor holds the other end.",
+                    new[] { legionary, statue }, Defeat(legionary, 370), Defeat(statue, 300),
+                    new TowerBoss { Name = "Emperor Solarius, Who Stopped the Sun", Group = FloorBossGroup, Model = "noon-emperor", Scale = 2.8f, Family = EnemyFamily.Humanoid, Edge = 0.7, HealthPool = 1.25, PowerScale = 0.6, AttackInterval = 3, Element = Element.Fire, ElementShare = 0.7, SlamEvery = 6, SpitEvery = 5, SpitShare = 0.6, Shades = 6, AddsAt = new[] { 0.75, 0.5, 0.25 }, AddsCount = 4, EnrageSeconds = 420, Line = "It is noon. It is MY noon. The games are not over until I say so, and I will never, ever say so." }),
+            });
             AddGateItems(list);
             return list;
         }
@@ -1225,6 +1308,17 @@ namespace RavenNest.Combat
         public const string Flagship = "Tower_Flagship";
         public const string Maelstrom = "Tower_Maelstrom";
 
+        /// <summary>
+        ///     The ninth band's layouts (the Everlasting Noon): the sun steps under the aqueduct, the vineyards and the forum
+        ///     are open places, the baths and the senate are places of rooms, and the colosseum is the floor boss's.
+        /// </summary>
+        public const string SunSteps = "Tower_SunSteps";
+        public const string Vineyards = "Tower_Vineyards";
+        public const string Baths = "Tower_Baths";
+        public const string Forum = "Tower_Forum";
+        public const string Senate = "Tower_Senate";
+        public const string Colosseum = "Tower_Colosseum";
+
         // ---- A floor's areas: the places round its town (docs/tower-worlds-proposal.md section 13) ------------------
         // A floor is a town with areas around it. An area is one layout (the courtyard, the marsh, the crypt) and the
         // parts fought there; the floor map in the game and on the website is drawn from this. Any number of layouts
@@ -1272,6 +1366,12 @@ namespace RavenNest.Combat
                 case SunkenPort: return "The Sunken Port";
                 case Flagship: return "The Flagship";
                 case Maelstrom: return "The Maelstrom";
+                case SunSteps: return "The Sun Steps";
+                case Vineyards: return "The Vineyards";
+                case Baths: return "The Baths";
+                case Forum: return "The Forum";
+                case Senate: return "The Senate";
+                case Colosseum: return "The Colosseum";
             }
             if (string.IsNullOrEmpty(layout)) return "";
             return layout.StartsWith("Tower_") ? layout.Substring(6) : layout;
@@ -1360,6 +1460,12 @@ namespace RavenNest.Combat
                 case 74: case 79: return SunkenPort;
                 case 75: return Flagship;
                 case 80: return Maelstrom;
+                case 81: case 86: return SunSteps;
+                case 82: case 87: return Vineyards;
+                case 83: case 88: return Baths;
+                case 84: case 89: return Forum;
+                case 85: return Senate;
+                case 90: return Colosseum;
                 default: return Overgrown;
             }
         }
@@ -1993,6 +2099,15 @@ namespace RavenNest.Combat
         public int Arms = 0;
         /// <summary>The share of the others standing that the arms catch besides the one they go for (measured by the simulator only).</summary>
         public const double ArmsCatch = 0.15;
+
+        /// <summary>
+        ///     Above 0 it does not spit: it pulls the sun down over the ring instead (Emperor Solarius, floor 9). This many
+        ///     patches of shade are shown on the ground first, everybody who can runs for the nearest one, and whoever still
+        ///     stands in the light when the sun is at its lowest takes <see cref="SpitShare"/>. The one holding it stays.
+        /// </summary>
+        public int Shades = 0;
+        /// <summary>The share of those running who are still in the light when it burns (measured by the simulator only).</summary>
+        public const double ShadeMissed = 0.3;
 
         /// <summary>
         ///     At these shares of its health it calls help: <see cref="AddsCount"/> of the floor's first monster join the

@@ -226,12 +226,15 @@ namespace RavenNest.CombatSimulator
                 else if (def.SpitEvery > 0 && swings % def.SpitEvery == 0)
                 {
                     var tank = Array.FindIndex(health, h => h > 0);
-                    var target = RandomStanding(health, random, tank);
+                    var target = def.Shades > 0 ? tank : RandomStanding(health, random, tank);
                     if (target < 0) target = tank;
                     if (target >= 0) health[target] -= AreaBlow(CombatMath.Attack(striker, def.Style, players[target], random).Total * def.SpitShare, players[target], def.SpitShare);
                     // the arms: others stand on their lines too
                     for (var i = 0; def.Arms > 0 && i < n; ++i)
                         if (i != target && health[i] > 0 && random.Next() < TowerBoss.ArmsCatch) health[i] -= AreaBlow(CombatMath.Attack(striker, def.Style, players[i], random).Total * def.SpitShare, players[i], def.SpitShare);
+                    // the sun: the one holding it, and those who did not make it to the shade
+                    for (var i = 0; def.Shades > 0 && i < n; ++i)
+                        if (i != target && health[i] > 0 && random.Next() < TowerBoss.ShadeMissed) health[i] -= AreaBlow(CombatMath.Attack(striker, def.Style, players[i], random).Total * def.SpitShare, players[i], def.SpitShare);
                 }
                 else
                 {

@@ -5897,6 +5897,11 @@ namespace RavenNest.BusinessLogic.Data
         public Item HaddocksSilverScale;
         public Item LetterFromTheSea;
 
+        // the tower's ninth town, Longnoon (band 9, the Everlasting Noon)
+        public Item TitusShadowRing;
+        public Item NonasNightLocket;
+        public Item TheFirstLamp;
+
         public Item FishingBoat;
         public Item Sloop;
         public Item Brigantine;

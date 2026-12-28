@@ -602,6 +602,50 @@ namespace RavenNest.BusinessLogic.Game
                 },
             },
 
+            // Longnoon (the tower's ninth town, 2026-12-28): Titus Gnomon makes sundials under a sun that has not moved in a
+            // thousand years. Every one he ever made is right, and he would give anything for one that was wrong.
+            new Chain
+            {
+                Key = "longshadow", Town = "longnoon", RewardSkill = Skill.Mining, RewardItem = "Titus Shadow Ring",
+                Steps = new[]
+                {
+                    Gather(Skill.Mining, 90),
+                    Answer(3, 0),
+                    TowerKill("sun-legionary", 60),
+                    TowerClear(1),
+                    Talk("titus"),
+                },
+            },
+
+            // Nona Umbra rents out darkness by the hour, and there is a crack in the cellar ceiling. She wants one room that
+            // is really dark. Nobody in town remembers how that goes.
+            new Chain
+            {
+                Key = "darkestroom", Town = "longnoon", RewardSkill = Skill.Crafting, RewardItem = "Nonas Night Locket",
+                Steps = new[]
+                {
+                    Deliver("Hemp", 30),
+                    TowerKill("bathhouse-gorgon", 45),
+                    Answer(3, 2),
+                    Deliver("Lavender", 20),
+                    Talk("nona"),
+                },
+            },
+
+            // Lucilla opened a lamp shop on the last evening there ever was. She has never sold one.
+            new Chain
+            {
+                Key = "firstlamp", Town = "longnoon", RewardSkill = Skill.Gathering, RewardItem = "The First Lamp",
+                Steps = new[]
+                {
+                    Gather(Skill.Gathering, 60),
+                    TowerKill("sour-grapes", 40),
+                    Deliver("Resin", 40),
+                    TowerClear(1),
+                    Talk("lucilla"),
+                },
+            },
+
             // The barkeep found a speckled egg in the pantry, warm as fresh bread. It is not a hen's. (2026-11-09)
             new Chain
             {

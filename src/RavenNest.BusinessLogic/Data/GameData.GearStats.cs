@@ -56,6 +56,9 @@ namespace RavenNest.BusinessLogic.Data
             // Saltlantern's chain rewards: for the Sunken Fleet (lightning, weak to poison); 7% of power on floor 8
             ["Marens Lamp Ring"] = "POISON_DAMAGE:3%;LIGHTNING_RESISTANCE:8%;MELEE_POWER_BONUS:7%;RANGED_POWER_BONUS:7%;MAGIC_POWER_BONUS:7%",
             ["Haddocks Silver Scale"] = "LIGHTNING_RESISTANCE:12%;MELEE_POWER_BONUS:7%;RANGED_POWER_BONUS:7%;MAGIC_POWER_BONUS:7%",
+            // Longnoon's chain rewards: for the Everlasting Noon (fire, weak to ice); 8% of power on floor 9
+            ["Titus Shadow Ring"] = "ICE_DAMAGE:3%;FIRE_RESISTANCE:8%;MELEE_POWER_BONUS:8%;RANGED_POWER_BONUS:8%;MAGIC_POWER_BONUS:8%",
+            ["Nonas Night Locket"] = "FIRE_RESISTANCE:12%;MELEE_POWER_BONUS:8%;RANGED_POWER_BONUS:8%;MAGIC_POWER_BONUS:8%",
             ["Frostbeard Amulet"] = "ICE_RESISTANCE:12%;MELEE_POWER_BONUS:1%;RANGED_POWER_BONUS:1%;MAGIC_POWER_BONUS:1%",
             ["Archmages Pendant"] = "CRIT_DAMAGE:15%",
             ["Knights Emblem"] = "MAX_HEALTH:150",

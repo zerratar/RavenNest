@@ -514,11 +514,13 @@ namespace RavenNest.CombatSimulator
                 {
                     // at someone who is not holding it
                     var tank = Array.FindIndex(health, h => h > 0);
-                    var target = RandomStanding(health, random, tank);
+                    var target = def.Shades > 0 ? tank : RandomStanding(health, random, tank);
                     if (target < 0) target = tank;
                     if (target >= 0) Hit(health, target, AreaBlow(CombatMath.Attack(striker, def.Style, player, random).Total * def.SpitShare, player, def.SpitShare), true, time, lastEscape, random);
                     for (var i = 0; def.Arms > 0 && i < players; ++i)
                         if (i != target && health[i] > 0 && random.Next() < TowerBoss.ArmsCatch) Hit(health, i, AreaBlow(CombatMath.Attack(striker, def.Style, player, random).Total * def.SpitShare, player, def.SpitShare), true, time, lastEscape, random);
+                    for (var i = 0; def.Shades > 0 && i < players; ++i)
+                        if (i != target && health[i] > 0 && random.Next() < TowerBoss.ShadeMissed) Hit(health, i, AreaBlow(CombatMath.Attack(striker, def.Style, player, random).Total * def.SpitShare, player, def.SpitShare), true, time, lastEscape, random);
                 }
                 else
                 {
