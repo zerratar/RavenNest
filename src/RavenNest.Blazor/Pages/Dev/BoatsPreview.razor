@@ -13,7 +13,7 @@
 
 @if (Environment.EnvironmentName == "Development")
 {
-    <BoatDesigner Boats="boats" SetLook="Save" SetEquipped="(b, on) => null" Clan="PreviewClan" />
+    <BoatDesigner Boats="boats" SetLook="Save" SetName="Rename" SetEquipped="(b, on) => null" Clan="PreviewClan" />
 }
 else
 {
@@ -70,6 +70,13 @@ else
         };
     }
 
+    private BoatLookResult Rename(BoatLookResult boat, string name)
+    {
+        var slot = boat.Slots[0];
+        var named = new BoatLookResult { Boat = boat.Boat, Look = boat.Look, InventoryItemId = boat.InventoryItemId, CharacterId = boat.CharacterId, CharacterName = boat.CharacterName, CharacterIndex = boat.CharacterIndex, Equipped = boat.Equipped, Slots = boat.Slots, Name = BoatLooks.CleanName(name) };
+        return Save(named, slot.Slot, slot.Current);
+    }
+
     private BoatLookResult Save(BoatLookResult boat, string slot, int variant)
     {
         var look = BoatLooks.Parse(boat.Boat, boat.Look);
@@ -78,7 +85,8 @@ else
         {
             Ok = true,
             Boat = boat.Boat,
-            Look = BoatLooks.Format(boat.Boat, look),
+            Look = BoatLooks.Format(boat.Boat, look, boat.Name),
+            Name = boat.Name,
             InventoryItemId = boat.InventoryItemId,
             CharacterId = boat.CharacterId,
             CharacterName = boat.CharacterName,

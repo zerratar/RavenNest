@@ -69,6 +69,16 @@ namespace RavenNest.Controllers
             return boatManager.SetLook(sessionToken, characterId, slot, variant);
         }
 
+        /// <summary>!boat name Salty Goose: names the equipped boat, or takes its name off (an empty one).</summary>
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [HttpPost("{characterId}/name")]
+        public BoatLookResult SetName(Guid characterId, [FromBody] BoatNameRequest request)
+        {
+            var sessionToken = GetSessionToken();
+            AssertSessionTokenValidity(sessionToken);
+            return boatManager.SetName(sessionToken, characterId, request?.Name);
+        }
+
         /// <summary>A guest climbed aboard the owner's boat (the game's "Guests aboard").</summary>
         [ApiExplorerSettings(IgnoreApi = true)]
         [HttpPost("{ownerId}/guest-aboard/{guestId}")]

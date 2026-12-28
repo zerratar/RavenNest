@@ -294,6 +294,29 @@
     color: var(--rf-gold-bright);
 }
 
+/* the name, its field and its button share a row; twice the class to outrank the dashboard's rule for forms */
+form.bd-name.bd-name {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--rf-space-3);
+    margin: 0;
+    padding: var(--rf-space-3) var(--rf-space-4) 0;
+}
+
+.bd-name__label {
+    margin: 0;
+    font-size: var(--rf-size-small);
+    color: var(--rf-ink-muted);
+}
+
+.bd-name__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 22rem;
+}
+
 .bd-facts {
     display: flex;
     flex-wrap: wrap;

@@ -8,7 +8,7 @@
 
 @* The signed in player's boats; the page itself is the BoatDesigner component. *@
 
-<BoatDesigner Boats="boats" SetLook="Save" SetEquipped="Equip" Clan="b => BoatService.ClanOf(b.CharacterId)" />
+<BoatDesigner Boats="boats" SetLook="Save" SetName="Rename" SetEquipped="Equip" Clan="b => BoatService.ClanOf(b.CharacterId)" />
 
 @code {
     private RavenNest.Models.SessionInfo session;
@@ -31,6 +31,9 @@
 
     private BoatLookResult Save(BoatLookResult boat, string slot, int variant) =>
         BoatService.SetLook(boat.CharacterId, boat.InventoryItemId, slot, variant);
+
+    private BoatLookResult Rename(BoatLookResult boat, string name) =>
+        BoatService.SetName(boat.CharacterId, boat.InventoryItemId, name);
 
     private string Equip(BoatLookResult boat, bool equip) =>
         BoatService.SetEquipped(boat.CharacterId, boat.InventoryItemId, equip);

@@ -182,7 +182,41 @@ namespace RavenNest.BusinessLogic.Game
             return look;
         }
 
-        public static string Format(string boat, IReadOnlyDictionary<string, int> look) =>
-            Prefix + string.Join(";", SlotsFor(boat).Select(s => s.Name + "=" + (look.TryGetValue(s.Name, out var v) ? v : s.Default).ToString(CultureInfo.InvariantCulture)));
+        public static string Format(string boat, IReadOnlyDictionary<string, int> look, string name = null) =>
+            Prefix + string.Join(";", SlotsFor(boat).Select(s => s.Name + "=" + (look.TryGetValue(s.Name, out var v) ? v : s.Default).ToString(CultureInfo.InvariantCulture)))
+                + (string.IsNullOrEmpty(name) ? "" : ";" + NameKey + "=" + name);
+
+        // ---- Names (wchwexford on Discord, 2026-12-28) ----------------------------------------------------------
+        //
+        // What the player calls the boat, kept in the same recipe ("...;name=Salty Goose"). Not in the stack's Name:
+        // that is what an item is called in the marketplace and in chat, and a boat named after something dear could
+        // be sold as it.
+
+        public const int MaxNameLength = 24;
+        private const string NameKey = "name";
+
+        /// <summary>What the player named the boat, or null.</summary>
+        public static string NameOf(string tag)
+        {
+            if (string.IsNullOrEmpty(tag) || !tag.StartsWith("look:", StringComparison.Ordinal)) return null;
+            foreach (var part in tag.Split(';'))
+                if (part.StartsWith(NameKey + "=", StringComparison.Ordinal))
+                    return CleanName(part.Substring(NameKey.Length + 1));
+            return null;
+        }
+
+        /// <summary>
+        /// A name as it can be kept and said in chat: letters, digits, spaces and ' - &amp;, at most
+        /// <see cref="MaxNameLength"/> long. No dots (links), and nothing that means something in the recipe. Null when
+        /// nothing is left of it.
+        /// </summary>
+        public static string CleanName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            var kept = new string(name.Where(c => char.IsLetterOrDigit(c) || c == ' ' || c == '\'' || c == '-' || c == '&').ToArray());
+            var clean = string.Join(" ", kept.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+            if (clean.Length > MaxNameLength) clean = clean.Substring(0, MaxNameLength).Trim();
+            return clean.Any(char.IsLetterOrDigit) ? clean : null;
+        }
     }
 }

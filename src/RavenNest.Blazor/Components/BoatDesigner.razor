@@ -72,7 +72,11 @@ else
             <button type="button" role="tab" class="bd-boat @(boat == selected ? "is-active" : "")" aria-selected="@(boat == selected)" @onclick="() => Select(boat)">
                 <img class="bd-boat__img" src="@BoatIcon(boat.Boat)" alt="" />
                 <span class="bd-boat__text">
-                    <span class="bd-boat__name">@boat.Boat</span>
+                    <span class="bd-boat__name">@(boat.Name ?? boat.Boat)</span>
+                    @if (boat.Name != null)
+                    {
+                        <span class="bd-boat__who">@boat.Boat</span>
+                    }
                     @if (Banner)
                     {
                         <span class="bd-boat__who">@boat.CharacterName@(SameNames(boat) ? " (slot " + boat.CharacterIndex + ")" : "")</span>
@@ -109,6 +113,14 @@ else
                     <span class="bd-trying-tag"><i class="fa-solid fa-eye" aria-hidden="true"></i> Trying on</span>
                 }
             </div>
+            @if (SetName != null)
+            {
+                <form class="bd-name" @onsubmit="SaveName" @onsubmit:preventDefault="true">
+                    <label class="bd-name__label" for="bd-name">Name</label>
+                    <input id="bd-name" class="rf-input bd-name__input" type="text" maxlength="24" autocomplete="off" placeholder="@("Name your " + selected.Boat.ToLowerInvariant())" @bind="nameText" @bind:event="oninput" />
+                    <button type="submit" class="rf-btn" disabled="@((nameText ?? "").Trim() == (selected.Name ?? ""))">Save</button>
+                </form>
+            }
             <div class="bd-facts">
                 <div class="bd-fact">
                     <i class="fa-solid fa-wind" aria-hidden="true"></i>
@@ -241,7 +253,7 @@ else
                     <button type="button" class="rf-btn bd-trying__back" @onclick="StopTrying"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> Back to your look</button>
                 </div>
             }
-            <p class="bd-chat"><i class="fa-solid fa-comment" aria-hidden="true"></i> In chat: <span class="rf-cmd">!boat looks</span> lists where the rest come from, <span class="rf-cmd">!boat sails 3</span> changes one part.</p>
+            <p class="bd-chat"><i class="fa-solid fa-comment" aria-hidden="true"></i> In chat: <span class="rf-cmd">!boat looks</span> lists where the rest come from, <span class="rf-cmd">!boat sails 3</span> changes one part, <span class="rf-cmd">!boat name Salty Goose</span> names the boat.</p>
         </section>
     </div>
 }
@@ -252,6 +264,9 @@ else
 
     /// <summary>Saves one part of a boat's look (boat, slot, variant) and gives the boat back as it is now.</summary>
     [Parameter] public Func<BoatLookResult, string, int, BoatLookResult> SetLook { get; set; }
+
+    /// <summary>Names a boat (an empty name takes it off) and gives the boat back as it is now; null hides the field.</summary>
+    [Parameter] public Func<BoatLookResult, string, BoatLookResult> SetName { get; set; }
 
     /// <summary>Equips a boat on its character or puts it away (true to equip); null when it worked, else why not.</summary>
     [Parameter] public Func<BoatLookResult, bool, string> SetEquipped { get; set; }
@@ -277,6 +292,7 @@ else
     private IJSObjectReference designer;
     private (string Slot, int Variant, string How)? trying;
     private string tab = "sails";
+    private string nameText;
     private string info;
     private string shownLook;
     private string shownLogo = "";
@@ -293,6 +309,7 @@ else
         boats = Boats.OrderBy(b => b.CharacterIndex).ThenBy(b => Rank(b.Boat)).ToList();
         // the equipped boat first: the one the player sails
         selected = boats.OrderByDescending(b => b.Equipped).ThenBy(b => b.CharacterIndex).FirstOrDefault();
+        nameText = selected?.Name;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -337,6 +354,7 @@ else
     private void Select(BoatLookResult boat)
     {
         selected = boat;
+        nameText = boat.Name;
         trying = null;
         info = null;
         message = null;
@@ -367,15 +385,32 @@ else
         info = variant == 0 ? null : variant == ClanLook ? (slot.Slot == "sails" ? "Your clan's logo, on plain sails." : "Your clan's logo, on a dark flag.") : how == null || how == "Every boat has it" ? "Yours: every boat has it." : "Yours: " + Lower(how) + ".";
         if (slot.Current == variant) return;
         var result = SetLook?.Invoke(selected, slot.Slot, variant) ?? new BoatLookResult { Error = "failed" };
-        if (result.Slots != null)
-        {
-            result.CharacterName ??= selected.CharacterName;
-            result.CharacterIndex = selected.CharacterIndex;
-            result.Equipped = selected.Equipped;
-            boats = boats.Select(b => b.InventoryItemId == selected.InventoryItemId ? result : b).ToList();
-            selected = result;
-        }
+        Keep(result);
         if (!result.Ok) Say(Why(result.Error), true);
+    }
+
+    // the changed boat in place of the one shown
+    private void Keep(BoatLookResult result)
+    {
+        if (result.Slots == null) return;
+        result.CharacterName ??= selected.CharacterName;
+        result.CharacterIndex = selected.CharacterIndex;
+        result.Equipped = selected.Equipped;
+        boats = boats.Select(b => b.InventoryItemId == selected.InventoryItemId ? result : b).ToList();
+        selected = result;
+    }
+
+    private void SaveName()
+    {
+        var result = SetName?.Invoke(selected, nameText) ?? new BoatLookResult { Error = "failed" };
+        Keep(result);
+        if (!result.Ok)
+        {
+            Say(Why(result.Error), true);
+            return;
+        }
+        nameText = result.Name;
+        Say(result.Name == null ? "Your " + result.Boat.ToLowerInvariant() + " has no name now." : "Your " + result.Boat.ToLowerInvariant() + " is called " + result.Name + " now.", false);
     }
 
     private void ToggleEquipped()
@@ -459,6 +494,7 @@ else
     private static string Why(string error) => error switch
     {
         "locked" => "That part is not yours yet.",
+        "name" => "A name needs letters or digits in it.",
         "noclan" => "Join a clan to fly its logo.",
         "noboat" => "That boat is not there any more. Reload the page.",
         "nocharacter" => "That character is not yours.",

@@ -218,9 +218,50 @@ namespace RavenNest.BusinessLogic.Game
 
             var look = BoatLooks.Parse(boat, boatStack.Tag);
             look[slot.Name] = variant;
-            var tag = BoatLooks.Format(boat, look);
+            var tag = BoatLooks.Format(boat, look, BoatLooks.NameOf(boatStack.Tag));
             var stack = inventory.Get(boatStack);
             if (stack == null) return Fail(character, boatStack, "noboat");
+            stack.Tag = tag;
+            gameData.Touch();
+            return Describe(character, boatStack, tag);
+        }
+
+        /// <summary>!boat name Salty Goose: names the equipped boat; an empty name takes it off again.</summary>
+        public BoatLookResult SetName(SessionToken token, Guid characterId, string name)
+        {
+            var character = InSession(token, characterId);
+            if (character == null) return new BoatLookResult { Error = "notinsession" };
+            lock (mutex)
+            {
+                var inventory = inventoryProvider.Get(character.Id);
+                var equipped = inventory.GetEquippedItem(EquipmentSlot.Boat);
+                if (equipped.IsNull()) return new BoatLookResult { Error = "noboat" };
+                return Rename(character, inventory, equipped, name);
+            }
+        }
+
+        /// <summary>The website's boat designer: names any of the player's boats, equipped or not.</summary>
+        public BoatLookResult SetName(Guid userId, Guid characterId, Guid inventoryItemId, string name)
+        {
+            var character = gameData.GetCharacter(characterId);
+            if (character == null || character.UserId != userId) return new BoatLookResult { Error = "nocharacter" };
+            lock (mutex)
+            {
+                var inventory = inventoryProvider.Get(character.Id);
+                var boat = inventory.Get(inventoryItemId);
+                if (boat.IsNull() || boat.Item == null || boat.Item.Type != (int)ItemType.Boat) return new BoatLookResult { Error = "noboat" };
+                return Rename(character, inventory, boat, name);
+            }
+        }
+
+        private BoatLookResult Rename(DataModels.Character character, PlayerInventory inventory, ReadOnlyInventoryItem boatStack, string name)
+        {
+            var clean = BoatLooks.CleanName(name);
+            if (clean == null && !string.IsNullOrWhiteSpace(name)) return Fail(character, boatStack, "name");
+            var stack = inventory.Get(boatStack);
+            if (stack == null) return Fail(character, boatStack, "noboat");
+            var boat = boatStack.Item?.Name ?? "";
+            var tag = BoatLooks.Format(boat, BoatLooks.Parse(boat, boatStack.Tag), clean);
             stack.Tag = tag;
             gameData.Touch();
             return Describe(character, boatStack, tag);
@@ -296,7 +337,8 @@ namespace RavenNest.BusinessLogic.Game
             {
                 Ok = true,
                 Boat = boat,
-                Look = BoatLooks.Format(boat, look),
+                Look = BoatLooks.Format(boat, look, BoatLooks.NameOf(tag)),
+                Name = BoatLooks.NameOf(tag),
                 InventoryItemId = stack.Id,
                 CharacterId = character.Id,
                 CharacterName = character.Name,

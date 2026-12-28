@@ -91,6 +91,14 @@ namespace RavenNest.Blazor.Services
             if (session == null || !session.Authenticated) return new BoatLookResult { Error = "notsignedin" };
             return boats.SetLook(session.UserId, characterId, inventoryItemId, slot, variant);
         }
+
+        /// <summary>Names a boat; an empty name takes it off.</summary>
+        public BoatLookResult SetName(Guid characterId, Guid inventoryItemId, string name)
+        {
+            var session = GetSession();
+            if (session == null || !session.Authenticated) return new BoatLookResult { Error = "notsignedin" };
+            return boats.SetName(session.UserId, characterId, inventoryItemId, name);
+        }
     }
 
     public class BoatClanLook

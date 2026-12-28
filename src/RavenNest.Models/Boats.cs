@@ -61,13 +61,21 @@ namespace RavenNest.Models
         public string[] How { get; set; }
     }
 
+    /// <summary>!boat name Salty Goose: empty takes the name off again.</summary>
+    public class BoatNameRequest
+    {
+        public string Name { get; set; }
+    }
+
     /// <summary>!boat look: the equipped boat's look, or why it cannot be shown or changed.</summary>
     public class BoatLookResult
     {
         public bool Ok { get; set; }
-        /// <summary>Why not: notinsession, noboat, slot, range, locked.</summary>
+        /// <summary>Why not: notinsession, noboat, slot, range, locked, name (nothing usable in it).</summary>
         public string Error { get; set; }
         public string Boat { get; set; }
+        /// <summary>What the player named the boat ("Salty Goose"), or null.</summary>
+        public string Name { get; set; }
         /// <summary>The look's recipe, as kept in the boat stack's Tag.</summary>
         public string Look { get; set; }
         public Guid InventoryItemId { get; set; }

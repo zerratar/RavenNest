@@ -149,6 +149,7 @@
         case CharacterViewState.Boats:
             <BoatDesigner Boats="Boats" Banner="false"
                           SetLook="(b, slot, v) => BoatService.SetLook(b.CharacterId, b.InventoryItemId, slot, v)"
+                          SetName="(b, name) => BoatService.SetName(b.CharacterId, b.InventoryItemId, name)"
                           SetEquipped="(b, on) => BoatService.SetEquipped(b.CharacterId, b.InventoryItemId, on)"
                           Clan="b => BoatService.ClanOf(b.CharacterId)" />
             break;
