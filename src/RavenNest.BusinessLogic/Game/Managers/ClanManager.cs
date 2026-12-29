@@ -190,6 +190,7 @@ namespace RavenNest.BusinessLogic.Game
             });
             gameData.Remove(invite);
             CloseJoinRequests(character.Id);
+            SendMembershipChanged(character);
 
             notificationManager.ClanInviteAccepted(invite.ClanId, invite.CharacterId, DateTime.UtcNow, invite.InviterUserId);
             return true;
@@ -265,7 +266,32 @@ namespace RavenNest.BusinessLogic.Game
                 Joined = DateTime.UtcNow
             });
             CloseJoinRequests(characterId);
+            SendMembershipChanged(character);
             return true;
+        }
+
+        /// <summary>
+        /// Tells the game the character plays in which clan and rank they have now. Chat commands change it in the
+        /// game themselves; the website's joins, answers, kicks and ranks used to reach it first when the character
+        /// joined the game again. Games from before v0.9.9 ignore the event.
+        /// </summary>
+        private void SendMembershipChanged(DataModels.Character character)
+        {
+            if (character.UserIdLock == null) return;
+            var session = gameData.GetSessionByUserId(character.UserIdLock.Value);
+            if (session == null) return;
+
+            var change = new ClanMembershipChanged { CharacterId = character.Id };
+            var membership = gameData.GetClanMembership(character.Id);
+            if (membership != null)
+            {
+                var role = gameData.GetClanRole(membership.ClanRoleId);
+                change.Clan = ModelMapper.Map(gameData, gameData.GetClan(membership.ClanId));
+                if (change.Clan == null || role == null) return; // no clan here would say that they left
+                change.Role = ModelMapper.Map(role, membership);
+            }
+
+            gameData.EnqueueGameEvent(gameData.CreateSessionEvent(GameEventType.ClanMembershipChanged, session, change));
         }
 
         public bool AssignMemberClanRole(Guid clanId, Guid characterId, Guid roleId)
@@ -295,6 +321,7 @@ namespace RavenNest.BusinessLogic.Game
                 return false;
 
             membership.ClanRoleId = role.Id;
+            SendMembershipChanged(character);
             return true;
         }
 
@@ -521,6 +548,7 @@ namespace RavenNest.BusinessLogic.Game
                 return;
 
             membership.ClanRoleId = role.Id;
+            SendMembershipChanged(character);
         }
 
         public bool RemoveClanMember(Guid clanId, Guid characterId)
@@ -547,6 +575,7 @@ namespace RavenNest.BusinessLogic.Game
             appearance.Cape = -1;
 
             gameData.Remove(membership);
+            SendMembershipChanged(character);
             return true;
         }
 

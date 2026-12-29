@@ -55,6 +55,17 @@ namespace RavenNest.Models
         public ClanRole NewRole { get; set; }
     }
 
+    /// <summary>The clan a character is in now, and their rank: sent to the game they play in when either changed.</summary>
+    public class ClanMembershipChanged
+    {
+        public Guid CharacterId { get; set; }
+
+        /// <summary>Empty when they are in no clan any more.</summary>
+        public Clan Clan { get; set; }
+
+        public ClanRole Role { get; set; }
+    }
+
     public class JoinClanResult
     {
         public bool Success { get; set; }

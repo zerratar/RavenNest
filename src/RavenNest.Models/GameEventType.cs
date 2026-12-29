@@ -120,5 +120,8 @@
 
         /// <summary>A character found something odd while gathering: an Old Boot, a Pet Rock (OddFind; in the inventory already).</summary>
         OddFind = 61,
+
+        /// <summary>A character joined or left a clan, or got another rank in it, on the website or in chat (ClanMembershipChanged).</summary>
+        ClanMembershipChanged = 62,
     }
 }
