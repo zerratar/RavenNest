@@ -255,6 +255,8 @@ namespace RavenNest.BusinessLogic.Net.V2
             var now = DateTime.UtcNow;
             if (connection != null)
             {
+                // a stream where everyone rests saves nothing for minutes and is still there (PlayerManager.TryMoveToSession)
+                hub.Data.GetSessionState(SessionId).LastConnected = now;
                 if (now - connection.LastReceived > TimeSpan.FromMilliseconds(ProtocolInfo.DeadAfterMs))
                 {
                     logger.LogInformation("v2 session " + SessionId + ": nothing received for " + ProtocolInfo.DeadAfterMs / 1000 + " s, closing the connection.");

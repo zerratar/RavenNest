@@ -36,6 +36,9 @@ namespace RavenNest.DataModels
         public DateTime LastExpRequest { get; set; }
         public bool IsConnectedToClient { get; set; }
 
+        /// <summary>When the stream's game was last connected (v2), whether it had anything to save or not.</summary>
+        public DateTime LastConnected { get; set; }
+
         public readonly ConcurrentDictionary<string, object> Variables = new ConcurrentDictionary<string, object>();
         public object this[string varName]
         {

@@ -4252,6 +4252,13 @@ namespace RavenNest.BusinessLogic.Game
             var ownerSession = gameData.GetSessionByUserId(characterSessionOwner.Id, false, false);
             if (ownerSession != null)
             {
+                // the other stream's game is there: the character is still in it, just with nothing to save. Someone resting
+                // saves nothing, and was handed to the first stream that asked (Spade on Discord, 2026-12-29)
+                if (IsGameThere(gameData.GetSessionState(ownerSession.Id), DateTime.UtcNow))
+                {
+                    return false;
+                }
+
                 var ownerSessionState = gameData.GetCharacterSessionState(ownerSession.Id, character.Id);
                 lastSave = ownerSessionState.LastExpSaveRequest;
                 if (ownerSessionState.LastStateSaveRequest > lastSave)
@@ -4266,11 +4273,27 @@ namespace RavenNest.BusinessLogic.Game
                 logger.LogWarning(character.Name + " is getting updates from '" + newSessionOwner.UserName + "' but is actually part of '" + partOfSession + "' and been inactive in owned session for more than " + elapsedSinceLastValidUpdate.TotalMinutes + " minutes. Changing session.");
                 character.PrevUserIdLock = character.UserIdLock;
                 character.UserIdLock = newSessionOwner.Id;
+
+                // what they were doing in the other stream is over. This one may have had them all along (it was offline
+                // for a while) and only sends what changed there, so they stayed "resting" while they trained
+                var state = gameData.GetCharacterState(character.StateId);
+                if (state != null && state.InOnsen.GetValueOrDefault()) state.InOnsen = false;
+
                 SendRemovePlayerFromSession(character, ownerSession, "Character is part of another session.");
                 return true;
             }
 
             return false;
+        }
+
+        /// <summary>Whether a stream's game was heard from within the last minute: connected, or saving anyone.</summary>
+        public static bool IsGameThere(SessionState state, DateTime now)
+        {
+            if (state == null) return false;
+            var last = state.LastConnected;
+            if (state.LastExpRequest > last) last = state.LastExpRequest;
+            if (state.LastStateRequest > last) last = state.LastStateRequest;
+            return now - last < TimeSpan.FromMinutes(1);
         }
 
         private Skills GetOrCreateCharacterSkills(Character character)
