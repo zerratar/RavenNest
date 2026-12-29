@@ -219,7 +219,7 @@ namespace RavenNest.BusinessLogic.Game
             var character = GetCharacter(token, characterId);
             if (character == null) return PetResult.Fail(PetResultStatus.Error);
             var clean = CleanName(name);
-            if (clean == null) return PetResult.Fail(PetResultStatus.BadName);
+            if (clean == null || !NameFilter.IsFine(name) || !NameFilter.IsFine(clean)) return PetResult.Fail(PetResultStatus.BadName);
             var pet = Find(characterId, petId);
             if (pet == null) return PetResult.Fail(PetResultStatus.NoSuchPet);
             pet.Name = clean;

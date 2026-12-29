@@ -258,6 +258,7 @@ namespace RavenNest.BusinessLogic.Game
         {
             var clean = BoatLooks.CleanName(name);
             if (clean == null && !string.IsNullOrWhiteSpace(name)) return Fail(character, boatStack, "name");
+            if (!NameFilter.IsFine(name) || !NameFilter.IsFine(clean)) return Fail(character, boatStack, "name");
             var stack = inventory.Get(boatStack);
             if (stack == null) return Fail(character, boatStack, "noboat");
             var boat = boatStack.Item?.Name ?? "";
