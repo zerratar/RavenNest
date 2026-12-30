@@ -47,6 +47,7 @@ namespace RavenNest.BusinessLogic.Game
         ChangeRoleResult PromoteClanMember(Guid senderCharacterId, Guid characterId, string argument);
         bool RemoveClanInvite(Guid inviteId);
         bool RemoveClanMember(Guid clanId, Guid characterId);
+        bool KickClanMember(Guid senderCharacterId, Guid characterId);
         bool RemoveClanRole(Guid roleId);
         bool RemoveClanRole(Guid characterId, Guid roleId);
         bool RemovePlayerInvite(Guid inviteId);

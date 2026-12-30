@@ -827,113 +827,69 @@ namespace RavenNest.BusinessLogic.Game
         }
 
         public ChangeRoleResult PromoteClanMember(Guid senderCharacterId, Guid characterId, string argument)
-        {
-            var senderClan = GetClanByCharacter(senderCharacterId);
-            if (senderClan == null) return new ChangeRoleResult();
-
-            int currentRoleLevel = 0;
-            int senderRoleLevel = 9999;
-            var canAssignAllRoles = true;
-            if (!IsClanOwner(senderCharacterId))
-            {
-                // check if we have permission to demote the player.
-                var role = GetClanRoleByCharacterId(characterId);
-                if (role == null) return new ChangeRoleResult();
-
-                var permissions = GetClanRolePermissions(role);
-                if (!permissions.CanAssignRoles)
-                    return new ChangeRoleResult();
-
-                var targetCharacterClan = GetClanByCharacter(characterId);
-                if (targetCharacterClan.Id != senderClan.Id) return new ChangeRoleResult();
-
-                var currentRole = GetClanRoleByCharacterId(characterId);
-                if (currentRole == null) return new ChangeRoleResult();
-
-                if (currentRole.Level <= 1) return new ChangeRoleResult(); // player cannot be demoted anymore, that would make them inactive.
-
-                canAssignAllRoles = permissions.CanAssignAllRoles;
-                currentRoleLevel = currentRole.Level;
-                senderRoleLevel = role.Level;
-            }
-
-            // find which role can be assigned
-            var roles = GetClanRoles(senderClan.Id);
-            var targetRole = roles.Where(x => x.Level > currentRoleLevel).OrderBy(x => System.Math.Abs(currentRoleLevel - x.Level)).FirstOrDefault();
-            if (targetRole == null) return new ChangeRoleResult();
-
-            if ((targetRole.Level >= senderRoleLevel && !canAssignAllRoles) || currentRoleLevel >= senderRoleLevel)
-            {
-                return new ChangeRoleResult(); // user does not have enough permission to assign the player to a higher role.
-            }
-
-            if (GetClanRolePermissions(targetRole).CanSeeClanDetails)
-            {
-                if (AssignMemberClanRole(senderClan.Id, characterId, targetRole.Id))
-                {
-                    return new ChangeRoleResult
-                    {
-                        NewRole = targetRole,
-                        Success = true
-                    };
-                }
-            }
-
-            return new ChangeRoleResult();
-        }
+            => ChangeRankFromChat(senderCharacterId, characterId, up: true);
 
         public ChangeRoleResult DemoteClanMember(Guid senderCharacterId, Guid characterId, string argument)
+            => ChangeRankFromChat(senderCharacterId, characterId, up: false);
+
+        /// <summary>
+        /// !clan promote and !clan demote: one rank up or down, under the website's rules (ClanService.UpdateMemberRoleAsync).
+        /// Until v0.9.9 an owner's promote put anybody on the lowest rank, demote never worked, and for everyone else the
+        /// target's own rank was asked for the permission.
+        /// </summary>
+        private ChangeRoleResult ChangeRankFromChat(Guid senderCharacterId, Guid characterId, bool up)
         {
-            var senderClan = GetClanByCharacter(senderCharacterId);
-            if (senderClan == null) return new ChangeRoleResult();
-
-            int currentRoleLevel = 0;
-            int senderRoleLevel = 9999;
-            if (!IsClanOwner(senderCharacterId))
-            {
-                // check if we have permission to demote the player.
-                // check if we have permission to demote the player.
-                var role = GetClanRoleByCharacterId(characterId);
-                if (role == null) return new ChangeRoleResult();
-
-                var permissions = GetClanRolePermissions(role);
-                if (!permissions.CanAssignRoles)
-                    return new ChangeRoleResult();
-
-                var targetCharacterClan = GetClanByCharacter(characterId);
-                if (targetCharacterClan.Id != senderClan.Id) return new ChangeRoleResult();
-
-                var currentRole = GetClanRoleByCharacterId(characterId);
-                if (currentRole == null) return new ChangeRoleResult();
-                if (currentRole.Level <= 1) return new ChangeRoleResult(); // player cannot be demoted anymore, that would make them inactive.
-
-                currentRoleLevel = currentRole.Level;
-                senderRoleLevel = role.Level;
-            }
-
-            // find which role can be assigned
-            var roles = GetClanRoles(senderClan.Id);
-            var targetRole = roles.Where(x => x.Level < currentRoleLevel).OrderBy(x => System.Math.Abs(currentRoleLevel - x.Level)).FirstOrDefault();
-            if (targetRole == null) return new ChangeRoleResult();
-
-            if (currentRoleLevel >= senderRoleLevel)
-            {
+            if (!TryGetClanMates(senderCharacterId, characterId, out var clanId, out var mine, out var myLevel, out var current))
                 return new ChangeRoleResult();
-            }
 
-            if (GetClanRolePermissions(targetRole).CanSeeClanDetails)
-            {
-                if (AssignMemberClanRole(senderClan.Id, characterId, targetRole.Id))
-                {
-                    return new ChangeRoleResult
-                    {
-                        NewRole = targetRole,
-                        Success = true,
-                    };
-                }
-            }
+            var newRole = NextRank(GetClanRoles(clanId), current.Level, up);
+            if (newRole == null) return new ChangeRoleResult();
 
-            return new ChangeRoleResult();
+            if (!mine.CanAssignAllRoles && (!mine.CanAssignRoles || current.Level >= myLevel || newRole.Level >= myLevel))
+                return new ChangeRoleResult();
+
+            if (!AssignMemberClanRole(clanId, characterId, newRole.Id)) return new ChangeRoleResult();
+            return new ChangeRoleResult { NewRole = newRole, Success = true };
+        }
+
+        /// <summary>
+        /// !clan kick, under the website's rules (ClanService.RemoveMember). It never worked before v0.9.9: the
+        /// characters' ids were taken for a clan's and a character's.
+        /// </summary>
+        public bool KickClanMember(Guid senderCharacterId, Guid characterId)
+        {
+            if (!TryGetClanMates(senderCharacterId, characterId, out var clanId, out var mine, out var myLevel, out var current))
+                return false;
+
+            var allowed = senderCharacterId == characterId || mine.CanKickAllMembers || (mine.CanKickMembers && current.Level < myLevel);
+            return allowed && RemoveClanMember(clanId, characterId);
+        }
+
+        /// <summary>The nearest rank above or below. Never down to the inactive rank (level 0): it takes the clan away in all but name.</summary>
+        public static ClanRole NextRank(IEnumerable<ClanRole> roles, int currentLevel, bool up)
+        {
+            if (roles == null) return null;
+            return up
+                ? roles.Where(x => x.Level > currentLevel).OrderBy(x => x.Level).FirstOrDefault()
+                : roles.Where(x => x.Level < currentLevel && x.Level > 0).OrderByDescending(x => x.Level).FirstOrDefault();
+        }
+
+        // both in the same clan, what the sender may do there, and their ranks. The owner may do everything
+        private bool TryGetClanMates(Guid senderCharacterId, Guid characterId, out Guid clanId, out TypedClanRolePermissions mine, out int myLevel, out DataModels.ClanRole current)
+        {
+            clanId = default; mine = null; myLevel = 0; current = null;
+            var membership = gameData.GetClanMembership(senderCharacterId);
+            var target = gameData.GetClanMembership(characterId);
+            if (membership == null || target == null || membership.ClanId != target.ClanId) return false;
+
+            clanId = membership.ClanId;
+            var myRole = gameData.GetClanRole(membership.ClanRoleId);
+            current = gameData.GetClanRole(target.ClanRoleId);
+            if (myRole == null || current == null) return false;
+
+            myLevel = myRole.Level;
+            mine = IsClanOwner(senderCharacterId) ? GetOwnerPermissions() : GetClanRolePermissions(myRole);
+            return mine != null;
         }
 
         [Obsolete]

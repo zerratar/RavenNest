@@ -280,7 +280,7 @@ namespace RavenNest.Controllers
         {
             var session = GetSessionToken();
             AssertSessionTokenValidity(session);
-            return clanManager.RemoveClanMember(characterId, senderCharacterId);
+            return clanManager.KickClanMember(senderCharacterId, characterId);
         }
     }
 }
