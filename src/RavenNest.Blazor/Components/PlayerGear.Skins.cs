@@ -16,7 +16,8 @@ namespace RavenNest.Blazor.Components
         ///     Set for one from the stash: the server looks for the skin in the character's own inventory, so a
         ///     stash item moves there first, and this is what it moves from.
         /// </param>
-        private sealed record SkinCandidate(Item Item, long Amount, bool FromStash, UserBankItem StashItem);
+        /// <param name="HasGems">Every one of them has gems in it, which are used up with the item.</param>
+        private sealed record SkinCandidate(Item Item, long Amount, bool FromStash, UserBankItem StashItem, bool HasGems);
 
         private bool skinFromStash;
         private string skinSearch = string.Empty;
@@ -70,7 +71,7 @@ namespace RavenNest.Blazor.Components
                 {
                     if (!string.IsNullOrEmpty(stashItem.Enchantment)) continue;
                     var item = ItemService.GetItem(stashItem.ItemId);
-                    if (Fits(item)) result.Add(new SkinCandidate(item, stashItem.Amount, true, stashItem));
+                    if (Fits(item)) result.Add(new SkinCandidate(item, stashItem.Amount, true, stashItem, !string.IsNullOrEmpty(stashItem.Sockets)));
                 }
             }
             else
@@ -79,14 +80,14 @@ namespace RavenNest.Blazor.Components
                 {
                     if (!string.IsNullOrEmpty(stack.Enchantment) || stack.Equipped) continue;
                     var item = ItemService.GetItem(stack.ItemId);
-                    if (Fits(item)) result.Add(new SkinCandidate(item, stack.Amount, false, null));
+                    if (Fits(item)) result.Add(new SkinCandidate(item, stack.Amount, false, null, !string.IsNullOrEmpty(stack.Sockets)));
                 }
             }
 
             // One row per item rather than one per stack.
             return result
                 .GroupBy(x => x.Item.Id)
-                .Select(g => g.First() with { Amount = g.Sum(x => x.Amount) })
+                .Select(g => g.OrderBy(x => x.HasGems).First() with { Amount = g.Sum(x => x.Amount) })
                 .OrderBy(x => x.Item.Name)
                 .ToList();
         }

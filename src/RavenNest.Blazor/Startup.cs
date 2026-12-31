@@ -521,6 +521,8 @@ namespace RavenNest.Blazor
             app.ApplicationServices.GetService<QuestManager>()?.GiveSleighTokensToEveryCharacter();
             // dungeon drops that told two Christmas Tokens and gave one, this festival until 2026-12-16: the second one, once
             app.ApplicationServices.GetService<QuestManager>()?.GiveMissingSecondTokens();
+            // enchanted gear that was used up as a skin until 2026-12-31 (UsedUpGear), once
+            app.ApplicationServices.GetService<UsedUpGear>()?.GiveBack();
             // experience quests asked for Slayer exp (only from raids and dungeons) and a share of a level (days at high
             // levels) until 2026-12-14: the open ones get another skill or their minutes of training, once
             app.ApplicationServices.GetService<QuestManager>()?.FixExpQuestAmounts();
@@ -673,6 +675,7 @@ namespace RavenNest.Blazor
             services.AddSingleton<VillageStoryManager>();
             services.AddSingleton<HeroModeManager>();
             services.AddSingleton<UpdateHonourManager>();
+            services.AddSingleton<UsedUpGear>();
             services.AddSingleton<TwitchLoyaltyManager>();
             services.AddSingleton<IPatreonManager, PatreonManager>();
             services.AddSingleton<IClanManager, ClanManager>();

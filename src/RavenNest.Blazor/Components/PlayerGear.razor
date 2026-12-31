@@ -1261,7 +1261,7 @@ else
                             <button type="button" class="rf-gear-skin @(chosen ? "is-on" : "") @ItemService.GetRarityClass(c.Item)" aria-pressed="@chosen" @onclick="() => skinChoice = c">
                                 <span class="rf-gear-skin__pic"><img src="@ItemService.GetItemImage(c.Item.Id)" alt="" loading="lazy" /></span>
                                 <span class="rf-gear-skin__name">@c.Item.Name</span>
-                                <span class="rf-gear-skin__meta">@ItemService.GetTypeName(c.Item)@(c.Amount > 1 ? ", " + c.Amount.ToString("N0") + " owned" : "")</span>
+                                <span class="rf-gear-skin__meta">@ItemService.GetTypeName(c.Item)@(c.Amount > 1 ? ", " + c.Amount.ToString("N0") + " owned" : "")@(c.HasGems ? ", its gems are used up too" : "")</span>
                             </button>
                         }
                     </div>

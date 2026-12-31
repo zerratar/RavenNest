@@ -1278,7 +1278,11 @@ namespace RavenNest.BusinessLogic.Game
             }
         }
 
-        internal bool AddTransmogrification(InventoryItem inventoryItem, Guid transmogrificationId, out ReadOnlyInventoryItem[] affectedItemStacks)
+        /// <param name="gemsToo">
+        ///     True when the player picked this look by hand and was told a gem in it is used up; an outfit putting its
+        ///     looks on never takes a piece with gems. Enchanted pieces are never taken (<see cref="PickSkin"/>).
+        /// </param>
+        internal bool AddTransmogrification(InventoryItem inventoryItem, Guid transmogrificationId, out ReadOnlyInventoryItem[] affectedItemStacks, bool gemsToo = false)
         {
             lock (mutex)
             {
@@ -1294,16 +1298,13 @@ namespace RavenNest.BusinessLogic.Game
                     (RavenNest.Models.ItemCategory)piece.Category, (RavenNest.Models.ItemType)piece.Type))
                     return false;
 
-                // If already transmogrified, remove the old skin first
-                if (inventoryItem.TransmogrificationId != null)
-                {
-                    RemoveTransmogrification(inventoryItem, out _);
-                }
-
-                // Find the skin item in inventory
-                var unequipped = GetUnequippedItem(transmogrificationId);
-                if (unequipped.IsNull())
+                // the item that is used up; without one nothing changes, and the look that is on stays
+                var skin = PickSkin(items.Where(x => !IsLocked(x.Id)), transmogrificationId, inventoryItem.Id, gemsToo);
+                if (skin == null)
                     return false;
+
+                var unequipped = skin.AsReadOnly(gameData);
+                var skinsOwnLook = skin.TransmogrificationId;
 
                 var itemToAddSkinTo = inventoryItem;
                 if (inventoryItem.Amount > 1)
@@ -1319,11 +1320,18 @@ namespace RavenNest.BusinessLogic.Game
                 }
 
                 // Remove the skin item from inventory
-                if (!RemoveItem(unequipped, 1))
+                if (!RemoveItem(skin, 1))
                     return false;
 
                 // Set the new transmogrification
+                var before = itemToAddSkinTo.TransmogrificationId;
                 itemToAddSkinTo.TransmogrificationId = transmogrificationId;
+
+                // the look that was on goes back into the bag, and so does one the used up piece had on itself
+                foreach (var back in new[] { before, skinsOwnLook })
+                {
+                    if (back != null) AddItem(back.Value, 1, equipped: false, soulbound: gameData.GetItem(back.Value)?.Soulbound ?? false);
+                }
 
                 affectedItemStacks = new ReadOnlyInventoryItem[2]
                 {
@@ -1335,6 +1343,50 @@ namespace RavenNest.BusinessLogic.Game
             }
         }
 
+        /// <summary>
+        ///     The stack that pays for a skin: one that is not worn and not enchanted, and the plainest of those (no gems,
+        ///     no look of its own). It used to be the first one found, and that ate enchanted gear: an outfit with an
+        ///     Atlarus Dagger look took the enchanted dagger that had just come off (ZaCarry on Discord, 2026-12-31).
+        /// </summary>
+        /// <param name="target">The piece that gets the look; it never pays for its own.</param>
+        /// <param name="gemsToo">Whether one with gems may be used when there is no other.</param>
+        public static InventoryItem PickSkin(IEnumerable<InventoryItem> stacks, Guid look, Guid target, bool gemsToo)
+        {
+            InventoryItem best = null;
+            var bestCost = int.MaxValue;
+            foreach (var x in stacks)
+            {
+                if (x == null || x.ItemId != look || x.Id == target || x.Equipped || x.Amount.GetValueOrDefault() <= 0) continue;
+                if (!string.IsNullOrEmpty(x.Enchantment)) continue;
+                var gems = !string.IsNullOrEmpty(x.Sockets);
+                if (gems && !gemsToo) continue;
+                var cost = (gems ? 2 : 0) + (x.TransmogrificationId != null ? 1 : 0);
+                if (cost >= bestCost) continue;
+                best = x;
+                bestCost = cost;
+            }
+            return best;
+        }
+
+        /// <summary>
+        ///     The stack a recipe uses up: never one that is worn, enchanted, gemmed or has a look on it (some recipes take
+        ///     a Gold Ring or a Gold Amulet); the biggest of the rest. Nothing (amount 0) when there is none.
+        /// </summary>
+        internal ReadOnlyInventoryItem GetIngredient(Guid itemId)
+        {
+            lock (mutex)
+            {
+                return PickIngredient(items.Where(x => !IsLocked(x.Id)), itemId)?.AsReadOnly(gameData) ?? default;
+            }
+        }
+
+        public static InventoryItem PickIngredient(IEnumerable<InventoryItem> stacks, Guid itemId)
+        {
+            return stacks
+                .Where(x => x != null && x.ItemId == itemId && !x.Equipped && string.IsNullOrEmpty(x.Enchantment) && string.IsNullOrEmpty(x.Sockets) && x.TransmogrificationId == null)
+                .OrderByDescending(x => x.Amount.GetValueOrDefault())
+                .FirstOrDefault();
+        }
 
         public ReadOnlyInventoryItem AddItem(
             Guid itemId,

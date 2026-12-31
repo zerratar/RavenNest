@@ -2965,6 +2965,38 @@ body.rf-gear-dragging * {
     }
 }
 
+/* A phone held upright. Safari on an iPhone keeps the lowest strip of the screen for itself: a tap there only brings
+   its toolbar back, and the button under it is never pressed (Sell most of the time, ZaCarry on Discord, 2026-12-31).
+   So what is stuck to the bottom of the screen keeps its buttons above that strip, and they are big enough to hit. */
+@media (max-width: 1000px) and (orientation: portrait) and (pointer: coarse) {
+    .rf-gear-invfoot {
+        bottom: calc(3.25rem + env(safe-area-inset-bottom, 0px));
+        border: 1px solid var(--rf-line-strong);
+        border-radius: var(--rf-radius);
+        box-shadow: var(--rf-shadow-lg);
+    }
+
+    .rf-gear-pick--float {
+        bottom: calc(3.25rem + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .rf-gear .rf-gear-side.is-open,
+    .rf-gear-drawer {
+        padding-bottom: calc(3.25rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .rf-gear-invfoot .rf-btn,
+    .rf-gear-side .rf-btn,
+    .rf-gear-pick--float .rf-btn {
+        min-height: 2.75rem;
+    }
+
+    /* two taps in a row are two taps, not a zoom */
+    .rf-gear button {
+        touch-action: manipulation;
+    }
+}
+
 /* the item panel becomes a sheet from the bottom, over the grid */
 @media (max-width: 1000px) {
     .rf-gear-inv {

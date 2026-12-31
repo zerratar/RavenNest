@@ -726,7 +726,8 @@ namespace RavenNest.BusinessLogic.Game
         /// <summary>
         ///     The looks an outfit keeps go onto the pieces worn in their slots (Admiral_Ner on Discord, 2026-12-20): a
         ///     slot's look item comes out of the bag, the look that was on goes back into it, and a slot kept with its own
-        ///     look loses the skin it has. A look item that is not in the bag (sold, stashed) leaves the slot as it is.
+        ///     look loses the skin it has. A look item that is not in the bag (sold, stashed) leaves the slot as it is, and so
+        ///     does one that is enchanted or has gems: that is gear, not a look (PlayerInventory.PickSkin).
         ///     Done after the pieces went on, which already moved the look of a piece taken off onto the one put on
         ///     (PlayerInventory.MoveLook). Whether a look changed.
         /// </summary>
@@ -748,7 +749,6 @@ namespace RavenNest.BusinessLogic.Game
                     if (inventory.RemoveTransmogrification(stack, out _)) changed = true;
                     continue;
                 }
-                if (inventory.GetUnequippedItem(entry.Look).IsNull()) continue;
                 if (inventory.AddTransmogrification(stack, entry.Look, out _)) changed = true;
             }
             return changed;

@@ -1888,7 +1888,7 @@ namespace RavenNest.BusinessLogic.Game
 
             foreach (var ingredient in ingredients)
             {
-                var i = inventory.GetByItemId(ingredient.ItemId);
+                var i = inventory.GetIngredient(ingredient.ItemId);
                 if (i.Amount < ingredient.Amount)
                     return null;// we don't have sufficient resources, return null.
             }
@@ -1911,8 +1911,8 @@ namespace RavenNest.BusinessLogic.Game
 
             foreach (var ingredient in thrifty ? Array.Empty<DataModels.ItemRecipeIngredient>() : ingredients)
             {
-                // we should not have multiple stacks of the same item. so lets just get THE item.
-                var i = inventory.GetByItemId(ingredient.ItemId);
+                // the same stack as was checked above: never an enchanted or worn ring
+                var i = inventory.GetIngredient(ingredient.ItemId);
 
                 // it shouldnt happen, but in case it does. revert the removed items and return null.
                 if (!inventory.RemoveItem(i, ingredient.Amount))
@@ -2904,7 +2904,7 @@ namespace RavenNest.BusinessLogic.Game
             if (character == null) return false;
             var inventoryItem = gameData.GetInventoryItem(item.Id);
             var inventory = inventoryProvider.Get(character.Id);
-            if (inventory.AddTransmogrification(inventoryItem, transmogrificationId, out var affectedItemStacks))
+            if (inventory.AddTransmogrification(inventoryItem, transmogrificationId, out var affectedItemStacks, gemsToo: true))
             {
                 SendItemSyncEvent(character, affectedItemStacks);
                 outfits.KeepWornLooks(character);
