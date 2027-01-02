@@ -91,6 +91,12 @@ namespace RavenNest.Blazor.Services
             return Act(characterId, () => outfits.SetPet(characterId, skill, petId));
         }
 
+        /// <summary>The same battle pet for every outfit, or whichever is out for all of them (an empty id).</summary>
+        public OutfitChange SetPetForAll(Guid characterId, Guid petId)
+        {
+            return Act(characterId, () => outfits.SetPetForAll(characterId, petId));
+        }
+
         /// <summary>
         ///     Puts a skill's outfit on now, whatever the character trains, as "!outfit attack" does. NoOutfit when
         ///     the skill has none. Pieces that were gone and what filled them are in the result (Gone, Filled).

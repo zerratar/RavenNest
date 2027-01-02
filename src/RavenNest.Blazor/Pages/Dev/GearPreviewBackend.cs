@@ -497,6 +497,15 @@ namespace RavenNest.Blazor.Pages.Dev
             return Outfit(OutfitStatus.Ok, skill);
         }
 
+        public OutfitChange SetOutfitPetForAll(Guid characterId, Guid petId)
+        {
+            if (!owner && !administrator) return Outfit(OutfitStatus.Error, outfits.Worn);
+            if (petId != Guid.Empty && !pets.Any(x => x.Id == petId)) return Outfit(OutfitStatus.BadPet, outfits.Worn);
+            OutfitRules.PetForAll(outfits, petId);
+            if (petId != Guid.Empty) petOut = petId;
+            return Outfit(OutfitStatus.Ok, outfits.Worn);
+        }
+
         // The character's pieces as the outfit rules see them, worth counted as the server counts it (the classic
         // columns with what a Power, Aim or Armor enchantment adds: PlayerInventory.GetItemValue).
         private List<OutfitPiece> Pieces()

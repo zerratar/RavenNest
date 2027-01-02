@@ -76,6 +76,10 @@ namespace RavenNest.Blazor.Components
             public bool CanSell;
             public string WhyNotSell;
             public long SellValue;
+
+            /// <summary>One of these stays: a battle pet was woken from it, and it only comes out while the item is there.</summary>
+            public bool KeepForPet;
+            public long SellMost => Math.Max(1, Stack.Amount - (KeepForPet ? 1 : 0));
             /// <summary>A Legendary (docs/legendary-design.md in the game): which, and boss kills worn (its awakening); null for any other piece.</summary>
             public RavenNest.Combat.LegendaryInfo Legend;
             public int LegendKills;
@@ -418,9 +422,14 @@ namespace RavenNest.Blazor.Components
                 e.Classic = GearRules.Classic(item, e.Enchanted ? ItemService.GetItemEnchantments(stack) : null);
                 e.Blocked = e.Slot == EquipmentSlot.None ? null : RequirementNote(item);
                 e.CanWear = e.Slot != EquipmentSlot.None && e.Blocked == null && RavenNest.BusinessLogic.Game.PlayerInventory.CanEquipItem(item, player);
-                e.CanSell = e.CanMove && stack.TransmogrificationId == null && !token;
+                // the last one of a woken battle pet's item stays (the server's rule too: PlayerManager.LeaveOneForPet)
+                var woken = item.Category == ItemCategory.Pet ? Stable.FirstOrDefault(x => x.ItemId == item.Id) : null;
+                e.KeepForPet = woken != null && player.InventoryItems.Where(x => x.ItemId == item.Id).Sum(x => x.Amount) <= stack.Amount;
+                if (e.KeepForPet) e.SellValue = item.ShopSellPrice * (stack.Amount - 1);
+                e.CanSell = e.CanMove && stack.TransmogrificationId == null && !token && !(e.KeepForPet && stack.Amount <= 1);
                 e.WhyNotSell = token ? "The vendor does not take streamer tokens."
                     : legend != null ? "Legendaries can't be sold."
+                    : e.KeepForPet && stack.Amount <= 1 ? "Your battle pet " + woken.Name + " was woken from this and needs it to come out. Release the pet first if you want to sell it."
                     : stack.TransmogrificationId != null ? "Remove the skin before selling this." : null;
 
                 entries.Add(e);
@@ -614,8 +623,7 @@ namespace RavenNest.Blazor.Components
             if (invGroup != null) list = list.Where(x => x.Group == invGroup);
             if (!string.IsNullOrWhiteSpace(search))
             {
-                var needle = search.Trim();
-                list = list.Where(x => x.Name.Contains(needle, StringComparison.OrdinalIgnoreCase));
+                list = list.Where(x => GearRules.Found(x.Item.Id, x.Name, search));
             }
 
             switch (sort)
@@ -689,6 +697,7 @@ namespace RavenNest.Blazor.Components
                     break;
                 case GearKind.Jewelry: what = e.Slot == EquipmentSlot.Ring ? "Ring" : "Amulet"; break;
                 case GearKind.Pets: what = "Pet"; break;
+                case GearKind.Eggs: what = "Hatches into a battle pet"; break;
                 case GearKind.Boats: what = "Boat"; break;
                 case GearKind.Gems: what = "Gem"; break;
                 case GearKind.Food: what = "Food"; break;
@@ -1236,11 +1245,11 @@ namespace RavenNest.Blazor.Components
         private void OpenSell(Entry e)
         {
             dialogEntry = e;
-            sellAmount = e.Stack.Amount;
+            sellAmount = e.SellMost;
             dialog = Dialog.Sell;
         }
 
-        private long ClampedSellAmount(Entry e) => Math.Clamp(sellAmount, 1, Math.Max(1, e.Stack.Amount));
+        private long ClampedSellAmount(Entry e) => Math.Clamp(sellAmount, 1, e.SellMost);
 
         private static List<long> QuickAmounts(long max)
         {
@@ -1259,7 +1268,7 @@ namespace RavenNest.Blazor.Components
             var e = dialogEntry;
             CloseDialog();
             if (e == null || !byId.ContainsKey(e.Stack.Id)) return;
-            var amount = Math.Clamp(sellAmount, 1, Math.Max(1, e.Stack.Amount));
+            var amount = ClampedSellAmount(e);
             var name = e.Name;
             var result = Server.Sell(player.Id, e.Stack, amount);
             if (!Take(result, name + " was not sold. It may be in a trade or being enchanted.")) return;

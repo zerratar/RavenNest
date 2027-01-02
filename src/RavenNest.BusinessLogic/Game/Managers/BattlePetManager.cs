@@ -527,6 +527,13 @@ namespace RavenNest.BusinessLogic.Game
         public static bool ItemGone(GameData gameData, Pet pet) =>
             pet.ItemId != null && !gameData.GetAllPlayerItems(pet.CharacterId).Any(x => x.ItemId == pet.ItemId.Value && x.Amount > 0);
 
+        /// <summary>The battle pet a character woke from this kind of pet item (in the stable or the pet home), or null.</summary>
+        public static Pet WokenFrom(GameData gameData, Guid characterId, Guid itemId) =>
+            gameData.GetPets(characterId)?.FirstOrDefault(p => IsBattlePet(p) && p.ItemId == itemId);
+
+        /// <summary>How many of <paramref name="asked"/> may be sold so that one of the <paramref name="owned"/> stays for its pet.</summary>
+        public static long Spare(long owned, long asked) => Math.Max(0, Math.Min(asked, owned - 1));
+
         public static PetGatherBonus GatherBonusOf(GameData gameData, Guid characterId)
         {
             var pet = gameData.GetActivePet(characterId);

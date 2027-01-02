@@ -226,6 +226,12 @@ else
                                                 }
                                             </select>
                                         </label>
+                                        @if (outfits.Outfits.Any(x => x.Pet != petNow || x.AnyPet != (petNow == Guid.Empty)))
+                                        {
+                                            <button type="button" class="rf-btn rf-btn--small" title="@(petNow == Guid.Empty ? "No outfit changes your battle pet any more" : "This pet goes out with every outfit, so it stays out when you train something else")" @onclick="() => SetPetForAll(petNow)">
+                                                @(petNow == Guid.Empty ? "Never change my pet" : "Use for all outfits")
+                                            </button>
+                                        }
                                     }
                                     @if (OutfitView && !OutfitIsOn)
                                     {
@@ -1060,14 +1066,14 @@ else
                 {
                     <label class="rf-field">
                         <span class="rf-label">How many of @e.Stack.Amount.ToString("N0")</span>
-                        <input type="number" class="rf-input" min="1" max="@e.Stack.Amount" @bind="sellAmount" @bind:event="oninput" />
+                        <input type="number" class="rf-input" min="1" max="@e.SellMost" @bind="sellAmount" @bind:event="oninput" />
                     </label>
                     <div class="rf-actions">
-                        @foreach (var amount in QuickAmounts(e.Stack.Amount))
+                        @foreach (var amount in QuickAmounts(e.SellMost))
                         {
                             var a = amount;
                             <button type="button" class="rf-btn rf-btn--small" @onclick="() => sellAmount = a">
-                                @(a == e.Stack.Amount ? "All " + a.ToString("N0") : a.ToString("N0"))
+                                @(a == e.SellMost ? (e.KeepForPet ? "All but one: " : "All ") + a.ToString("N0") : a.ToString("N0"))
                             </button>
                         }
                     </div>
@@ -1077,6 +1083,10 @@ else
                     Sells <b>@ClampedSellAmount(e).ToString("N0")</b> @e.Name to the vendor for
                     <b class="rf-gear-price">@Coins(e.Item.ShopSellPrice * ClampedSellAmount(e))</b>.
                 </p>
+                @if (e.KeepForPet)
+                {
+                    <p class="rf-meta">One stays: your battle pet was woken from it and only comes out while you have it.</p>
+                }
                 <p class="rf-gear-warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> A sale cannot be undone: sold items cannot be bought back.</p>
 
                 <div class="rf-modal__foot">

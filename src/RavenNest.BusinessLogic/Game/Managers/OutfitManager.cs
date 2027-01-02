@@ -425,15 +425,11 @@ namespace RavenNest.BusinessLogic.Game
             {
                 var state = Load(character);
                 var result = new OutfitResult { Skill = (int)skill };
-                if (petId != Guid.Empty)
+                if (petId != Guid.Empty && !CanGoWithOutfit(petId, characterId))
                 {
-                    var pet = gameData.GetPet(petId);
-                    if (pet == null || pet.CharacterId != characterId || string.IsNullOrEmpty(pet.Species) || pet.AtHome || RavenNest.Combat.PetEggs.IsUnhatched(pet.Level))
-                    {
-                        result.Status = OutfitStatus.BadPet;
-                        result.Outfits = state.ToString();
-                        return result;
-                    }
+                    result.Status = OutfitStatus.BadPet;
+                    result.Outfits = state.ToString();
+                    return result;
                 }
 
                 EnsureWorn(character, state);
@@ -444,6 +440,39 @@ namespace RavenNest.BusinessLogic.Game
                 Tidy(state, outfit);
                 return Done(character, state, result, tellGame: true);
             }
+        }
+
+        /// <summary>
+        ///     The same battle pet for every outfit the character has, or (an empty id) whichever is out for all of them,
+        ///     so training something else never changes the pet (mikdawg on Discord, 2027-01-02, picked a pet for one
+        ///     outfit and had another out with the next skill). The pet goes out at once.
+        /// </summary>
+        public OutfitResult SetPetForAll(Guid characterId, Guid petId)
+        {
+            var character = gameData.GetCharacter(characterId);
+            if (character == null) return OutfitResult.Fail(OutfitStatus.Error);
+            lock (LockOf(characterId))
+            {
+                var state = Load(character);
+                EnsureWorn(character, state);
+                var result = new OutfitResult { Skill = (int)state.Worn };
+                if (petId != Guid.Empty && !CanGoWithOutfit(petId, characterId))
+                {
+                    result.Status = OutfitStatus.BadPet;
+                    result.Outfits = state.ToString();
+                    return result;
+                }
+                OutfitRules.PetForAll(state, petId);
+                var worn = state.Find(state.Worn);
+                if (worn != null) SendOutPet(character, worn, result);
+                return Done(character, state, result, tellGame: true);
+            }
+        }
+
+        private bool CanGoWithOutfit(Guid petId, Guid characterId)
+        {
+            var pet = gameData.GetPet(petId);
+            return pet != null && pet.CharacterId == characterId && !string.IsNullOrEmpty(pet.Species) && !pet.AtHome && !RavenNest.Combat.PetEggs.IsUnhatched(pet.Level);
         }
 
         /// <summary>Puts a skill's outfit on now, whatever is trained, as "!outfit attack" does.</summary>

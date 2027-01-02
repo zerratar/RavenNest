@@ -2460,7 +2460,7 @@ namespace RavenNest.BusinessLogic.Game
             // stack busy with something else could be sold from the game client and not from the
             // site, and the branch below it duplicated "asking for more than the stack holds sells
             // the stack" as a whole second copy of the sale.
-            var take = TryTake(inventory, inventoryItemId, amount);
+            var take = LeaveOneForPet(player.Id, TryTake(inventory, inventoryItemId, amount));
             if (!take.Allowed || !VendorAccepts(take.Item)) return 0;
 
             var resources = gameData.GetResources(player);
@@ -2572,6 +2572,18 @@ namespace RavenNest.BusinessLogic.Game
             return InventoryTake.Yes(stack, item, amount);
         }
 
+        /// <summary>
+        ///     A battle pet that was woken from a pet item only comes out while its owner has that item, and "sell all"
+        ///     took the item along with the spares (mikdawg on Discord, 2027-01-02): the last one is not sold while the
+        ///     pet is there. Released, the item can go.
+        /// </summary>
+        private InventoryTake LeaveOneForPet(Guid characterId, InventoryTake take)
+        {
+            if (!take.Allowed || BattlePetManager.WokenFrom(gameData, characterId, take.Item.Id) == null) return take;
+            var amount = BattlePetManager.Spare(gameData.GetAllPlayerItems(characterId).Where(x => x.ItemId == take.Item.Id).Sum(x => x.Amount.GetValueOrDefault()), take.Amount);
+            return amount > 0 ? InventoryTake.Yes(take.Stack, take.Item, amount) : InventoryTake.No("A battle pet was woken from that one.");
+        }
+
         /// <summary>The vendor's own rule, on top of <see cref="TryTake"/>.</summary>
         private static bool VendorAccepts(DataModels.Item item)
         {
@@ -2596,16 +2608,18 @@ namespace RavenNest.BusinessLogic.Game
             var isSuccess = false;
             foreach (var invItem in items)
             {
-                var take = TryTake(inventory, invItem.Id, long.MaxValue);
+                var take = LeaveOneForPet(characterId, TryTake(inventory, invItem.Id, long.MaxValue));
                 if (!take.Allowed || !VendorAccepts(take.Item))
                 {
                     exclude.Add(invItem.Id);
                     continue;
                 }
 
+                var all = take.Amount >= take.Stack.Amount.GetValueOrDefault();
                 if (inventory.RemoveItem(take.Stack, take.Amount))
                 {
                     isSuccess = true;
+                    if (!all) exclude.Add(invItem.Id); // one stayed for a woken pet
                     var price = take.Item.ShopSellPrice * take.Amount;
                     resources.Coins += price;
                     UpdateStockAndLogTransaction(characterId, take.Stack.ItemId, take.Amount, price, false, restock: !take.IsSoulbound);
@@ -2627,7 +2641,7 @@ namespace RavenNest.BusinessLogic.Game
             if (character == null) return false;
             var inventory = inventoryProvider.Get(character.Id);
 
-            var take = TryTake(inventory, item.Id, amount);
+            var take = LeaveOneForPet(characterId, TryTake(inventory, item.Id, amount));
             if (!take.Allowed || !VendorAccepts(take.Item)) return false;
 
             var resources = gameData.GetResources(character);

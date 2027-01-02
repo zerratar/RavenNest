@@ -598,6 +598,16 @@ namespace RavenNest.Blazor.Components
                 : pet.Name + " goes out with the " + GearRules.SkillName(skill) + " outfit.");
         }
 
+        private void SetPetForAll(Guid petId)
+        {
+            notice = null;
+            if (!TakeOutfit(Server.SetOutfitPetForAll(player.Id, petId), "The outfits' battle pet was not changed. Try again in a moment.")) return;
+            var pet = Stable.FirstOrDefault(x => x.Id == petId);
+            Say(pet == null
+                ? "No outfit changes your battle pet any more: whichever is out stays out."
+                : pet.Name + " goes out with every outfit now.");
+        }
+
         private void SetFollow(bool on)
         {
             if (!TakeOutfit(Server.SetOutfitSwitches(player.Id, on, null), "The switch was not changed. Try again in a moment.")) return;

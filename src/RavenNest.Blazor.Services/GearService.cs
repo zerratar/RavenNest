@@ -112,6 +112,9 @@ namespace RavenNest.Blazor.Services
         /// <summary>The battle pet that goes out with a skill's outfit; an empty id for none.</summary>
         OutfitChange SetOutfitPet(Guid characterId, Skill skill, Guid petId);
 
+        /// <summary>The same battle pet for every outfit, or whichever is out for all of them (an empty id).</summary>
+        OutfitChange SetOutfitPetForAll(Guid characterId, Guid petId);
+
         /// <summary>Puts a skill's outfit on now.</summary>
         OutfitChange WearOutfit(Guid characterId, Skill skill);
 
@@ -284,6 +287,8 @@ namespace RavenNest.Blazor.Services
 
         public OutfitChange SetOutfitPet(Guid characterId, Skill skill, Guid petId) => outfitService.SetPet(characterId, skill, petId);
 
+        public OutfitChange SetOutfitPetForAll(Guid characterId, Guid petId) => outfitService.SetPetForAll(characterId, petId);
+
         public OutfitChange WearOutfit(Guid characterId, Skill skill) => outfitService.Wear(characterId, skill);
 
         public OutfitChange FillOutfitBest(Guid characterId, Skill skill) => outfitService.FillBest(characterId, skill);
@@ -453,6 +458,8 @@ namespace RavenNest.Blazor.Services
         Armor,
         Jewelry,
         Pets,
+        /// <summary>What battle pets hatch from: eggs, and the seeds of those that grow.</summary>
+        Eggs,
         Boats,
         Gems,
         Food,
@@ -510,6 +517,7 @@ namespace RavenNest.Blazor.Services
         {
             if (item == null) return GearKind.Other;
             if (Gems.IsGem(item.Id)) return GearKind.Gems;
+            if (RavenNest.Combat.PetEggs.IsEgg(item.Id)) return GearKind.Eggs;
             switch (item.Category)
             {
                 case ItemCategory.Weapon: return GearKind.Weapons;
@@ -539,7 +547,23 @@ namespace RavenNest.Blazor.Services
             }
         }
 
-        public static string KindLabel(GearKind kind) => kind == GearKind.All ? "All" : kind == GearKind.Outfits ? "Kept in outfits" : kind.ToString();
+        public static string KindLabel(GearKind kind) => kind == GearKind.All ? "All" : kind == GearKind.Outfits ? "Kept in outfits" : kind == GearKind.Eggs ? "Pet eggs" : kind.ToString();
+
+        /// <summary>
+        ///     Whether a search finds an item: a part of its name, and "egg" or "seed" finds everything a battle pet hatches
+        ///     from, whichever of the two it is called (FormDrop on Discord, 2027-01-01).
+        /// </summary>
+        public static bool Found(Guid itemId, string name, string search)
+        {
+            var needle = (search ?? string.Empty).Trim();
+            if (needle.Length == 0) return true;
+            if (name != null && name.Contains(needle, StringComparison.OrdinalIgnoreCase)) return true;
+            switch (needle.ToLowerInvariant())
+            {
+                case "egg": case "eggs": case "pet egg": case "pet eggs": case "seed": case "seeds": return RavenNest.Combat.PetEggs.IsEgg(itemId);
+                default: return false;
+            }
+        }
 
         public static string KindIcon(GearKind kind)
         {
@@ -549,6 +573,7 @@ namespace RavenNest.Blazor.Services
                 case GearKind.Armor: return "fa-sharp fa-solid fa-helmet-battle";
                 case GearKind.Jewelry: return "fa-sharp fa-solid fa-ring";
                 case GearKind.Pets: return "fa-sharp fa-solid fa-paw";
+                case GearKind.Eggs: return "fa-sharp fa-solid fa-egg";
                 case GearKind.Boats: return "fa-sharp fa-solid fa-sailboat";
                 case GearKind.Gems: return "fa-sharp fa-solid fa-gem";
                 case GearKind.Food: return "fa-sharp fa-solid fa-drumstick-bite";

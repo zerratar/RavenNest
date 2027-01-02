@@ -423,6 +423,16 @@ namespace RavenNest.Models
     /// </summary>
     public static class OutfitRules
     {
+        /// <summary>The same battle pet for every outfit there is; an empty id for whichever is out.</summary>
+        public static void PetForAll(CharacterOutfits state, Guid pet)
+        {
+            for (var i = 0; i < state.Outfits.Count; ++i)
+            {
+                state.Outfits[i].Pet = pet;
+                state.Outfits[i].AnyPet = pet == Guid.Empty;
+            }
+        }
+
         /// <summary>The slots an outfit has. Pet items, capes and boats are not part of one.</summary>
         public static readonly EquipmentSlot[] Slots =
         {

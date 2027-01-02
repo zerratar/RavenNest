@@ -49,6 +49,16 @@ namespace RavenNest.BusinessLogic.Game
                 Enchantment = "ALCHEMY:16%;ARMOR:14%;ATTACK:15%;WOODCUTTING:23%;DEFENSE:10%",
                 Sockets = "2413fa12-d6a1-bc3d-ad5f-454eafba9f5c,6a9c99b7-7a0a-4731-ad47-5663c8fc070f",
             },
+            // the other one of the first character's two, the same way two days later (2027-01-01)
+            new Piece
+            {
+                Character = new Guid("11aac174-7ce6-4c88-85ae-9c37e14e793b"),
+                Item = new Guid("b4e24ef4-d455-c23a-884a-c6a47a058ba7"),
+                Name = "Atlarus Dagger of Aim +81",
+                Enchantment = "FARMING:10%;HEALING:5%;GATHERING:12%;ARMOR_PENETRATION:11%;ATTACK_SPEED:7%;AIM:17%;CRIT_DAMAGE:17%;ATTACK:2%",
+                Sockets = "0b8a05fa-2572-633f-98fe-c375f709a74f,0b8a05fa-2572-633f-98fe-c375f709a74f,0b8a05fa-2572-633f-98fe-c375f709a74f",
+                Look = new Guid("72d7cc46-32b9-4e76-9c80-64796a6657e2"), // the Candy Cane
+            },
         };
 
         private readonly ILogger<UsedUpGear> logger;

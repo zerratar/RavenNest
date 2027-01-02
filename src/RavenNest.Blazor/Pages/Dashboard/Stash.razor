@@ -59,7 +59,7 @@ else
                    Value="@search"
                    ValueChanged="OnSearchChanged"
                    ClearSignal="@clearSignal" />
-        @if (!string.IsNullOrWhiteSpace(search) || itemFilter != ItemFilter.All)
+        @if (!string.IsNullOrWhiteSpace(search) || itemFilter != ItemFilter.All || eggsOnly)
         {
             <button type="button" class="rf-btn rf-btn--small" @onclick="ClearFilters">Clear filters</button>
         }
@@ -75,12 +75,19 @@ else
         @foreach (var f in ItemFilterOptions.All)
         {
             <button type="button"
-                    class="rf-filter @(itemFilter == f.Filter ? "is-active" : "")"
-                    aria-pressed="@(itemFilter == f.Filter)"
+                    class="rf-filter @(itemFilter == f.Filter && !eggsOnly ? "is-active" : "")"
+                    aria-pressed="@(itemFilter == f.Filter && !eggsOnly)"
                     @onclick="() => SelectItemFilter(f.Filter)">
                 <i class="@f.Icon" aria-hidden="true"></i>
                 <span>@f.Label</span>
             </button>
+            @if (f.Filter == ItemFilter.Pets)
+            {
+                <button type="button" class="rf-filter @(eggsOnly ? "is-active" : "")" aria-pressed="@eggsOnly" @onclick="SelectEggs">
+                    <i class="@GearRules.KindIcon(GearKind.Eggs)" aria-hidden="true"></i>
+                    <span>@GearRules.KindLabel(GearKind.Eggs)</span>
+                </button>
+            }
         }
     </div>
 
@@ -419,6 +426,7 @@ else
     private void SelectItemFilter(ItemFilter newItemFilter)
     {
         itemFilter = newItemFilter;
+        eggsOnly = false;
         ApplyFilters();
         InvokeAsync(StateHasChanged);
     }
@@ -440,6 +448,7 @@ else
         clearSignal++;
         search = "";
         itemFilter = ItemFilter.All;
+        eggsOnly = false;
         ApplyFilters();
     }
 
@@ -448,8 +457,20 @@ else
         stashFiltered = stash.Where(Filter).ToList();
     }
 
+    /// <summary>"Pet eggs": what battle pets hatch from, eggs and seeds.</summary>
+    private bool eggsOnly;
+
+    private void SelectEggs()
+    {
+        eggsOnly = true;
+        itemFilter = ItemFilter.All;
+        ApplyFilters();
+    }
+
     private bool Filter(UserBankItem entry)
     {
+        if (eggsOnly && !RavenNest.Combat.PetEggs.IsEgg(entry.ItemId)) return false;
+
         if (itemFilter != ItemFilter.All && ItemService.GetItemFilter(entry.ItemId) != itemFilter)
             return false;
 
@@ -457,7 +478,7 @@ else
             return true;
 
         var name = entry.Name ?? (itemLookup != null && itemLookup.TryGetValue(entry.ItemId, out var i) ? i.Name : null);
-        return name != null && name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase);
+        return GearRules.Found(entry.ItemId, name, search);
     }
 
     public void ShowSendToCharacter(RavenNest.Models.UserBankItem item)
