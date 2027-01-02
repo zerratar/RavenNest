@@ -950,8 +950,14 @@ namespace RavenNest.BusinessLogic.Game
         public int Revealed()
         {
             var clears = gameData.GetTowerClears();
-            return Tower.Revealed(clears.Count == 0 ? 0 : clears.Max(x => x.Floor));
+            return Math.Min(Playable(), Tower.Revealed(clears.Count == 0 ? 0 : clears.Max(x => x.Floor)));
         }
+
+        /// <summary>The first version with floors 8 and 9. The server often knows a floor before any player has it.</summary>
+        public static readonly Version FloorsAfterSevenFrom = new Version(0, 9, 9);
+
+        // the top part of the released game: the website tells of nothing above it
+        private int Playable() => gameData.GetClientVersion() >= FloorsAfterSevenFrom ? Tower.TopFloor : Tower.LastStep(7);
 
         /// <summary>A part's first clear in the world.</summary>
         public sealed class FirstClear

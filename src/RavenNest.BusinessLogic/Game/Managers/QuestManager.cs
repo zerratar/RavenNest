@@ -1388,7 +1388,9 @@ namespace RavenNest.BusinessLogic.Game
         /// <summary>Whether the session's game has the chain's texts (<see cref="QuestChains.Chain.MinClient"/>).</summary>
         private bool ClientKnows(SessionToken token, QuestChains.Chain chain)
         {
-            if (chain.MinClient == null || token == null) return true;
+            if (chain.MinClient == null) return true;
+            // the website: whether the released game has it
+            if (token == null) return gameData.GetClientVersion() >= GameVersion.Parse(chain.MinClient);
             var version = gameData.GetSessionState(token.SessionId)?.ClientVersion;
             if (string.IsNullOrEmpty(version)) version = token.ClientVersion;
             return GameVersion.TryParse(version, out var parsed) && parsed >= GameVersion.Parse(chain.MinClient);

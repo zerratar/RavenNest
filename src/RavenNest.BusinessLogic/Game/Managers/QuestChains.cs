@@ -562,7 +562,7 @@ namespace RavenNest.BusinessLogic.Game
             // years, in case the sea comes back. A light nobody sees is still a light.
             new Chain
             {
-                Key = "lastlight", Town = "saltlantern", RewardSkill = Skill.Gathering, RewardItem = "Marens Lamp Ring",
+                Key = "lastlight", Town = "saltlantern", RewardSkill = Skill.Gathering, RewardItem = "Marens Lamp Ring", MinClient = "0.9.9",
                 Steps = new[]
                 {
                     Gather(Skill.Gathering, 90),
@@ -577,7 +577,7 @@ namespace RavenNest.BusinessLogic.Game
             // about it. He will, a little.
             new Chain
             {
-                Key = "freshfish", Town = "saltlantern", RewardSkill = Skill.Fishing, RewardItem = "Haddocks Silver Scale",
+                Key = "freshfish", Town = "saltlantern", RewardSkill = Skill.Fishing, RewardItem = "Haddocks Silver Scale", MinClient = "0.9.9",
                 Steps = new[]
                 {
                     Gather(Skill.Fishing, 90),
@@ -591,7 +591,7 @@ namespace RavenNest.BusinessLogic.Game
             // Little Pearl writes to the sea, and something up there has started to write back, in very big letters.
             new Chain
             {
-                Key = "bottlepost", Town = "saltlantern", RewardSkill = Skill.Sailing, RewardItem = "Letter from the Sea",
+                Key = "bottlepost", Town = "saltlantern", RewardSkill = Skill.Sailing, RewardItem = "Letter from the Sea", MinClient = "0.9.9",
                 Steps = new[]
                 {
                     Deliver("Paper", 30),
@@ -606,7 +606,7 @@ namespace RavenNest.BusinessLogic.Game
             // thousand years. Every one he ever made is right, and he would give anything for one that was wrong.
             new Chain
             {
-                Key = "longshadow", Town = "longnoon", RewardSkill = Skill.Mining, RewardItem = "Titus Shadow Ring",
+                Key = "longshadow", Town = "longnoon", RewardSkill = Skill.Mining, RewardItem = "Titus Shadow Ring", MinClient = "0.9.9",
                 Steps = new[]
                 {
                     Gather(Skill.Mining, 90),
@@ -621,7 +621,7 @@ namespace RavenNest.BusinessLogic.Game
             // is really dark. Nobody in town remembers how that goes.
             new Chain
             {
-                Key = "darkestroom", Town = "longnoon", RewardSkill = Skill.Crafting, RewardItem = "Nonas Night Locket",
+                Key = "darkestroom", Town = "longnoon", RewardSkill = Skill.Crafting, RewardItem = "Nonas Night Locket", MinClient = "0.9.9",
                 Steps = new[]
                 {
                     Deliver("Hemp", 30),
@@ -635,7 +635,7 @@ namespace RavenNest.BusinessLogic.Game
             // Lucilla opened a lamp shop on the last evening there ever was. She has never sold one.
             new Chain
             {
-                Key = "firstlamp", Town = "longnoon", RewardSkill = Skill.Gathering, RewardItem = "The First Lamp",
+                Key = "firstlamp", Town = "longnoon", RewardSkill = Skill.Gathering, RewardItem = "The First Lamp", MinClient = "0.9.9",
                 Steps = new[]
                 {
                     Gather(Skill.Gathering, 60),
