@@ -13,7 +13,7 @@
         <p>@Band.Description</p>
         <dl class="rf-tfhead__facts">
             <div><dt>Levels</dt><dd>@Tower.Level(Band.FirstFloor) to @Tower.Level(Band.LastFloor)</dd></div>
-            <div><dt>Experience</dt><dd>+@((int)Math.Round(Tower.ExpBonus(Band.Number) * 100))%</dd></div>
+            <div><dt>@(ExpOfHighest ? "Experience from here on" : "Experience")</dt><dd>+@((int)Math.Round(Tower.ExpBonus(Band.Number) * 100))%</dd></div>
             <div><dt>Monsters strike with</dt><dd class="rf-tfhead__element">@Band.Element</dd></div>
             @if (weak.Count > 0)
             {
@@ -139,6 +139,9 @@
 }
 
 @code {
+    /// <summary>The bonus is that of the highest floor reached, on every floor (TowerManager.ExpOfHighest).</summary>
+    [Parameter] public bool ExpOfHighest { get; set; }
+
     [Parameter] public TowerBand Band { get; set; }
 
     /// <summary>The highest step some stream has reached: parts after it stay hidden.</summary>

@@ -956,6 +956,14 @@ namespace RavenNest.BusinessLogic.Game
         /// <summary>The first version with floors 8 and 9. The server often knows a floor before any player has it.</summary>
         public static readonly Version FloorsAfterSevenFrom = new Version(0, 9, 9);
 
+        /// <summary>
+        ///     From 0.9.9 the experience bonus is that of the highest floor the stream has reached, on every part (the
+        ///     game's TowerManager.ExpBonus); before, each floor had its own. For what the website says.
+        /// </summary>
+        public static bool ExpOfHighestFloor(GameData gameData) => gameData?.Client != null && gameData.GetClientVersion() >= FloorsAfterSevenFrom;
+
+        public bool ExpOfHighest => ExpOfHighestFloor(gameData);
+
         // the top part of the released game: the website tells of nothing above it
         private int Playable() => gameData.GetClientVersion() >= FloorsAfterSevenFrom ? Tower.TopFloor : Tower.LastStep(7);
 

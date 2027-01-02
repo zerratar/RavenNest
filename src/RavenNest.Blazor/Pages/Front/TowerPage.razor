@@ -29,7 +29,7 @@
 
         @if (band != null)
         {
-            <TowerFloorGuide Band="band" Revealed="revealed" Firsts="firsts" @key="band.Number" />
+            <TowerFloorGuide Band="band" Revealed="revealed" ExpOfHighest="TowerManager.ExpOfHighest" Firsts="firsts" @key="band.Number" />
 
             <div class="rf-tower__nextprev">
                 @if (shown.FirstOrDefault(b => b.Number == band.Number - 1) is { } below)
@@ -167,7 +167,7 @@
                 <details class="rf-tfold">
                     <summary>How much experience does it give?</summary>
                     <p>Combat skills and Healing never earn less than they would on your island, and every floor adds
-                        @Percent(Tower.ExpPerFloor): @Percent(Tower.ExpBonus(1)) on the first, up to @Percent(Tower.ExpBonus(shown.Count)) on floor @shown.Count. The towns pay what your
+                        @Percent(Tower.ExpPerFloor): @Percent(Tower.ExpBonus(1)) on the first, up to @Percent(Tower.ExpBonus(shown.Count)) on floor @shown.Count.@(TowerManager.ExpOfHighest ? " You get the bonus of the highest floor your stream has reached, on the lower floors too." : "") The towns pay what your
                         island does, for every skill.</p>
                 </details>
                 <details class="rf-tfold">

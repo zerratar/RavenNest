@@ -148,7 +148,7 @@ namespace RavenNest.Blazor.Services.Knowledge
 
         // ---- the tower -------------------------------------------------------------------------
 
-        private static IEnumerable<Fact> TowerFacts(int revealed)
+        private static IEnumerable<Fact> TowerFacts(int revealed, bool expOfHighest)
         {
             revealed = Math.Max(1, Math.Min(Tower.TopFloor, revealed));
             var hiddenFloors = Tower.Bands.Any(b => b.FirstFloor > revealed);
@@ -180,7 +180,7 @@ namespace RavenNest.Blazor.Services.Knowledge
             yield return Make("How much experience does the tower give?",
                 "On a tower part your combat skills and Healing never earn less than they would on your island, and every floor gives " +
                 Percent(Tower.ExpPerFloor) + " more on top: " + Percent(Tower.ExpBonus(1)) + " on the first floor, " + Percent(Tower.ExpBonus(3)) +
-                " on the third. Every guardian you help defeat also gives Slayer experience. The towns pay what your island does.",
+                " on the third. " + (expOfHighest ? "You get the bonus of the highest floor your stream has reached on every part, the lower floors' too. " : "") + "Every guardian you help defeat also gives Slayer experience. The towns pay what your island does.",
                 "/tower", "tower", "experience", "exp", "bonus");
 
             yield return Make("What are the tower commands?",
@@ -212,7 +212,7 @@ namespace RavenNest.Blazor.Services.Knowledge
                 var town = Tower.Towns.FirstOrDefault(t => t.Band == band.Number);
                 var text = "Floor " + band.Number + " of the tower is " + band.Name + ". " + (band.Description ?? "").Trim() + "\n\n" +
                            "- " + band.Parts + " parts, made for combat levels " + Tower.Level(band.FirstFloor) + " to " + Tower.Level(band.LastFloor) + "\n" +
-                           "- " + Percent(Tower.ExpBonus(band.Number)) + " more experience\n" +
+                           "- " + Percent(Tower.ExpBonus(band.Number)) + " more experience" + (expOfHighest ? " once your stream has reached it, on every floor" : "") + "\n" +
                            "- Its monsters strike with " + band.Element.ToString().ToLowerInvariant();
 
                 var weak = Elements(band.Resistance, x => x < 0);

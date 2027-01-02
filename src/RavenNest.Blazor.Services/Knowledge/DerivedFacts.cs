@@ -102,7 +102,7 @@ namespace RavenNest.Blazor.Services.Knowledge
 
             // What the website's guides show, from the same lists they read.
             facts.AddRange(SkillTreeFacts());
-            facts.AddRange(TowerFacts(towerRevealed));
+            facts.AddRange(TowerFacts(towerRevealed, TowerManager.ExpOfHighestFloor(gameData)));
             facts.AddRange(PetFacts(gameData));
             facts.AddRange(PatronFacts());
 
